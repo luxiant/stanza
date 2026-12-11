@@ -1291,9 +1291,9 @@
       "title": "백엔드 중립 실행 장치(DeviceSpec) 및 공유 확장 컨텍스트(ProcessorContext) 계약",
       "phase": "pipeline-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-pipeline/src/context.rs에 백엔드 중립 실행 장치 명세 #[non_exhaustive] pub enum DeviceSpec(Auto, Cpu, Gpu(usize), Named(String) 및 Default·Display·FromStr<Err = StanzaError>·Serialize·Deserialize)과 공유 초기화 컨텍스트 #[non_exhaustive] pub struct ProcessorContext(lang, device, resources: Option<ResolvedPipelineResources>, model_dir, 그리고 5계층 FoundationCache 등을 역의존 없이 공유하기 위한 Arc<RwLock<BTreeMap<TypeId, Arc<dyn Any + Send + Sync>>>> 기반 타입 소거 확장 저장소와 get_extension·insert_extension·get_or_try_init_extension 메서드)를 배치합니다. RwLock 포이즈닝 시 패닉 대신 StanzaError::Pipeline(E301)을 반환합니다.",
+      "summary": "crates/stanza-pipeline/src/context.rs에 백엔드 중립 실행 장치 명세 #[non_exhaustive] pub enum DeviceSpec(Auto, Cpu, Gpu(usize), Named(String) 및 Default·Display·FromStr<Err = StanzaError>·Serialize·Deserialize)과 공유 초기화 컨텍스트 #[non_exhaustive] pub struct ProcessorContext(lang, device, resources: Option<ResolvedPipelineResources>, model_dir, 그리고 5계층 FoundationCache 등을 역의존 없이 공유하기 위한 Arc<RwLock<BTreeMap<TypeId, Arc<dyn Any + Send + Sync>>>> 기반 타입 소거 확장 저장소와 get_extension·insert_extension·get_or_try_init_extension 메서드)를 배치합니다. RwLock 포이즈닝 시 패닉 대신 StanzaError::Pipeline(E301)을 반환합니다. DeviceSpec::from_str 허용 문자열 문법 및 Display 정규 출력 세칙은 DQ-87을 따릅니다.",
       "rationale": "5계층 nn 아크의 백엔드 선정(Burn 대 Candle)이나 공유 임베딩 캐시 구현에 4계층 공개 API가 종속되지 않도록 백엔드 중립 경계를 선제적으로 확보하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "F-3",
@@ -1309,9 +1309,9 @@
       "title": "외부 구체 타입을 배제한 강타입 프로세서 설정(ConfigValue, ProcessorConfig) 계약",
       "phase": "pipeline-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-pipeline/src/config.rs에 serde_json::Value를 배제한 자체 설정 값 열거형 #[non_exhaustive] pub enum ConfigValue(Bool, Int, Float, String, Path, List, Map 및 기본 Rust 타입 From 변환)와 비공개 필드·접근자·빌더 수정자 기반 #[non_exhaustive] pub struct ProcessorConfig(processor, variant, packages, model_paths, dependencies: BTreeMap<String, PathBuf>, options: BTreeMap<String, ConfigValue>)를 정의합니다. 강타입 조회자(get_bool, get_i64, get_usize, get_f64, get_str, get_path, get_string_list)는 미존재 키에 Ok(None)을, 타입 불일치 또는 부호 범위를 벗어난 값에는 StanzaError::Config(E005)를 반환합니다.",
+      "summary": "crates/stanza-pipeline/src/config.rs에 serde_json::Value를 배제한 자체 설정 값 열거형 #[non_exhaustive] pub enum ConfigValue(Bool, Int, Float, String, Path, List, Map 및 기본 Rust 타입 From 변환)와 비공개 필드·접근자·빌더 수정자 기반 #[non_exhaustive] pub struct ProcessorConfig(processor, variant, packages, model_paths, dependencies: BTreeMap<String, PathBuf>, options: BTreeMap<String, ConfigValue>)를 정의합니다. 강타입 조회자(get_bool, get_i64, get_usize, get_f64, get_str, get_path, get_string_list)는 미존재 키에 Ok(None)을, 타입 불일치 또는 부호 범위를 벗어난 값에는 StanzaError::Config(E005)를 반환합니다. ResolvedProcessor 자동 변형 설정 및 의존성 맵 키 결정론 세칙은 DQ-87을 따릅니다.",
       "rationale": "F-2와 DQ-76의 외부 구체 타입 비노출 원칙과 조용한 실패 금지 규율을 지키면서도 프로세서별 세부 옵션을 손실 없이 결정론적으로 전달하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-18",
@@ -1324,9 +1324,9 @@
       "title": "ResolvedPipelineResources 연계 조립 및 <processor>_<option> 평탄 옵션 분배 순수 헬퍼",
       "phase": "pipeline-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-pipeline/src/config.rs에 3계층 해석 결과를 적재하는 ProcessorConfig::from_resolved 생성자와 Python Stanza의 <processor>_<option> 평탄 옵션을 프로세서별 맵으로 분해하는 순수 함수 split_processor_options(미지 접두사 또는 빈 키 거부 E005)를 배치합니다. 원본 processor.py의 속성·배치 규약과 core.py의 전역·프로세서별 kwargs 분배 우선순위는 pipeline-1 STOP-0에서 실측 대조합니다.",
+      "summary": "crates/stanza-pipeline/src/config.rs에 3계층 해석 결과를 적재하는 ProcessorConfig::from_resolved 생성자와 Python Stanza의 <processor>_<option> 평탄 옵션을 프로세서별 맵으로 분해하는 순수 함수 split_processor_options(미지 접두사 또는 빈 키 거부 E005)를 배치합니다. 원본 processor.py의 속성·배치 규약과 core.py의 전역·프로세서별 kwargs 분배 우선순위는 pipeline-1 STOP-0에서 실측 대조합니다. 최장 접두사 매칭 시그니처와 from_resolved 매핑 세칙은 DQ-87을 따릅니다.",
       "rationale": "3계층 ResolvedPipelineResources와 4계층 ProcessorConfig 사이의 단방향 변환과 평탄 옵션 분배 로직을 순수 함수로 분리해 pipeline-2의 PipelineOptions가 그대로 재사용하도록 하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-3",
@@ -1354,9 +1354,9 @@
       "title": "의존성 그래프 검증기(validate_processor_chain) 및 결정론적 실행 순서 정렬기(plan_execution_order)",
       "phase": "pipeline-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-pipeline/src/requirements.rs에 #[non_exhaustive] Send + Sync 계획 타입(ProcessorSpecEntry, ExecutionPlan)과 순수 검증·정렬 엔진(validate_processor_chain, plan_execution_order)을 배치합니다. validate_processor_chain은 초기 만족 집합과 이전 단계 누적 provides를 대조해 누락 요구사항을 사전순 missing: Vec<String>으로 수집하여 StanzaError::PipelineRequirement(E302)를 반환합니다. plan_execution_order는 표준 Stanza 순서(ProcessorName::ALL 및 STOP-0 실측 PIPELINE_NAMES)를 1차 기준으로, 사용자 정의 프로세서 및 명시적 의존 관계는 BTreeSet 기반 결정론적 Kahn 위상 정렬을 2차 기준으로 적용하며 순환·자기 의존 탐지 시 즉시 E302를 반환합니다.",
+      "summary": "crates/stanza-pipeline/src/requirements.rs에 #[non_exhaustive] Send + Sync 계획 타입(ProcessorSpecEntry, ExecutionPlan)과 순수 검증·정렬 엔진(validate_processor_chain, plan_execution_order)을 배치합니다. validate_processor_chain은 초기 만족 집합과 이전 단계 누적 provides를 대조해 누락 요구사항을 사전순 missing: Vec<String>으로 수집하여 StanzaError::PipelineRequirement(E302)를 반환합니다. plan_execution_order는 표준 Stanza 순서(ProcessorName::ALL 및 STOP-0 실측 PIPELINE_NAMES)를 1차 기준으로, 사용자 정의 프로세서 및 명시적 의존 관계는 BTreeSet 기반 결정론적 Kahn 위상 정렬을 2차 기준으로 적용하며 순환·자기 의존 탐지 시 즉시 E302를 반환합니다. 1차 표준 실행 순서의 ProcessorName::ALL 단일 정본 확정 세칙은 DQ-87을 따릅니다.",
       "rationale": "모델 가중치를 메모리에 적재하기 전에 파이프라인 구성의 선행 조건 위반과 순환 의존을 결정론적으로 차단하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-13",
@@ -1388,9 +1388,9 @@
       "title": "비신경망 내장 프로세서 2종(PretokenizedTokenizer, IdentityLemmatizer) 규약",
       "phase": "pipeline-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-pipeline/src/builtin/ 아래에 비신경망 내장 프로세서와 팩토리 2종을 구현하고 ProcessorRegistry::with_builtins()에 기본 등록합니다. PretokenizedTokenizer / PretokenizedTokenizerFactory(name = \"tokenize\", variant = Some(\"pretokenized\"), requires_model_download() = false, requires = [], provides = [tokenize])는 이미 문장이 채워진 Document를 무손실 통과시키고, 문장이 비어 있고 text가 존재하는 경우 no_ssplit 옵션(기본 false: 개행 기준 문장 분할 및 빈 줄 건너뜀, true: 단일 문장)과 공백 기준 토큰 분할을 수행하며 1-indexed TokenId·WordId와 원문 기준 UTF-8 문자 오프셋(start_char, end_char)을 채웁니다. IdentityLemmatizer / IdentityLemmatizerFactory(name = \"lemma\", variant = Some(\"identity\"), requires_model_download() = false, requires = [tokenize], provides = [lemma])는 모든 단어의 표면형(word.text())을 표제어(lemma)로 복사합니다.",
+      "summary": "crates/stanza-pipeline/src/builtin/ 아래에 비신경망 내장 프로세서와 팩토리 2종을 구현하고 ProcessorRegistry::with_builtins()에 기본 등록합니다. PretokenizedTokenizer / PretokenizedTokenizerFactory(name = \"tokenize\", variant = Some(\"pretokenized\"), requires_model_download() = false, requires = [], provides = [tokenize])는 이미 문장이 채워진 Document를 무손실 통과시키고, 문장이 비어 있고 text가 존재하는 경우 no_ssplit 옵션(기본 false: 개행 기준 문장 분할 및 빈 줄 건너뜀, true: 단일 문장)과 공백 기준 토큰 분할을 수행하며 1-indexed TokenId·WordId와 원문 기준 UTF-8 문자 오프셋(start_char, end_char)을 채웁니다. IdentityLemmatizer / IdentityLemmatizerFactory(name = \"lemma\", variant = Some(\"identity\"), requires_model_download() = false, requires = [tokenize], provides = [lemma])는 모든 단어의 표면형(word.text())을 표제어(lemma)로 복사합니다. 원문 공백·오프셋 보존, document_from_tokens 보조 생성자, 빈 표면형 정규화, Empty Node 미변경 및 pretagged 조건부 요구사항 세칙은 DQ-87을 따릅니다.",
       "rationale": "신경망 모델 구현 전에도 4계층 파이프라인 실행 계약, 요구사항 검증, Document 주석 갱신 흐름을 실용적 경량 경로로 완결 검증하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -1421,6 +1421,31 @@
         "term:processor-contract",
         "term:requirement-graph",
         "term:processor-registry"
+      ]
+    },
+    {
+      "id": "DQ-87",
+      "title": "pipeline-1 STOP-0 원본 실측 세부 분기 및 사후 판정 5건 확정",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "pipeline-1 STOP-0 로컬 원본 v1.15.1(stanza/pipeline/ 전수) 실측 결과를 반영하여 다섯 가지 세부 계약을 확정합니다. 첫째, plan_execution_order의 1차 표준 실행 순서 기준으로 1계층 ProcessorName::ALL([langid, tokenize, mwt, pos, lemma, depparse, ner, sentiment, constituency, coref, morphseg])을 단일 정본으로 채택하여 1·3·4계층 정렬 기준을 통일하고(원본 PIPELINE_NAMES의 순서 차이는 rej:java-corenlp-bridge로 배제된 CoreNLP depparse/converter 변형 때문임을 실측 확인), 명시적 requires/provides 의존 간선은 2차 BTreeSet 기반 Kahn 위상 정렬로 보장합니다. 둘째, split_processor_options(flat_options: &BTreeMap<String, ConfigValue>, known_processors: &BTreeSet<String>) -> Result<BTreeMap<String, BTreeMap<String, ConfigValue>>>는 known_processors 중 가장 긴 <processor>_ 접두사를 우선 매칭하여 언더스코어 포함 커스텀 프로세서를 지원하며 미지 접두사·빈 키에 E005를 반환하고 전역 pretagged 전파는 pipeline-2의 PipelineOptions 조립 계층에 위임합니다. 또한 ProcessorConfig::from_resolved(&ResolvedProcessor)는 is_identity() 시 variant = Some(\"identity\"), is_external_variant() 단일 패키지 시 variant = Some(pkg)를 자동 설정하고 dependencies 맵 키를 dep.processor()(동일 카테고리 다중 의존 시 \"<category>/<package>\")로 결정론적 적재합니다. 셋째, DeviceSpec::from_str은 앞뒤 공백 트림·ASCII 소문자 정규화 후 \"auto\"->Auto, \"cpu\"->Cpu, \"gpu\"/\"cuda\"->Gpu(0), \"gpu:<n>\"/\"cuda:<n>\"->Gpu(n)(비정수·음수 E005), 공백·제어 문자 없는 기타 비공백 식별자->Named(normalized)로 파싱하며(빈 문자열·공백·제어 문자 E005) Display는 \"auto\", \"cpu\", \"gpu:<n>\", \"<name>\"으로 정규 출력합니다. 넷째, PretokenizedTokenizer는 기존 문장이 있는 Document를 무손실 통과시키고 None 또는 공백 전용 문서는 0문장으로 통과시키며, 비공백 doc.text()는 원문을 변경하지 않고 보존한 채 원문 기준 UTF-8 char 오프셋(start_char, end_char), 실제 원문 공백 슬라이스(Token::spaces_before, Token::spaces_after), Sentence::text·Sentence::index를 채우고 List[List[str]] 사전 토큰화 입력 연속성용 순수 보조 생성자 PretokenizedTokenizer::document_from_tokens를 제공합니다. 다섯째, IdentityLemmatizer::process는 일반 구문 단어(sentence.words_mut())만 대상으로 복사하여 Sentence::empty_words를 변경하지 않고 빈 표면형 \"\"을 Some(\"_\")로 기록하며, IdentityLemmatizerFactory::requires(config)는 pretagged == true 시 빈 Vec·기본 [tokenize]를 반환합니다. 아울러 타 *_processor.py 전수 실측에서 순수 비신경망 변형이 0건임을 확인하여 pipeline-1 비신경망 내장 프로세서를 2종으로 완결합니다.",
+      "rationale": "원본 Stanza v1.15.1의 pipeline/_constants.py, registry.py, processor.py, core.py, multilingual.py 및 11종 *_processor.py·external/ 전수 실측 결과와 Rust의 단방향 계층 일관성, 백엔드 중립성, 조용한 실패 금지, 그리고 후속 pipeline-2 공개 표면 연계를 정확하게 정합시키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-1",
+        "DQ-13",
+        "DQ-17",
+        "DQ-57",
+        "DQ-78",
+        "DQ-79",
+        "DQ-80",
+        "DQ-81",
+        "DQ-83",
+        "DQ-85",
+        "rej:java-corenlp-bridge"
       ]
     }
   ]
