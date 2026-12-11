@@ -377,6 +377,7 @@ struct ValidatedEntry {
     is_dir: bool,
 }
 
+// DD:DQ-73 — Combines raw path inspection (.., backslash, drive prefix, NUL) with enclosed_name().
 fn validate_entry_path(
     raw_name: &str,
     enclosed: Option<PathBuf>,
@@ -443,6 +444,7 @@ fn validate_entry_path(
     Ok(safe_path)
 }
 
+// DD:DQ-73 — Rejects symlinks and non-regular/non-directory special Unix file types during phase 1.
 fn validate_entry_file_type(
     is_symlink: bool,
     unix_mode: Option<u32>,

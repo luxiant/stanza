@@ -340,6 +340,7 @@ impl ProxyConfig {
         Ok(())
     }
 
+    // DD:DQ-73 — Routes per-scheme and no_proxy rules in transport.rs before binding a single ureq::Proxy.
     /// Purely resolves the effective proxy URI for `target_url` using `get_env` for environment
     /// lookups.
     ///
@@ -725,6 +726,7 @@ impl HttpTransport {
             .root_certs(RootCerts::WebPki)
             .build();
 
+        // DD:DQ-73 — Configures RedirectAuthHeaders::SameHost to block cross-domain and downgrade token leaks.
         let agent_config = Agent::config_builder()
             .tls_config(tls_config)
             .proxy(None)

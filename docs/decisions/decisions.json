@@ -976,9 +976,9 @@
       "title": "DQ-18 4대 기준 기반 신규 외부 크레이트 2종(ureq, zip) 선별 및 순수 Rust RFC 1321 MD5 채택",
       "phase": "resources-2",
       "date": "2026-12-11",
-      "summary": "DQ-18의 외부 크레이트 4대 채택 기준과 resources-1 STOP-0 실측 프로토콜(HTTPS 스트리밍·프록시·리다이렉트, ZIP_DEFLATED default.zip, 32자리 소문자 hex MD5)에 따라 루트 [workspace.dependencies]에 ureq(default-features = false 기반 순수 Rust TLS·프록시 최소 피처)와 zip(default-features = false, features = [\"deflate\"]) 2종을 편입하여 승인 외부 크레이트를 총 8종으로 확장하고 각각 transport.rs와 archive.rs 내부 어댑터 뒤로 격리합니다. MD5 체크섬은 외부 크레이트를 추가하지 않고 표준 라이브러리(std) 기반 #![deny(unsafe_code)] 순수 Rust RFC 1321 스트리밍 구현으로 제공하며 Stanza 매니페스트 무결성 대조 전용임을 문서화합니다.",
+      "summary": "DQ-18의 외부 크레이트 4대 채택 기준과 resources-1 STOP-0 실측 프로토콜에 따라 루트 [workspace.dependencies]에 ureq = { version = \"3\", default-features = false, features = [\"rustls\", \"socks-proxy\"] }와 zip = { version = \"9\", default-features = false, features = [\"deflate\"] } 2종을 편입하여 승인 외부 크레이트를 총 8종으로 확장하고 각각 transport.rs와 archive.rs 내부 어댑터 뒤로 격리합니다. MD5 체크섬은 외부 크레이트를 추가하지 않고 표준 라이브러리(std) 기반 #![deny(unsafe_code)] 순수 Rust RFC 1321 스트리밍 구현으로 제공하며 Stanza 매니페스트 무결성 대조 전용임을 문서화합니다. 실측 버전·의존성 트리 검증 세칙은 DQ-73을 따릅니다.",
       "rationale": "OpenSSL C 라이브러리 종속과 불필요한 압축·암호화 외부 의존성 확산을 막으면서 DQ-18의 표준 라이브러리 우선 원칙과 교체 가능한 내부 어댑터 격리를 집행하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-3",
@@ -1043,9 +1043,9 @@
       "title": "기본 HTTP 어댑터(HttpTransport), ProxyConfig, 스트리밍·타임아웃·재시도 규약",
       "phase": "resources-2",
       "date": "2026-12-11",
-      "summary": "transport.rs에 기본 HTTP 어댑터 HttpTransport(Send + Sync), #[non_exhaustive] TransportConfig, ProxyConfig(http, https, all, no_proxy, use_env_proxies 기본 true, 잘못된 프록시 URI 즉시 오류 반환)를 구현합니다. 응답 본문은 128 KiB 고정 버퍼로 스트리밍 복사하고 Content-Length와 실제 수신 바이트 수 불일치 시 절단 오류(E203)를 반환하며, 기본 타임아웃(connect_timeout 30초, read_timeout 120초), max_redirects 10회, max_retries 2회, 기본 User-Agent(stanza-rs/<CRATE_VERSION>)를 적용하고 일시적 오류(연결·읽기 타임아웃, HTTP 408/429/500/502/503/504)에만 임시 파일 단위로 재시도하며 확정적 클라이언트 오류(400/401/403/404 등)는 재시도 없이 즉시 E203를 반환합니다.",
+      "summary": "transport.rs에 기본 HTTP 어댑터 HttpTransport(Send + Sync), #[non_exhaustive] TransportConfig, ProxyConfig(http, https, all, no_proxy, use_env_proxies 기본 true, 잘못된 프록시 URI 즉시 오류 반환)를 구현합니다. 응답 본문은 128 KiB 고정 버퍼로 스트리밍 복사하고 Content-Length와 실제 수신 바이트 수 불일치 시 절단 오류(E203)를 반환하며, 기본 타임아웃(connect_timeout 30초, read_timeout 120초), max_redirects 10회, max_retries 2회, 기본 User-Agent(stanza-rs/<CRATE_VERSION>)를 적용하고 일시적 오류(연결·읽기 타임아웃, HTTP 408/429/500/502/503/504)에만 임시 파일 단위로 재시도하며 확정적 클라이언트 오류(400/401/403/404 등)는 재시도 없이 즉시 E203를 반환합니다. 스킴별·no_proxy 직접 라우팅 및 요청별 단일 ureq::Proxy 바인딩 세칙은 DQ-73을 따릅니다.",
       "rationale": "대용량 모델 다운로드 시 상수 메모리 사용량과 네트워크 장애 복원력을 확보하면서도 무한 대기와 부분 손상 수용을 방지하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-18",
@@ -1060,9 +1060,9 @@
       "title": "표준 라이브러리 기반 Hugging Face Hub URL 판별, HF_TOKEN 인증 및 크로스도메인 토큰 유출 차단",
       "phase": "resources-2",
       "date": "2026-12-11",
-      "summary": "외부 정규식 크레이트(regex) 없이 표준 라이브러리 문자열 분해만으로 Hugging Face Hub URL(https://huggingface.co/{org}/{repo}/resolve/{revision}/{filename})을 판별하는 순수 함수 parse_hf_resolve_url과 HfResolveTarget을 제공합니다. Hugging Face Hub, StanfordNLP 미러, GitHub Raw를 표준 HTTPS 리다이렉트 기반 단일 경로로 처리하되 TransportConfig::with_hf_token 명시 주입(빈·공백 토큰 E005 거부) 및 선택적 환경 변수 폴백(HF_TOKEN, HUGGING_FACE_HUB_TOKEN 순; 순수 환경 클로저 지원)을 지원하고, Authorization: Bearer <token> 헤더는 huggingface.co 호스트에만 부착하며 3xx 크로스도메인 리다이렉트 시 외부 도메인으로 인증 헤더가 유출되지 않도록 차단합니다.",
+      "summary": "외부 정규식 크레이트(regex) 없이 표준 라이브러리 문자열 분해만으로 Hugging Face Hub URL(https://huggingface.co/{org}/{repo}/resolve/{revision}/{filename})을 판별하는 순수 함수 parse_hf_resolve_url과 HfResolveTarget을 제공합니다. Hugging Face Hub, StanfordNLP 미러, GitHub Raw를 표준 HTTPS 리다이렉트 기반 단일 경로로 처리하되 TransportConfig::with_hf_token 명시 주입(빈·공백 토큰 E005 거부) 및 선택적 환경 변수 폴백(HF_TOKEN, HUGGING_FACE_HUB_TOKEN 순; 순수 환경 클로저 지원)을 지원하고, Authorization: Bearer <token> 헤더는 huggingface.co 호스트에만 부착하며 ureq RedirectAuthHeaders::SameHost 정책으로 크로스도메인 리다이렉트 및 https->http 다운그레이드 시 인증 헤더 유출을 자동 차단합니다(세칙은 DQ-73 참조).",
       "rationale": "추가 런타임·정규식 의존성 없이 Hugging Face Hub와 프록시 환경을 통합 지원하고 리다이렉트 경계에서의 자격 증명 유출을 차단하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-18",
@@ -1094,9 +1094,9 @@
       "title": "동일 파일 시스템 임시 파일 기반 원자적 저장, Drop 정리 가드 및 기존 캐시 무결성 재검증 계약",
       "phase": "resources-2",
       "date": "2026-12-11",
-      "summary": "원격에서 내려받는 모든 파일(resources.json, 개별 .pt, default.zip)은 대상 파일과 같은 부모 디렉토리에 프로세스 ID와 단조 카운터(AtomicU64) 기반 고유 임시 파일로 스트리밍 기록하고 Drop 정리 가드로 실패 경로의 잔여 임시 파일을 자동 삭제하며, flush·sync_data 및 체크섬(또는 매니페스트 파싱) 검증 통과 후에만 원자적 교체(rename 및 Windows 덮어쓰기 안전 경로)를 수행합니다. 로컬 캐시에 기존 파일이 있을 때 기대 MD5가 존재하면 재검증하여 일치 시 재사용하고, 불일치 시 ReuseResources·DownloadResources에서는 원격 재다운로드로 복구하며 DownloadMethod::None에서는 네트워크 접근 없이 즉시 StanzaError::Checksum(E204)를 반환합니다.",
+      "summary": "원격에서 내려받는 모든 파일(resources.json, 개별 .pt, default.zip)은 대상 파일과 같은 부모 디렉토리에 프로세스 ID와 단조 카운터(AtomicU64) 기반 고유 임시 파일로 스트리밍 기록하고 Drop 정리 가드로 실패 경로의 잔여 임시 파일을 자동 삭제하며, flush·sync_data 및 체크섬(또는 매니페스트 파싱) 검증 통과 후에만 원자적 교체(rename 및 Windows 덮어쓰기 안전 경로)를 수행합니다. 로컬 캐시에 기존 파일이 있을 때 기대 MD5가 존재하면 verify_md5(주 md5 또는 alternate_md5 허용)로 재검증하여 일치 시 재사용하고, 불일치 시 ReuseResources·DownloadResources에서는 원격 재다운로드로 복구하며 DownloadMethod::None에서는 네트워크 접근 없이 즉시 StanzaError::Checksum(E204)를 반환합니다. default.zip 해제 후 보존 및 재추출 생략 세칙은 DQ-73을 따릅니다.",
       "rationale": "전송 중단이나 손상된 바이트로 인해 로컬 캐시가 부분 오염되는 현상을 차단하고 오프라인 모드에서의 무음 손상 사용을 방지하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "DQ-49",
         "DQ-54",
@@ -1109,9 +1109,9 @@
       "title": "Zip Slip 차단 및 Zip Bomb 방어를 포함한 2단계 안전 ZIP 추출(extract_zip_safely) 계약",
       "phase": "resources-2",
       "date": "2026-12-11",
-      "summary": "crates/stanza-resources/src/archive.rs에 zip 크레이트(default-features = false, features = [\"deflate\"])를 내부 격리하고 #[non_exhaustive] ExtractOptions(max_entries 4,096, max_entry_bytes 2 GiB, max_total_bytes 8 GiB, overwrite 기본 true), ExtractReport(extracted_files, total_bytes), 그리고 2단계 안전 추출 함수 extract_zip_safely를 구현합니다. 1단계 쓰기 전 전수 검사에서 enclosed_name() 기준 경로 탈출(.., 절대 경로, 드라이브 접두어, 역슬래시·널 문자), 심볼릭 링크·특수 파일, 개수·크기 상한 초과를 차단하고, 2단계 실제 추출에서 Read::take(max_entry_bytes + 1) 실제 바이트 계측과 임시 파일 교체를 적용하여 Zip Slip과 헤더 조작 Zip Bomb을 이중 방어합니다(보안·포맷 위반 E205, 순수 OS 입출력 오류 E001).",
+      "summary": "crates/stanza-resources/src/archive.rs에 zip 크레이트(default-features = false, features = [\"deflate\"])를 내부 격리하고 #[non_exhaustive] ExtractOptions(max_entries 4,096, max_entry_bytes 2 GiB, max_total_bytes 8 GiB, overwrite 기본 true), ExtractReport(extracted_files, total_bytes), 그리고 2단계 안전 추출 함수 extract_zip_safely를 구현합니다. 1단계 쓰기 전 전수 검사에서 name_raw()·name() 원문 검사(.. 세그먼트, 역슬래시, 선행 /, 드라이브 접두어, 널 문자 차단) + enclosed_name() + is_symlink()/unix_mode()(정규 파일·디렉토리 외 특수 파일 차단) + 개수·크기 상한 초과 차단을 결합 집행하고, 2단계 실제 추출에서 Read::take(max_entry_bytes + 1) 실제 바이트 계측과 임시 파일 교체를 적용하여 Zip Slip과 헤더 조작 Zip Bomb을 이중 방어합니다(보안·포맷 위반 E205, 순수 OS 입출력 오류 E001; default.zip 보존 세칙은 DQ-73 참조).",
       "rationale": "GHSA-2fwf-f686-7p34 Zip Slip 방어를 강화하고 zip 외부 타입을 공개 API와 에러에서 완전히 격리하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-18",
@@ -1127,9 +1127,9 @@
       "title": "DownloadOptions 빌더, DownloadReport 및 3단 다운로드 진입점 계약",
       "phase": "resources-2",
       "date": "2026-12-11",
-      "summary": "crates/stanza-resources/src/download.rs에 DQ-18 빌더·옵션 패턴을 준수하는 #[non_exhaustive] Send + Sync 구조체 DownloadOptions(new(lang) 기본값: PackageSpec::Default, ProcessorSpec::Default, DownloadMethod::DownloadResources, prefer_default_zip = true, maybe_add_mwt = true, allow_pretrain = false 및 with_* 수정자)와 DownloadReport·DownloadedArtifact, 그리고 3단 공개 진입점(download(lang), download_with_options(&DownloadOptions), download_with_transport(&DownloadOptions, &dyn ResourceTransport)) 및 매니페스트 적재 헬퍼(fetch_or_load_manifest)를 구현합니다.",
+      "summary": "crates/stanza-resources/src/download.rs에 DQ-18 빌더·옵션 패턴을 준수하는 #[non_exhaustive] Send + Sync 구조체 DownloadOptions(new(lang) 기본값: PackageSpec::Default, ProcessorSpec::Default, DownloadMethod::DownloadResources, prefer_default_zip = true, maybe_add_mwt = true, allow_pretrain = true 및 with_* 수정자)와 DownloadReport·DownloadedArtifact, 그리고 3단 공개 진입점(download(lang), download_with_options(&DownloadOptions), download_with_transport(&DownloadOptions, &dyn ResourceTransport)) 및 매니페스트 적재 헬퍼(fetch_or_load_manifest)를 구현합니다(allow_pretrain 기본값 보강 근거는 DQ-73 참조).",
       "rationale": "Python stanza.download(\"en\") 호출 관례의 표면 연속성(F-1)과 비파괴적 옵션 확장(DQ-18), 그리고 오프라인 전송 주입 테스트 경계를 함께 확보하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-18",
@@ -1180,6 +1180,30 @@
         "DQ-71",
         "term:resource-transport",
         "term:zip-slip-guard"
+      ]
+    },
+    {
+      "id": "DQ-73",
+      "title": "resources-2 STOP-0 원본·외부 크레이트 실측 세부 분기 및 사후 판정 5건 확정",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "resources-2 STOP-0 원본 common.py 및 외부 크레이트 실측(rustc 1.95.0, edition = \"2024\") 결과를 반영하여 다섯 가지 세부 계약을 확정합니다. 첫째, 루트 [workspace.dependencies]에 ureq = { version = \"3\", default-features = false, features = [\"rustls\", \"socks-proxy\"] }(실측 3.6.0, webpki-roots 내장, 추가 크레이트 0종인 socks-proxy 포함, gzip 미포함)와 zip = { version = \"9\", default-features = false, features = [\"deflate\"] }(실측 9.9.0, 순수 Rust zlib-rs + zopfli)를 편입하며 tokio·openssl-sys 비유입 및 deprecated·future_incompatible 경고 0건을 확인합니다. 둘째, 원본 common.py와 동일하게 default.zip 압축 해제 후 로컬 <model_dir>/<lang>/default.zip 파일을 삭제하지 않고 보존하며, 기존 default.zip이 존재하고 default_md5 또는 alternate_default_md5와 일치하면 원격 다운로드를 생략하고 개별 모델이 누락·손상되었거나 DownloadResources 모드일 때만 extract_zip_safely를 실행합니다(ReuseResources에서 default.zip과 대상 모델이 모두 존재·유효하면 재추출도 생략). 셋째, DownloadOptions::new(lang)의 allow_pretrain 기본값을 원본 common.py download() 패리티에 맞추어 true로 확정하여 pretrain·forward_charlm·backward_charlm 명시 요청과 보조 모델 전용 언어(bn, ml, ps, si) 직접 다운로드를 별도 플래그 없이 지원하되(with_allow_pretrain(false) 지원), 4계층 Pipeline 초기화 전용 prepare_pipeline_resources는 allow_pretrain = false를 유지합니다. 넷째, HttpTransport에 ureq 3.6.0의 RedirectAuthHeaders::SameHost를 적용하여 huggingface.co 동일 호스트 HTTPS 리다이렉트에서는 토큰을 유지하되 크로스도메인 리다이렉트나 https->http 다운그레이드에서는 Authorization 헤더를 자동 제거하며, ProxyConfig는 요청 URL 스킴(https/http/all/env)과 no_proxy 대조를 transport.rs 내부에서 직접 수행한 뒤 해당 요청에 단일 ureq::Proxy를 바인딩합니다. 다섯째, 기존 로컬 캐시 재검증과 다운로드 직후 검증 모두 동일한 verify_md5(actual, expected, alternate, label)를 적용해 주 md5 또는 alternate_md5 중 하나와 일치하면 유효한 캐시로 인정하며, archive.rs 1단계 쓰기 전 전수 검사에서는 zip 9.9.0의 enclosed_name() 내부 .. 정규화를 보완하기 위해 name_raw()·name() 원문 검사(.. 세그먼트, 역슬래시, 선행 /, Windows 드라이브 접두어, 널 문자 차단) + enclosed_name() + is_symlink()/unix_mode()(정규 파일·디렉토리 외 특수 파일 차단)를 결합 집행합니다.",
+      "rationale": "원본 Stanza v1.15.1 common.py 실측 동작과 ureq 3.6.0·zip 9.9.0의 실제 피처·API·보안 특성(RedirectAuthHeaders::SameHost, enclosed_name() 내부 .. 정규화)을 DQ-18 최소 피처·보안·표면 연속성 원칙에 정확하게 정합시키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-1",
+        "DQ-18",
+        "DQ-61",
+        "DQ-65",
+        "DQ-66",
+        "DQ-67",
+        "DQ-68",
+        "DQ-69",
+        "DQ-70",
+        "DQ-71"
       ]
     }
   ]

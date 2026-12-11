@@ -64,6 +64,7 @@ pub struct DownloadOptions {
 }
 
 impl DownloadOptions {
+    // DD:DQ-73 — Defaults allow_pretrain to true for download() parity while prepare_pipeline_resources forces false.
     /// Creates download options for `lang` with upstream `stanza.download` defaults.
     pub fn new(lang: impl Into<String>) -> Self {
         Self {
@@ -602,6 +603,7 @@ pub fn download_with_transport(
             (false, fetched.bytes_written, fetched.actual_md5, Some(url))
         };
 
+        // DD:DQ-73 — Preserves default.zip after extraction and skips re-extraction under ReuseResources when valid.
         let models_all_valid = all_models_present_and_valid(canonical_lang, &required_models)?;
         let should_extract = options.download_method == DownloadMethod::DownloadResources
             || !reused_zip
@@ -835,6 +837,7 @@ fn collect_required_models(resolved: &ResolvedPipelineResources) -> Vec<Resolved
     required
 }
 
+// DD:DQ-73 — Accepts either primary md5 or rolling alternate_md5 via verify_md5 during cache revalidation.
 fn check_existing_file_md5(
     path: &Path,
     expected: &str,
