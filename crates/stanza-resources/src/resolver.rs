@@ -20,6 +20,7 @@ use crate::manifest::{LanguageResources, ResourceManifest};
 /// Special non-downloaded lemmatizer package name (`lemma = "identity"`).
 pub const IDENTITY_LEMMA_PACKAGE: &str = "identity";
 
+// DD:DQ-59 — Embeds non-JVM external tokenizers, excludes CoreNLP converter, and allows caller injection.
 /// Built-in layer-3 table of non-downloaded external processor variants.
 ///
 /// Mirrors Stanford Stanza `v1.15.1` non-JVM external tokenizers while excluding
@@ -1028,6 +1029,7 @@ fn is_external_variant(
         .is_some_and(|set| set.contains(variant))
 }
 
+// DD:DQ-59 — Orders processors by ProcessorName::ALL, PRETRAIN_NAMES, then lexicographical key.
 fn processor_sort_key(name: &str) -> (u8, usize, &str) {
     if let Some(idx) = ProcessorName::ALL.iter().position(|p| p.as_str() == name) {
         return (0, idx, name);

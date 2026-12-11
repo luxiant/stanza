@@ -41,6 +41,7 @@ impl LanguageCatalog {
         GLOBAL_CATALOG.get_or_init(Self::new)
     }
 
+    // DD:DQ-59 — Builds LanguageCatalog from v1.15.1 constant.py tables with no->nb, zh->zh-hans, and multilingual.
     /// Constructs a new [`LanguageCatalog`] populated from the upstream `v1.15.1` tables.
     pub fn new() -> Self {
         let mut lcode2lang: BTreeMap<String, String> = BTreeMap::new();
@@ -296,6 +297,7 @@ pub fn is_right_to_left(lang: &str) -> bool {
     LanguageCatalog::global().is_right_to_left(lang)
 }
 
+// DD:DQ-59 — Normalizes internal whitespace to underscores while preserving hyphenated language codes.
 pub(crate) fn normalize_lookup_key(raw: &str) -> Result<String> {
     // Validate non-empty and absence of control characters via layer-1 primitive.
     let _validated = normalize_lang_code(raw)?;

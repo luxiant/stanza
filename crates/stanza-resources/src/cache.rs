@@ -66,6 +66,7 @@ impl ResourceCache {
         Ok(self.root_dir.join(safe_lang))
     }
 
+    // DD:DQ-59 — Exposes default_zip_path alongside validated model cache paths.
     /// Returns the local path `<model_dir>/<lang>/default.zip`.
     ///
     /// # Errors
@@ -318,6 +319,7 @@ impl InstalledInventory {
             .sum()
     }
 
+    // DD:DQ-59 — Reports non-.pt directories and formats 5-column aligned table without trailing newline.
     /// Formats the installed inventory as a deterministic 5-column aligned table matching
     /// upstream `stanza.resources.list_installed`, without a trailing newline.
     pub fn format_installed(&self) -> String {

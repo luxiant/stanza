@@ -394,6 +394,7 @@ impl Serialize for LanguageManifestEntry {
     }
 }
 
+// DD:DQ-59 — Models empirical resources_1.15.0.json schema with forward-compatible metadata skipping.
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum UnknownLanguageField {
@@ -623,6 +624,7 @@ impl ResourceManifest {
         })
     }
 
+    // DD:DQ-59 — Prioritizes direct manifest keys and dynamic alias chains before static catalog fallback.
     /// Resolves `lang` to its canonical manifest key and [`LanguageResources`].
     ///
     /// Lookup priority:

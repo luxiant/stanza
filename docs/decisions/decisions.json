@@ -796,9 +796,9 @@
       "title": "DQ-13 위임 전체 언어 코드·언어명·별칭 정규화 사전(LanguageCatalog)",
       "phase": "resources-1",
       "date": "2026-12-11",
-      "summary": "DQ-13에서 위임된 전체 언어 코드·언어명·별칭 정규화 사전을 crates/stanza-resources/src/lang.rs에 구현합니다. 1계층 normalize_lang_code 위에 결정론적 정적 언어 카탈로그(LanguageCatalog)와 양방향 조회(lcode2lang, lang2lcode), 정적·동적 별칭 해석(canonicalize_lang, canonicalize_lang_with_aliases), 그리고 Option 기반 비실패 조회 함수(lookup_lang_name, lookup_lang_code)와 미지 언어 시 StanzaError::Resource(E201)를 반환하는 엄격 해석 함수(resolve_lang_code)를 분리 제공합니다.",
+      "summary": "DQ-13에서 위임된 전체 언어 코드·언어명·별칭 정규화 사전을 crates/stanza-resources/src/lang.rs에 구현합니다. 실제 언어 사전 정본인 models/common/constant.py 실측 테이블(lcode2lang, lang2lcode, langlower2lcode, RIGHT_TO_LEFT) 기반의 결정론적 정적 카탈로그(LanguageCatalog)와 양방향 조회, 정적·동적 별칭 해석, 비실패 조회 함수(Option)와 엄격 해석 함수(E201)를 분리 제공하며, 공백 정규화·no/zh/multilingual 처리·매니페스트 동적 alias 우선순위 세부 규칙은 DQ-59를 따릅니다.",
       "rationale": "1계층 원시 정규화와 3계층 전체 언어 카탈로그의 책임을 명확하게 분리하고 default_packages.py의 릴리스 생성용 테이블이 런타임에 무분별하게 혼입되는 것을 막기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-3",
@@ -829,9 +829,9 @@
       "title": "매니페스트 적재 무결성 검증, 별칭 순환 차단 및 언어 조회 계약",
       "phase": "resources-1",
       "date": "2026-12-11",
-      "summary": "매니페스트 적재 시 빈 url, 빈 언어 키, 존재하지 않는 대상을 가리키는 언어 alias, 또는 alias 체인 순환 참조가 발견되면 조용히 건너뛰지 않고 StanzaError::Manifest(E202)를 반환합니다. ResourceManifest::resolve_lang으로 정적 언어 별칭과 매니페스트 동적 alias를 결합한 언어 조회(미등록 언어는 StanzaError::Resource(E201))를 제공하고, ResourceManifest::validate로 default_packages와 dependencies의 내부 참조 정합성을 검사합니다.",
+      "summary": "매니페스트 적재 시 빈 url, 빈 언어 키, 존재하지 않는 대상을 가리키는 언어 alias, 또는 alias 체인 순환 참조가 발견되면 조용히 건너뛰지 않고 StanzaError::Manifest(E202)를 반환합니다. ResourceManifest::resolve_lang으로 매니페스트 직접 키 및 동적 alias 최우선·정적 카탈로그 폴백 언어 조회(미등록 언어는 StanzaError::Resource(E201))를 제공하고, ResourceManifest::validate로 packages·default_processors(lemma == \"identity\" 예외 포함)와 모델 dependencies의 내부 참조 정합성을 검사합니다. 실측 스키마 및 차기 버전 전방 호환 세칙은 DQ-59를 따릅니다.",
       "rationale": "손상된 매니페스트나 순환 별칭으로 인한 무한 루프와 조용한 실패를 적재·검증 경계에서 선제 차단하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "DQ-46",
         "DQ-51",
@@ -875,9 +875,9 @@
       "title": "의존성 재귀 전개, 순환 차단 및 pipeline.registry 역참조 해소 경계",
       "phase": "resources-1",
       "date": "2026-12-11",
-      "summary": "resolver.rs에서 언어별 default_dependencies와 개별 ModelEntry의 dependencies를 재귀 전개하여 pretrain, forward_charlm, backward_charlm 등 보조·선행 모델을 결정론적 순서로 수집하고 중복을 제거하며, 의존성 그래프 순환 참조 탐지 시 즉시 StanzaError::Manifest(E202)를 반환합니다. 기존 stanza.resources가 stanza.pipeline.registry를 역참조하던 결합은 F-3에 따라 차단하고, 비다운로드 커스텀·비신경망 프로세서 변형 판별은 선택적 필터 주입 또는 3계층 자체 상수 테이블 기반의 단방향 구조로 해소합니다.",
+      "summary": "resolver.rs에서 개별 ModelEntry의 dependencies를 재귀 전개하여 pretrain, forward_charlm, backward_charlm 등 보조·선행 모델을 결정론적 순서로 수집하고 중복을 제거하며, 의존성 그래프 순환 참조 탐지 시 즉시 StanzaError::Manifest(E202)를 반환합니다. 기존 stanza.resources가 stanza.pipeline.registry를 역참조하던 결합은 F-3에 따라 차단하고, 비다운로드 변형 판별은 3계층 기본 테이블(lemma == \"identity\" 및 tokenize 외부 변형 4종, CoreNLP depparse/converter 제외)과 선택적 필터 주입(with_external_variants)으로 해소합니다. 정렬·add_mwt·optional·엄격 오류 세부 규칙은 DQ-59를 따릅니다.",
       "rationale": "F-3 단방향 계층 불변식을 집행하여 리소스 해석 계층이 4계층 파이프라인 레지스트리에 역의존하지 않도록 차단하고 의존성 순환 참조로 인한 무한 루프를 방지하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-3",
         "DQ-46",
@@ -891,9 +891,9 @@
       "title": "DownloadPlan 및 4계층 Pipeline 연계 계약(ResolvedPipelineResources) 이원화",
       "phase": "resources-1",
       "date": "2026-12-11",
-      "summary": "순수 해석 엔진의 출력 계약을 resources-2 다운로더가 소비하는 DownloadPlan(lang, download_method, should_fetch_manifest, items: Vec<DownloadItem>, cached_items: Vec<ResolvedModel>)과 4계층 stanza-pipeline이 소비하는 ResolvedPipelineResources(lang, download_method, processors: BTreeMap<String, ResolvedProcessor>, dependencies: Vec<ResolvedModel>, missing_models: Vec<ResolvedModel>, 오프라인 검증 메서드 ensure_all_present) 두 종(#[non_exhaustive], Send + Sync)으로 분리 확정합니다.",
+      "summary": "순수 해석 엔진의 출력 계약을 resources-2 다운로더가 소비하는 DownloadPlan(lang, download_method, should_fetch_manifest, items: Vec<DownloadItem>[expected_md5, alternate_md5, is_archive 포함], cached_items: Vec<ResolvedModel>)과 4계층 stanza-pipeline이 소비하는 ResolvedPipelineResources(lang, download_method, processors: BTreeMap<String, ResolvedProcessor>[다중 패키지 지원], dependencies: Vec<ResolvedModel>, missing_models: Vec<ResolvedModel>, 오프라인 검증 메서드 ensure_all_present) 두 종(#[non_exhaustive], Send + Sync)으로 분리 확정합니다. default.zip 번들 판정 등 세부 규칙은 DQ-59를 따릅니다.",
       "rationale": "다운로드 실행 계획과 파이프라인 초기화 리소스 소비 계약을 명확히 분리하여 resources-2 및 4계층 pipeline 아크가 비파괴적으로 연계되도록 보장하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-3",
@@ -926,6 +926,34 @@
         "term:resource-manifest",
         "term:download-method",
         "term:pretrain-dependency"
+      ]
+    },
+    {
+      "id": "DQ-59",
+      "title": "resources-1 STOP-0 원본 실측 세부 분기 및 사후 판정 5건 확정",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "resources-1 STOP-0 원본 v1.15.1 및 stanza-resources 실측 결과를 반영하여 다섯 가지 세부 계약을 확정합니다. 첫째, DownloadMethod의 Default는 DownloadResources로 고정하고 소문자 Display, 공백 트림·대소문자 무시 FromStr(미지 문자열 E201), snake_case 직렬화, 원본 정수 코드 대응 as_code/from_code(1~3)를 제공하며, ResourceConfig에 URL 단축 별칭(stanford/stanfordnlp, resources_branch) 및 모델 URL 템플릿 전개 순수 메서드(resolve_resources_json_url, expand_model_url)를 배치합니다. 둘째, lang.rs 정적 카탈로그는 실제 정본인 models/common/constant.py 실측 테이블 전량(lcode2lang 519건, lang2lcode 565건, langlower2lcode 562건, RIGHT_TO_LEFT 31건 및 is_right_to_left 조회)으로 구축하고 resources_1.15.0.json 정준 코드에 맞추어 no->nb, zh->zh-hans와 multilingual을 수용하며, 입력 공백은 내부 _ 치환 후 정규화하되 zh-hans/zh-hant 하이픈을 보존하고 매니페스트 직접 키 및 동적 alias 체인을 정적 카탈로그보다 최우선 탐색합니다. 셋째, ResourceManifest는 resources_1.15.0.json 실측 스키마(lang_name Option, default_md5 Option, alternate_default_md5 Option, packages 및 default_processors의 PackageProcessors[processors + optional], ModelEntry[md5 + alternate_md5 + dependencies])로 강타입 모델링하고 구버전 키(default_packages, default_dependencies)는 제외하며, 1.16.0 등 차기 스키마의 미지 비-모델 메타 필드는 무시하여 전방 호환성을 유지하고 validate()에서 lemma == \"identity\"를 정상 예외로 허용합니다. 넷째, ResourceCache에 default_zip_path를 포함하고 InstalledModel의 package를 Option<String>으로 두어 .pt 없는 프로세서 디렉토리를 (directory)와 재귀 바이트 합계로 보고하며, list_installed()는 resources.json -> 정적 카탈로그 -> 원시 코드 순으로 lang_name을 보강하고 format_installed()는 list_installed.py 5열 정렬 테이블과 하단 요약을 후행 개행 없이 출력합니다. 다섯째, resolver.rs는 ProcessorName::ALL 11종 -> PRETRAIN_NAMES -> 기타 사전순 정렬(원본 sort_processors 오타 수정), maybe_add_mwt 3단계 규칙, allow_pretrain, prefer_default_zip, 명시 요청 시에만 optional 활성화, 프로세서당 다중 패키지(ner 등), 비다운로드 기본 테이블(lemma == \"identity\" 및 tokenize 4종 jieba·spacy·sudachipy·pythainlp, CoreNLP depparse/converter 제외 + with_external_variants 주입), 미지원 프로세서·패키지·모델에 대한 엄격 E201 반환, 그리고 DownloadItem의 expected_md5·alternate_md5·is_archive 필드를 확정합니다. 또한 stanza-resources 내 UD 검증 파일 0건(O-1 비발화)과 prepare_resources.py 런타임 참조 0건을 실측 확인하여 DQ-48을 원안 유지합니다.",
+      "rationale": "원본 Stanza v1.15.1의 pipeline/core.py, pipeline/registry.py, resources/common.py, resources/default_packages.py, resources/list_installed.py, resources/prepare_resources.py, models/common/constant.py 및 stanza-resources/resources_1.15.0.json 실측 결과와 Rust의 조용한 실패 금지, 전방 호환성(DQ-18), 그리고 후속 resources-2 롤링 MD5·ZIP 배포 프로토콜을 일관되게 정합시키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-1",
+        "DQ-18",
+        "DQ-48",
+        "DQ-49",
+        "DQ-50",
+        "DQ-51",
+        "DQ-52",
+        "DQ-53",
+        "DQ-54",
+        "DQ-55",
+        "DQ-56",
+        "DQ-57",
+        "O-1",
+        "rej:java-corenlp-bridge"
       ]
     }
   ]

@@ -43,6 +43,7 @@ pub const DEFAULT_MODEL_URL: &str = "default";
 /// Canonical auxiliary pretrain and character language model dependency types.
 pub const PRETRAIN_NAMES: &[&str] = &["pretrain", "forward_charlm", "backward_charlm"];
 
+// DD:DQ-59 — Fixes DownloadMethod Default to DownloadResources, snake_case serde, and 1..=3 codes.
 /// Policy controlling whether resource manifests and models are reused locally or downloaded.
 ///
 /// Mirrors Stanford Stanza `v1.15.1` `stanza.pipeline.core.DownloadMethod` while living in layer 3
@@ -247,6 +248,7 @@ impl ResourceConfig {
         self.resources_branch.as_deref()
     }
 
+    // DD:DQ-59 — Implements pure URL alias/branch resolution and model URL template expansion.
     /// Purely assembles the full remote URL for `resources_<resources_version>.json`.
     ///
     /// Mirrors upstream `download_resources_json` rules:
