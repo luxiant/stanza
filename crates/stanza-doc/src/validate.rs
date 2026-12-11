@@ -10,6 +10,7 @@
 // DD:DQ-39 — Provides ValidationLevel, ValidationOptions, ValidationIssue, ValidationReport, and 6 entry points.
 // DD:DQ-40 — Implements language-independent Level 1 and Level 2 CoNLL-U structural validation rules.
 // DD:O-1 — Defers language-specific Level 3-5 metadata validation rules to future arcs.
+// DD:DQ-44 — Adopts udtools kebab-case test IDs, 37 universal DEPRELs, ValidationOptions defaults, and Level 1 invalid-utf/b==e MWT checks.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -109,6 +110,7 @@ pub struct ValidationOptions {
     pub require_unix_newlines: bool,
 }
 
+// DD:DQ-44 — Fixes ValidationOptions defaults for doc-1 minimal CoNLL-U compatibility.
 impl Default for ValidationOptions {
     fn default() -> Self {
         Self {

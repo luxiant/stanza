@@ -8,6 +8,7 @@
 // DD:DQ-33 — Places single-ownership Tree in layer-2 stanza-doc and delegates models/query/eval upward.
 // DD:DQ-34 — Implements a pure-std PTB S-expression codec reporting 1-indexed line/column E103 errors.
 // DD:DQ-35 — Supports Sentence.constituency synchronization with # constituency comment escaping.
+// DD:DQ-44 — Fixes PTB implicit ROOT wrapping, leaf-only paren unescaping, no-trailing-newline pretty_print, and 6 pure Tree helpers.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -782,7 +783,7 @@ fn build_node_from_frame(frame: ParseFrame, is_outermost: bool) -> Result<Tree> 
             ));
         }
         if is_outermost {
-            // Implicitly wrap outermost unlabeled double-parenthesis trees under ROOT.
+            // DD:DQ-44 — Implicitly wraps outermost unlabeled double-parenthesis trees under ROOT while rejecting empty ().
             return Ok(Tree::new("ROOT", frame.children));
         }
         return Err(StanzaError::tree(

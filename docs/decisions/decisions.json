@@ -484,9 +484,9 @@
       "title": "2계층 구문 트리(Tree) 단일 소유 구조 및 상위 계층 위임 경계",
       "phase": "doc-2",
       "date": "2026-12-11",
-      "summary": "구문 트리(Tree) 자료구조를 2계층 crates/stanza-doc/src/tree.rs에 배치하여 구문 분석 모델과 서버·Protobuf 사이의 교차 결합을 차단합니다. Tree는 label: String과 children: Vec<Tree>를 비공개 필드로 직접 소유하는 Send + Sync 값 의미론 구조체로 정의하고 생성자(new, leaf, preterminal), 접근자·수정자(label, set_label, children, children_mut), 기본 순회·정규화 메서드(is_leaf, is_preterminal, leaf_labels, preterminals, depth, num_leaves, visit_preorder, simplify_labels, prune_none, replace_words)를 제공합니다. 구문 분석 전이 시퀀스(Transition)와 이진화 변환은 6계층 stanza-models로, Tsurgeon은 7계층 stanza-query로, Evalb 평가기는 8계층 stanza-training으로 각각 위임합니다.",
+      "summary": "구문 트리(Tree) 자료구조를 2계층 crates/stanza-doc/src/tree.rs에 배치하여 구문 분석 모델과 서버·Protobuf 사이의 교차 결합을 차단합니다. Tree는 label: String과 children: Vec<Tree>를 비공개 필드로 직접 소유하는 Send + Sync 값 의미론 구조체로 정의하고 생성자(new, leaf, preterminal), 접근자·수정자(label, set_label, children, children_mut), 기본 순회·정규화·순수 변환 메서드(is_leaf, is_preterminal, all_leaves_are_preterminals, leaf_labels, preterminals, depth, num_leaves, count_unary_depth, visit_preorder, simplify_labels, prune_none, reverse, remap_constituent_labels, remap_words, replace_words, replace_tags)를 제공합니다. 세부 정규화·PTB 이스케이프 규칙은 DQ-44를 따르며, 구문 분석 전이 시퀀스(Transition)와 이진화 변환은 6계층 stanza-models로, Tsurgeon은 7계층 stanza-query로, Evalb 평가기 및 코퍼스 통계 정적 메서드는 8계층 stanza-training으로 각각 위임합니다.",
       "rationale": "F-3 단방향 계층 불변식을 집행하여 2계층 순수 데이터 계층에 모델·쿼리·평가 로직이 혼입되지 않도록 막으면서 F-1 표면 API 연속성과 DQ-18 비파괴적 공개 API 진화 원칙을 함께 충족하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-3",
@@ -550,9 +550,9 @@
       "title": "조합 기반 CharVocab, CompositeVocab, VocabEntry, MultiVocab 계층 설계",
       "phase": "doc-2",
       "date": "2026-12-11",
-      "summary": "Python BaseVocab 상속 트리를 Rust의 조합과 열거형으로 재설계하여 CharVocab(문자 단위 시퀀스 매핑), CompositeVocab(BTreeMap<String, Vocab> 기반 복합 자질 매핑 및 keyed·sep 지원), #[non_exhaustive] VocabEntry 열거형(Base, Char, Composite), 그리고 BTreeMap<String, VocabEntry> 기반 MultiVocab 컨테이너를 제공합니다.",
+      "summary": "Python BaseVocab 상속 트리를 Rust의 조합과 열거형으로 재설계하여 CharVocab(문자 단위 시퀀스 매핑), CompositeVocab(keyed=true 시 BTreeMap<String, Vocab>, keyed=false 시 10개 초과 위치 슬롯의 숫자 순서를 보존하는 Vec<Vocab>, get_vocab·get_positional_vocab·lens 제공), #[non_exhaustive] VocabEntry 열거형(Base, Char, Composite), 그리고 BTreeMap<String, VocabEntry> 기반 MultiVocab 컨테이너를 제공합니다. 특수 심볼 상수 및 위치형 슬롯 세부 계약은 DQ-44를 따릅니다.",
       "rationale": "상속 없이 이종 어휘 사전을 타입 안전하게 관리하고 Send + Sync 값 의미론과 키 순서 결정론을 보장하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-18",
@@ -604,9 +604,9 @@
       "title": "언어 독립적 CoNLL-U 구조 검증 범위(Level 1·Level 2) 확정 및 Level 3~5 이연",
       "phase": "doc-2",
       "date": "2026-12-11",
-      "summary": "doc-2의 CoNLL-U 구조 검증 범위는 언어 독립적 규칙인 Level 1(10열 탭 구분, 빈 열·선후행 공백 금지, 빈 줄·주석 형식, 1-indexed 단어 ID 단조 증가, MWT 범위 정합성 및 비중첩, Empty Node 위치·순번, HEAD 정수 문법)과 Level 2(단일 루트 head == 0, 실존 head 참조, 자기 참조 및 순환 부재, 표준 UD 17개 UPOS 집합, FEATS 문법·중복 키·정렬, DEPREL 기본 형식 및 root 일치, Enhanced DEPS 기본 구문)로 확정합니다. 언어별 외부 메타데이터에 의존하는 Level 3~5 검증 규칙은 O-1로 이연합니다.",
+      "summary": "doc-2의 CoNLL-U 구조 검증 범위는 udtools 공식 kebab-case testid 체계를 따르는 언어 독립적 규칙인 Level 1(10열 탭 구분, 빈 열·선후행 공백 금지, invalid-utf U+FFFD 검사, 빈 줄·주석 형식, 1-indexed 단어 ID 단조 증가, 단일 단어 구간 b==e를 포함한 MWT 범위 정합성 및 비중첩, Empty Node 위치·순번, HEAD 정수 문법)과 Level 2(단일 루트 head == 0, 실존 head 참조, 자기 참조 및 순환 부재, 표준 UD 17개 UPOS 집합, 계층 자질·쉼표 다중값·대소문자 무시 정렬을 포함한 FEATS 문법·중복 키, 표준 UD 37개 보편 주 DEPREL 및 root 일치, Enhanced DEPS 기본 구문·ref·연결성)로 확정합니다. ValidationOptions 기본값과 unicode-normalization 제외 세칙은 DQ-44를 따르며, 언어별 외부 메타데이터에 의존하는 Level 3~5 검증 규칙은 O-1로 이연합니다.",
       "rationale": "2계층 stanza-doc에 언어별 외부 규칙 데이터를 끌어들이지 않으면서 Universal Dependencies의 핵심 형식 및 구문 트리 무결성 검증을 완결하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-3",
         "DQ-39",
@@ -667,6 +667,32 @@
         "term:ptb-tree",
         "term:composite-vocab",
         "term:ud-validation"
+      ]
+    },
+    {
+      "id": "DQ-44",
+      "title": "doc-2 STOP-0 원본 실측 세부 분기 및 사후 판정 5건 확정",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "doc-2 STOP-0 원본 v1.15.1 및 udtools 실측 결과를 반영하여 다섯 가지 세부 계약을 확정합니다. 첫째, PTB 파싱에서 최상위 무레이블 이중 괄호((S ...), 자식 1개 이상)는 Tree::new(\"ROOT\", children)으로 암묵 래핑하되 빈 괄호()와 내부 무레이블 노드는 StanzaError::Tree(E103)를 반환하고, -LRB-/-RRB- 언이스케이프는 리프 텍스트에만 적용하며 직렬화 시에는 레이블과 리프 모두 이스케이프합니다. Tree::prune_none(&self) -> Option<Tree>(-NONE- 전단말 및 *E*·*T*·*O* 리프 제거, 자식 0개 내부 노드 연쇄 제거), Tree::simplify_labels([-=#*] 첫 조각 분할, not is_leaf·len > 1·-LRB-/-RRB- 예외), 후행 개행 없는 2칸 들여쓰기 Tree::pretty_print, 그리고 *NL* 개행 이스케이프를 지원하는 Sentence의 # constituency 주석 동기화(공란·다중 트리 시 E103)를 확정합니다. 둘째, Tree에 순수 자료구조 메서드 6종(all_leaves_are_preterminals, reverse, remap_constituent_labels, remap_words, replace_tags, count_unary_depth)을 추가 제공하고 코퍼스 파일 I/O 및 학습 통계 정적 메서드는 8계층 stanza-training 영역으로 제외합니다. 셋째, 어휘 사전 특수 심볼 상수를 PAD=\"<PAD>\"(0), UNK=\"<UNK>\"(1), EMPTY=\"<EMPTY>\"(2), ROOT=\"<ROOT>\"(3), VOCAB_PREFIX, VOCAB_PREFIX_SIZE=4로, build_from_counts와 CharVocab 정렬 기준을 빈도 내림차순·동률 시 단위 사전 오름차순으로 고정하며, CompositeVocab은 keyed=true 시 BTreeMap<String, Vocab>, keyed=false 시 10개 초과 위치 슬롯 정렬 역전을 차단하는 Vec<Vocab>으로 보관하고 get_positional_vocab과 lens를 제공합니다. 넷째, validate.rs는 DQ-40 레벨 배치(invalid-head는 Level1, 0-is-not-root·root-is-not-0는 Level2)와 udtools 공식 kebab-case testid 체계를 채택하고 Level2에서 표준 UD 17개 UPOS, 37개 보편 주 DEPREL(DEPS는 ref 추가), 계층 자질·쉼표 다중값·대소문자 무시 정렬 FEATS를 검사하며, ValidationOptions 기본값(max_level=Level2, allow_empty_document=false, check_enhanced_deps=true, require_sent_id=false, require_text_comment=false, require_unix_newlines=false), std 한계에 따른 unicode-normalization 제외 및 invalid-utf(U+FFFD) 포함, 단일 단어 구간 b==e MWT의 Level1 invalid-word-interval 검출을 확정합니다. 다섯째, confusion.py의 추론·문서 코어 참조가 0건임을 실측 확인하여 DQ-41(stanza-training 이관)을 원안 유지합니다.",
+      "rationale": "원본 Stanza v1.15.1의 parse_tree.py, tree_reader.py, vocab.py, confusion.py 및 UniversalDependencies/tools(udtools) 실측 동작과 Rust의 결정론, 표준 라이브러리 우선 원칙(DQ-18), 그리고 doc-1 CoNLL-U 최소 문서 호환성을 일관되게 정합시키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-1",
+        "DQ-18",
+        "DQ-33",
+        "DQ-34",
+        "DQ-35",
+        "DQ-36",
+        "DQ-37",
+        "DQ-38",
+        "DQ-39",
+        "DQ-40",
+        "DQ-41",
+        "DQ-42"
       ]
     }
   ]

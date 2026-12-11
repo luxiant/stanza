@@ -10,6 +10,7 @@
 // DD:DQ-36 — Implements deterministic BTreeMap/Vec Vocab with standard PAD/UNK/EMPTY/ROOT constants.
 // DD:DQ-37 — Replaces BaseVocab inheritance with composition (CharVocab, CompositeVocab, VocabEntry, MultiVocab).
 // DD:DQ-38 — Uses versioned, kind-tagged deterministic JSON with E104 integrity validation instead of Pickle.
+// DD:DQ-44 — Fixes PAD/UNK/EMPTY/ROOT IDs 0..4, ascending tie-breaking, and Vec<Vocab> positional slots in CompositeVocab.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -475,6 +476,7 @@ impl CharVocab {
     }
 }
 
+// DD:DQ-44 — Stores positional composite slots in Vec<Vocab> to prevent lexicographical inversion beyond slot 9.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum CompositeSlots {
     Keyed(BTreeMap<String, Vocab>),
