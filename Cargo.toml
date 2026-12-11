@@ -5,6 +5,7 @@ members = [
     "crates/stanza-infra",
     "crates/stanza-doc",
     "crates/stanza-resources",
+    "crates/stanza-pipeline",
     "xtask",
 ]
 
@@ -34,6 +35,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 stanza-infra = { path = "crates/stanza-infra" }
 stanza-doc = { path = "crates/stanza-doc" }
 stanza-resources = { path = "crates/stanza-resources" }
+stanza-pipeline = { path = "crates/stanza-pipeline" }
 
 [package]
 name = "stanza"
@@ -48,3 +50,4 @@ workspace = true
 stanza-infra.workspace = true
 stanza-doc.workspace = true
 stanza-resources.workspace = true
+stanza-pipeline.workspace = true

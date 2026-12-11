@@ -62,13 +62,13 @@
 [1계층] stanza-infra     (StanzaError, 버전·프로세서 상수, 기본 경로 해석, 결정론적 JSON/TOML, 진단 파사드)
 ```
 
-| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`resources-2` 기준) | 주요 책임 |
+| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`pipeline-1` 기준) | 주요 책임 |
 |---|---|---|---|---|
-| 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1·2·3계층 완결 재노출) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출) |
-| 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1`·`doc-2`·`resources-1`·`resources-2` 에러 확장) | 통합 에러(`E001`~`E099`, `E101`~`E104`, `E201`~`E205`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
+| 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1·2·3계층 완결, 4계층 1차 재노출) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출) |
+| 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1`~`pipeline-1` 에러 확장) | 통합 에러(`E001`~`E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
 | 2계층 | `crates/stanza-doc` | `doc` | 구축 완료 (`doc-1`·`doc-2` 완결) | UD 핵심 문서 모델, 개체명·상호참조 모델, `to_dict`/`from_dict`, CoNLL-U 코덱, 구문 트리(`Tree`)·PTB 코덱, 어휘 사전 계층(`Vocab`·`MultiVocab`), CoNLL-U Level 1·2 구조 검증기 |
 | 3계층 | `crates/stanza-resources` | `resources` | 구축 완료 (`resources-1`·`resources-2` 9대 모듈 완결) | `DownloadMethod` 정본, 호스팅·환경 설정(`ResourceConfig`), 전체 언어 카탈로그(`LanguageCatalog`), 강타입 매니페스트(`ResourceManifest`), 로컬 캐시·인벤토리(`ResourceCache`), 순수 해석 엔진(`DownloadPlan`·`ResolvedPipelineResources`), 순수 Rust MD5 검증(`checksum`), 2단계 안전 ZIP 추출(`archive`), 동기 HTTP 전송 어댑터(`transport`), 원자적 다운로더·4계층 리소스 준비기(`download`) |
-| 4계층 | `crates/stanza-pipeline` | `pipeline` | 예정 | `Processor` 트레이트, 레지스트리, 단일·다국어 파이프라인 |
+| 4계층 | `crates/stanza-pipeline` | `pipeline` | 1차 구축 완료 (`pipeline-1` 6대 모듈; `pipeline-2` 오케스트레이션 예정) | 강타입 설정(`config`), 백엔드 중립 컨텍스트(`context`), 객체 안전·`Send + Sync` 실행 계약(`processor`), 요구사항 검증·정렬 엔진(`requirements`), 명시적 레지스트리(`registry`), 비신경망 내장 프로세서 2종(`builtin`) |
 | 5계층 | `crates/stanza-nn` | `nn` | 예정 | 텐서 연산, 신경망 레이어, 안전한 체크포인트·`safetensors` 로더 |
 | 6계층 | `crates/stanza-models` | `models` | 예정 | 11종 표준 프로세서 추론 모델 구현(구문 전이·이진화 포함) |
 | 7계층 | `crates/stanza-query` | `query` | 예정 | 순수 Rust 패턴 매칭·변환 엔진(`Semgrex`, `Ssurgeon`, `Tsurgeon`, `TokensRegex`) 및 UD Enhancer |
@@ -83,18 +83,19 @@
 
 ---
 
-## 3. 현재 구축된 크레이트 및 모듈 경계 (`resources-2` 기준)
+## 3. 현재 구축된 크레이트 및 모듈 경계 (`pipeline-1` 기준)
 
-`infra-1`, `doc-1`, `doc-2`, `resources-1`, `resources-2` 페이즈를 거쳐 5종 멤버 워크스페이스(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `xtask`)와 1·2·3계층 완결 라이브러리, 최상위 파사드의 1·2·3계층 완결 재노출, 그리고 거버넌스 도구 `xtask`를 구축했습니다. 승인 외부 크레이트는 총 8종(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`)입니다.
+`infra-1`, `doc-1`, `doc-2`, `resources-1`, `resources-2`, `pipeline-1` 페이즈를 거쳐 6종 멤버 워크스페이스(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `crates/stanza-pipeline`, `xtask`)와 1·2·3계층 완결 라이브러리, 4계층 핵심 실행 계약 6대 모듈, 최상위 파사드의 1·2·3계층 완결 및 4계층 1차 재노출, 그리고 거버넌스 도구 `xtask`를 구축했습니다. 승인 외부 크레이트는 총 8종(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`) 체제를 유지합니다.
 
 ### 3.1 최상위 파사드 크레이트: `stanza` (`src/lib.rs`)
 
-- `DQ-5`, `DQ-29`, `DQ-32`, `DQ-43`, `DQ-58`, `DQ-72`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출합니다.
-- `resources-2` 기준 공개 재노출 기호:
+- `DQ-5`, `DQ-29`, `DQ-32`, `DQ-43`, `DQ-58`, `DQ-72`, `DQ-86`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출합니다.
+- `pipeline-1` 기준 공개 재노출 기호:
   - 1계층 에러·상수·경로·직렬화·진단: `StanzaError`, `Result`, `constants`, `CRATE_VERSION`, `STANZA_BASELINE_VERSION`, `RESOURCES_VERSION`, `ProcessorName`, `normalize_lang_code`, `paths`, `ENV_RESOURCES_DIR`, `resolve_resources_dir`, `default_resources_dir`, `serde`, `diag`
   - 2계층 문서·코덱·구문 트리·어휘 사전·구조 검증기 (`doc-1`·`doc-2` 완결 개통, 모듈 5종 및 타입·함수 31종): `doc`, `conll`, `tree`, `vocab`, `validate`, `Document`, `Sentence`, `Token`, `Word`, `Span`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenId`, `WordId`, `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`, `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, `ValidationLevel`, `ValidationOptions`, `ValidationIssue`, `ValidationReport`, `validate_conllu_str`, `validate_conllu_str_with_options`, `validate_conllu_file`, `validate_conllu_file_with_options`, `validate_document`, `validate_sentence`
   - 3계층 리소스 관리·원격 전송·다운로더 (`resources-1`·`resources-2` 완결 개통, 모듈 1종 및 핵심 타입·함수 19종): `resources` (`pub use stanza_resources as resources`), `DownloadMethod`, `ResourceConfig`, `ResourceManifest`, `ResourceCache`, `InstalledInventory`, `ResourceRequest`, `PackageSpec`, `ProcessorSpec`, `DownloadPlan`, `ResolvedPipelineResources`, `download`, `download_with_options`, `prepare_pipeline_resources`, `DownloadOptions`, `DownloadReport`, `ProxyConfig`, `TransportConfig`, `ExtractOptions`, `ExtractReport`
-- 아직 구현되지 않은 4계층 이상 상위 기호(`Pipeline`, `MultilingualPipeline` 등)는 미구현 스텁으로 선노출하지 않고 각 담당 아크에서 순차적으로 개통합니다.
+  - 4계층 파이프라인 핵심 실행 계약 (`pipeline-1` 1차 개통, 모듈 1종 및 핵심 기호 10종): `pipeline` (`pub use stanza_pipeline as pipeline`), `Processor`, `ProcessorFactory`, `ProcessorContext`, `DeviceSpec`, `ProcessorConfig`, `ConfigValue`, `Requirement`, `ProcessorSpecEntry`, `ExecutionPlan`, `ProcessorRegistry`
+- 아직 구현되지 않은 `pipeline-2` 오케스트레이션 진입점(`Pipeline`, `PipelineOptions`, `MultilingualPipeline`, `MultilingualPipelineOptions`)과 5계층 이상 상위 기호는 미구현 스텁으로 선노출하지 않고 각 담당 페이즈에서 순차적으로 개통합니다.
 
 ### 3.2 1계층 라이브러리: `crates/stanza-infra`
 
@@ -102,7 +103,7 @@
 
 | 모듈 | 주요 공개 인터페이스 | 책임 및 확정 기준 |
 |---|---|---|
-| `error` | `StanzaError`, `Result<T>`, 편의 생성자 15종, `StanzaError::code` | 전 계층 공용 `#[non_exhaustive]` 에러 타입과 코드(`E001`~`E005`, `E099`, `E101`~`E104`, `E201`~`E205`) 제공 |
+| `error` | `StanzaError`, `Result<T>`, 편의 생성자 18종, `StanzaError::code` | 전 계층 공용 `#[non_exhaustive]` 에러 타입과 코드(`E001`~`E005`, `E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`) 제공 |
 | `constants` | `CRATE_VERSION`, `STANZA_BASELINE_VERSION` (`"1.15.1"`), `RESOURCES_VERSION` (`"1.15.0"`), 프로세서 문자열 상수 11종, `ProcessorName`, `normalize_lang_code` | 원본 `v1.15.1` 실측과 일치하는 버전 및 표준 프로세서 11종(`langid`, `tokenize`, `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `constituency`, `coref`, `morphseg`) 정의 |
 | `paths` | `ENV_RESOURCES_DIR` (`"STANZA_RESOURCES_DIR"`), `resolve_resources_dir`, `default_resources_dir` | 환경 조회 클로저와 플랫폼 캐시 디렉토리(`default_cache_dir`)를 주입받는 순수 함수와 `directories::BaseDirs::cache_dir()` 연결 편의 함수를 분리합니다. 미설정 시 비-Windows에서는 `<cache_dir>/stanza/1.15.0/resources`, Windows에서는 `<cache_dir>/StanfordNLP/stanza/Cache/1.15.0/resources`를 반환하며, `STANZA_RESOURCES_DIR`이 빈 문자열이거나 공백만 포함하면 `StanzaError::Environment`(`E004`)를 반환합니다. |
 | `serde` | `from_json_str`, `to_json_string_pretty`, `read_json`, `write_json_pretty`, `from_toml_str`, `read_toml` | `BTreeMap` 기반 결정론적 직렬화를 지원하며 `serde_json` 및 `toml` 에러를 `StanzaError::Serialization`(`E002`), 파일 I/O 에러를 `StanzaError::Io`(`E001`)로 격리합니다. |
@@ -147,7 +148,22 @@
 
 - **배제·비발화·분리 경계 (`DQ-48`)**: `installation.py`(Java CoreNLP 설치 헬퍼)는 `rej:java-corenlp-bridge`에 따라 영구 배제하며, `../stanza-original/stanza-resources/` 실물에 UD 검증 규칙 파일이 0건임을 확인하여 `O-1`을 비발화 상태로 유지하고, 릴리스 매니페스트 생성 스크립트 `prepare_resources.py`는 8계층 `stanza-training`·릴리스 도구 영역으로 분리합니다.
 
-### 3.5 거버넌스 및 CI 도구: `xtask`
+### 3.5 4계층 라이브러리: `crates/stanza-pipeline` (`pipeline-1` 1차 6대 모듈)
+
+`crates/stanza-pipeline`은 내부 크레이트 가운데 1~3계층(`stanza-infra`, `stanza-doc`, `stanza-resources`)과 승인 외부 크레이트 `serde` 4종에만 단방향으로 의존하며 신규 외부 크레이트를 0종으로 유지합니다(`DQ-74`, `DQ-76`). 신경망 백엔드나 6계층 모델 구현에 결합되지 않는 순수 레지스트리·트레이트 오케스트레이션 경계를 확립했고, 공개 시그니처와 구조체 필드에서 `serde_json::Value` 같은 외부 구체 타입을 전면 배제하며 핵심 공개 타입과 동적 트레이트 객체 전체가 `Send + Sync`를 만족합니다.
+
+| 모듈 | 주요 공개 인터페이스 | 책임 및 확정 계약 |
+|---|---|---|
+| `config` | `ConfigValue`, `ProcessorConfig`, `split_processor_options`, `standard_processor_names` | 외부 구체 타입을 배제한 자체 `#[non_exhaustive]` 설정 값과 비공개 필드 기반 강타입 설정 구조체 제공. 미존재 키 `Ok(None)`·타입 불일치 및 음수 `usize` `E005` 반환, 3계층 `ResolvedProcessor` 변환(`from_resolved`, `identity`/단일 외부 변형 자동 설정 및 동일 카테고리 다중 의존 `"<category>/<package>"` 키 규칙), 최장 `<processor>_` 접두사 매칭 기반 순수 `<processor>_<option>` 분배 제공(`DQ-80`, `DQ-81`) |
+| `context` | `DeviceSpec`, `ProcessorContext` | 백엔드 중립 `#[non_exhaustive]` 실행 장치(`Auto`, `Cpu`, `Gpu(usize)`, `Named(String)`; `auto`/`cpu`/`gpu`/`cuda`/`gpu:<n>`/`cuda:<n>`/`Named` 파싱 및 `E005` 검증, 왕복 `Display`)와 5계층 공유 캐시 등을 역의존 없이 공유하기 위한 `Arc<RwLock<BTreeMap<TypeId, Arc<dyn Any + Send + Sync>>>>` 기반 타입 소거 확장 저장소(`get_extension`, `insert_extension`, 재진입 안전 `get_or_try_init_extension`, 락 포이즈닝 `E301`, `Clone` 시 저장소 공유) 제공(`DQ-79`) |
+| `processor` | `Processor`, `ProcessorFactory` | 객체 안전·`Send + Sync` 문서 제자리 주석 계약(`process(&self, doc: &mut Document)`, 순차 기본 구현 `bulk_process(&self, docs: &mut [Document])`)과 모델 적재 전 조건부 요구사항 검증 및 인스턴스화 계약(`requires_model_download`, 조건부 `requires`/`provides`, `build`) 정의(`DQ-78`) |
+| `requirements` | `Requirement`, `RequirementSet`, `ProcessorSpecEntry`, `ExecutionPlan`, `validate_processor_chain`, `plan_execution_order` | 공백 트림·ASCII 소문자 정규화·공백/제어 문자 `E005` 거부 식별자(`From<ProcessorName>` 포함), 순차 체인 검증기(사전순 `missing: Vec<String>` + `E302`), 그리고 1계층 `ProcessorName::ALL` 순서를 1차 정본으로 삼고 명시적 `requires`/`provides` 간선과 커스텀 프로세서를 `BTreeSet` 기반 결정론적 Kahn 위상 정렬로 처리하는 실행 계획기(중복·누락·자기 의존·순환 즉시 `E302`) 제공(`DQ-82`, `DQ-83`) |
+| `registry` | `ProcessorRegistry` | 전역 가변 상태와 임포트 부작용을 배제한 `Send + Sync + Clone` 명시적 팩토리 컨테이너(`empty`, `with_builtins`[`Default` 위임], 중복 `E301` 거부 `register`·`register_factory`·원자적 `merge`, 명시적 교체 `register_override`·`merge_override`, 미등록 `E301` 반환 `resolve`). `non_download_variants()`를 통해 3계층 `ResourceRequest::with_external_variants`로 비다운로드 변형을 단방향 동기화(`DQ-77`, `DQ-84`) |
+| `builtin` | `PretokenizedTokenizer`, `PretokenizedTokenizerFactory`, `PRETOKENIZED_VARIANT`, `IdentityLemmatizer`, `IdentityLemmatizerFactory`, `IDENTITY_VARIANT` | `ProcessorRegistry::with_builtins()`에 기본 등록되는 비신경망 내장 프로세서 2종 제공. `PretokenizedTokenizer`(`tokenize/pretokenized`)는 기존 문장 무손실 통과, 빈/공백 문서 0문장 통과, 원문 보존·`no_ssplit`·UTF-8 `char` 오프셋(`start_char`/`end_char`)·실제 원문 공백(`spaces_before`/`spaces_after`)·`Sentence::text`/`index` 설정 및 `document_from_tokens` 헬퍼 지원. `IdentityLemmatizer`(`lemma/identity`)는 일반 구문 단어 표면형 복사(`empty_words` 미변경, 빈 표면형 `"_"` 정규화) 및 `pretagged` 조건부 요구사항 지원(`DQ-85`) |
+
+- **순수 레지스트리 경계 및 외부 바인딩 배제 (`DQ-77`)**: 미등록 신경망 프로세서 요청은 4계층 하드코딩이나 신규 이연 항목 없이 `StanzaError::Pipeline(E301)`로 일관 반환하며, CoreNLP 변형은 `rej:java-corenlp-bridge`로 영구 배제하고 외부 Python 토크나이저 바인딩(`jieba`, `spacy`, `sudachipy`, `pythainlp`)은 내장 구현 대신 커스텀 `ProcessorFactory` 등록 경계만 개방합니다. `pipeline-2`에서는 본 6대 모듈 위에 단일·다국어 오케스트레이션(`core`, `multilingual`) 2대 모듈을 비파괴적으로 증설합니다.
+
+### 3.6 거버넌스 및 CI 도구: `xtask`
 
 - `DQ-9`에 따라 외부 의존성을 `serde`와 `serde_json` 두 종으로만 제한하고, 순수 Rust 렉서(`xtask/src/lexer.rs`)와 정적 스캐너(`xtask/src/scanner.rs`)를 통해 원장·소스 무결성을 검증합니다.
 - `doc-1`에서 `DQ-18`에 따라 프로덕션 정적 스캔에 `#[allow(deprecated)]`(공백·복합 인자·내부 속성 변형 포함)와 `#![feature(` 탐지를 편입했습니다.
@@ -178,8 +194,11 @@
 | `StanzaError::Network` | `E203` | 3계층 원격 HTTP 전송·프록시·리다이렉트·타임아웃·비-2xx 상태 코드 및 `Content-Length` 절단 오류 (`status: Option<u16>`) | `None` (외부 `ureq` 에러 격리) |
 | `StanzaError::Checksum` | `E204` | 3계층 로컬 캐시 또는 다운로드 아티팩트 MD5 무결성 불일치 (`expected`, `actual` 보유) | `None` |
 | `StanzaError::Archive` | `E205` | 3계층 ZIP 아카이브 손상·Zip Slip 경로 탈출·심볼릭 링크/특수 파일·Zip Bomb 상한 초과·덮어쓰기 거부 | `None` (외부 `zip` 에러 격리) |
+| `StanzaError::Pipeline` | `E301` | 4계층 파이프라인 오케스트레이션 일반 오류, 미등록·중복 레지스트리 항목, 컨텍스트 확장 저장소 락 포이즈닝 | `None` |
+| `StanzaError::PipelineRequirement` | `E302` | 4계층 프로세서 선행 요구사항 미충족(사전순 `missing`), 중복 프로세서, 자기 의존 및 순환 의존 그래프 오류 | `None` |
+| `StanzaError::Processor` | `E303` | 4계층 개별 프로세서 실행 도중 발생한 도메인 처리 오류 (`processor` 이름 포함) | `None` |
 
-- **계층별 에러 코드 대역 (`DQ-20`, `DQ-42`, `DQ-46`, `DQ-62`)**: `E001`~`E099`(`infra`), `E100`~`E199`(`doc`: `E101`~`E104`), `E200`~`E299`(`resources`: `E201`~`E205` 완결), `E300`~`E399`(`pipeline`), `E400`~`E499`(`nn`·`models`), `E500`~`E599`(`query`·`training`). 2계층 CoNLL-U 구조 검증기가 산출하는 다중 진단 리포트(`ValidationReport`)는 `stanza-doc` 전용 구조체로 유지하여 1계층 역류를 차단합니다(`DQ-39`).
+- **계층별 에러 코드 대역 (`DQ-20`, `DQ-42`, `DQ-46`, `DQ-62`, `DQ-75`)**: `E001`~`E099`(`infra`), `E100`~`E199`(`doc`: `E101`~`E104`), `E200`~`E299`(`resources`: `E201`~`E205` 완결), `E300`~`E399`(`pipeline`: `E301`~`E303`), `E400`~`E499`(`nn`·`models`), `E500`~`E599`(`query`·`training`). 2계층 CoNLL-U 구조 검증기가 산출하는 다중 진단 리포트(`ValidationReport`)는 `stanza-doc` 전용 구조체로 유지하여 1계층 역류를 차단합니다(`DQ-39`).
 
 ### 4.2 `F-2`·`DQ-18` 시점 중립성 및 외부 의존성 격리 원칙
 

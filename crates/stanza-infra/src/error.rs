@@ -7,6 +7,7 @@
 // DD:DQ-42 — Extends layer-2 StanzaError with Tree (E103) and Vocab (E104) variants.
 // DD:DQ-46 — Extends layer-3 StanzaError with Resource (E201) and Manifest (E202) variants.
 // DD:DQ-62 — Extends layer-3 StanzaError with Network (E203), Checksum (E204), and Archive (E205) variants.
+// DD:DQ-75 — Extends layer-4 StanzaError with Pipeline (E301), PipelineRequirement (E302), and Processor (E303) variants.
 
 use std::path::PathBuf;
 
@@ -152,6 +153,36 @@ pub enum StanzaError {
         /// Explanation of the archive error.
         message: String,
     },
+
+    /// General layer-4 pipeline orchestration, registry, or context error.
+    #[error("pipeline error: {message}")]
+    Pipeline {
+        /// Explanation of the pipeline error.
+        message: String,
+    },
+
+    /// Processor prerequisite, ordering, or cyclic dependency error.
+    #[error(
+        "pipeline requirement error for '{processor}'{}: {message}",
+        format_optional_missing(missing)
+    )]
+    PipelineRequirement {
+        /// Name of the processor whose requirement check failed.
+        processor: String,
+        /// Lexicographically sorted list of missing prerequisite identifiers.
+        missing: Vec<String>,
+        /// Explanation of the requirement or dependency graph failure.
+        message: String,
+    },
+
+    /// Individual processor execution error.
+    #[error("processor '{processor}' error: {message}")]
+    Processor {
+        /// Name of the processor that reported the error.
+        processor: String,
+        /// Explanation of the processor execution failure.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -277,6 +308,34 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Pipeline`] variant.
+    pub fn pipeline(message: impl Into<String>) -> Self {
+        Self::Pipeline {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::PipelineRequirement`] variant.
+    pub fn pipeline_requirement(
+        processor: impl Into<String>,
+        missing: Vec<String>,
+        message: impl Into<String>,
+    ) -> Self {
+        Self::PipelineRequirement {
+            processor: processor.into(),
+            missing,
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Processor`] variant.
+    pub fn processor(processor: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::Processor {
+            processor: processor.into(),
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -295,6 +354,9 @@ impl StanzaError {
             Self::Network { .. } => "E203",
             Self::Checksum { .. } => "E204",
             Self::Archive { .. } => "E205",
+            Self::Pipeline { .. } => "E301",
+            Self::PipelineRequirement { .. } => "E302",
+            Self::Processor { .. } => "E303",
         }
     }
 }
@@ -319,6 +381,14 @@ fn format_optional_status(status: Option<u16>) -> String {
     match status {
         Some(code) => format!(" (HTTP {code})"),
         None => String::new(),
+    }
+}
+
+fn format_optional_missing(missing: &[String]) -> String {
+    if missing.is_empty() {
+        String::new()
+    } else {
+        format!(" (missing: {})", missing.join(", "))
     }
 }
 
@@ -364,8 +434,17 @@ mod tests {
             "MD5 mismatch for en/default.zip",
         );
         let archive = StanzaError::archive("zip entry escapes target directory");
+        let pipeline = StanzaError::pipeline("processor 'pos' is not registered");
+        let pipeline_req_missing = StanzaError::pipeline_requirement(
+            "depparse",
+            vec!["lemma".to_string(), "pos".to_string()],
+            "unmet prerequisites",
+        );
+        let pipeline_req_cycle =
+            StanzaError::pipeline_requirement("custom_a", Vec::new(), "cyclic dependency detected");
+        let processor = StanzaError::processor("tokenize", "invalid pretokenized payload");
 
-        let cases: [(&StanzaError, &str, bool); 23] = [
+        let cases: [(&StanzaError, &str, bool); 27] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -389,6 +468,10 @@ mod tests {
             (&network_transport, "E203", false),
             (&checksum, "E204", false),
             (&archive, "E205", false),
+            (&pipeline, "E301", false),
+            (&pipeline_req_missing, "E302", false),
+            (&pipeline_req_cycle, "E302", false),
+            (&processor, "E303", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -468,6 +551,22 @@ mod tests {
         assert_eq!(
             archive.to_string(),
             "archive error: zip entry escapes target directory"
+        );
+        assert_eq!(
+            pipeline.to_string(),
+            "pipeline error: processor 'pos' is not registered"
+        );
+        assert_eq!(
+            pipeline_req_missing.to_string(),
+            "pipeline requirement error for 'depparse' (missing: lemma, pos): unmet prerequisites"
+        );
+        assert_eq!(
+            pipeline_req_cycle.to_string(),
+            "pipeline requirement error for 'custom_a': cyclic dependency detected"
+        );
+        assert_eq!(
+            processor.to_string(),
+            "processor 'tokenize' error: invalid pretokenized payload"
         );
     }
 }

@@ -465,6 +465,7 @@ version = "0.1.0"
 dependencies = [
  "stanza-doc",
  "stanza-infra",
+ "stanza-pipeline",
  "stanza-resources",
 ]
 
@@ -486,6 +487,16 @@ dependencies = [
  "thiserror",
  "toml",
  "tracing",
+]
+
+[[package]]
+name = "stanza-pipeline"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "stanza-doc",
+ "stanza-infra",
+ "stanza-resources",
 ]
 
 [[package]]

@@ -16,8 +16,10 @@
 //! `InstalledInventory`, `ResourceRequest`, `PackageSpec`, `ProcessorSpec`, `DownloadPlan`,
 //! `ResolvedPipelineResources`, `download`, `download_with_options`, `prepare_pipeline_resources`,
 //! `DownloadOptions`, `DownloadReport`, `ProxyConfig`, `TransportConfig`, `ExtractOptions`,
-//! and `ExtractReport`). Layer-4+ pipeline entry points (`Pipeline`, `MultilingualPipeline`)
-//! will be exposed incrementally in their respective arcs.
+//! and `ExtractReport`), and the layer-4 phase-1 pipeline execution core (`pipeline`, `Processor`,
+//! `ProcessorFactory`, `ProcessorContext`, `DeviceSpec`, `ProcessorConfig`, `ConfigValue`,
+//! `Requirement`, `ProcessorSpecEntry`, `ExecutionPlan`, and `ProcessorRegistry`). Higher-level
+//! pipeline entry points (`Pipeline`, `MultilingualPipeline`) will be exposed in `pipeline-2`.
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -28,6 +30,7 @@
 // DD:DQ-43 — Complete layer-2 root re-exports with Tree, Vocab hierarchy, validator APIs, and modules.
 // DD:DQ-58 — Re-export layer-3 resources module and ten core offline resource types at the crate root.
 // DD:DQ-72 — Complete layer-3 root re-exports with download, pipeline prep, transport, and archive symbols.
+// DD:DQ-86 — Re-export layer-4 pipeline module and ten core pipeline-1 symbols at the crate root.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -46,6 +49,11 @@ pub use stanza_infra::paths::{
     self, ENV_RESOURCES_DIR, default_resources_dir, resolve_resources_dir,
 };
 pub use stanza_infra::{diag, serde};
+pub use stanza_pipeline as pipeline;
+pub use stanza_pipeline::{
+    ConfigValue, DeviceSpec, ExecutionPlan, Processor, ProcessorConfig, ProcessorContext,
+    ProcessorFactory, ProcessorRegistry, ProcessorSpecEntry, Requirement,
+};
 pub use stanza_resources as resources;
 pub use stanza_resources::{
     DownloadMethod, DownloadOptions, DownloadPlan, DownloadReport, ExtractOptions, ExtractReport,

@@ -1205,6 +1205,223 @@
         "DQ-70",
         "DQ-71"
       ]
+    },
+    {
+      "id": "DQ-74",
+      "title": "4계층 crates/stanza-pipeline 워크스페이스 편입 및 1~3계층 단방향 의존 경계",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "루트 Cargo.toml의 [workspace.members]에 crates/stanza-pipeline을 추가하여 워크스페이스를 6종 멤버(루트, crates/stanza-infra, crates/stanza-doc, crates/stanza-resources, crates/stanza-pipeline, xtask)로 확장합니다. crates/stanza-pipeline은 내부 크레이트 가운데 1~3계층(stanza-infra, stanza-doc, stanza-resources)에만 단방향으로 의존하며 워크스페이스 메타데이터·린트 상속과 #![deny(unsafe_code)]를 적용합니다. pipeline-1에서는 핵심 6대 모듈(config, context, processor, requirements, registry, builtin)을 구성하고 pipeline-2에서 오케스트레이션 2대 모듈(core, multilingual)을 비파괴적으로 증설합니다.",
+      "rationale": "F-3 단방향 계층 불변식을 집행하여 파이프라인 오케스트레이션 계층이 5계층 신경망 백엔드나 상위 계층에 결합되지 않도록 경계를 고정하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-2",
+        "DQ-3",
+        "DQ-4",
+        "DQ-18"
+      ]
+    },
+    {
+      "id": "DQ-75",
+      "title": "StanzaError 4계층 도메인 대역(E301~E303) 확장",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "stanza_infra::error::StanzaError의 4계층 대역(E300~E399)에 도메인 변형 3종(Pipeline { message: String } [E301], PipelineRequirement { processor: String, missing: Vec<String>, message: String } [E302], Processor { processor: String, message: String } [E303])과 편의 생성자(StanzaError::pipeline, StanzaError::pipeline_requirement, StanzaError::processor)를 비파괴적으로 증설하며, 외부 크레이트 에러 타입을 노출하지 않고 DD: 표지를 배제한 간결한 영어 Display 문면을 적용합니다.",
+      "rationale": "DQ-20 계층별 에러 코드 대역을 일관되게 확장하여 파이프라인 오케스트레이션 일반 오류, 프로세서 선행 요구사항 위반, 그리고 개별 프로세서 실행 오류를 안정적으로 분리 진단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-10",
+        "DQ-11",
+        "DQ-20",
+        "DQ-74"
+      ]
+    },
+    {
+      "id": "DQ-76",
+      "title": "pipeline-1 신규 외부 의존성 0종 유지, 외부 구체 타입 배제 및 Send + Sync 계약",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "pipeline-1에서는 워크스페이스에 신규 외부 크레이트를 편입하지 않고 기존 승인 8종 체제(thiserror, serde, serde_json, toml, directories, tracing, ureq, zip)를 유지하며, crates/stanza-pipeline의 의존성을 내부 3종(stanza-infra, stanza-doc, stanza-resources)과 승인된 serde로 한정합니다. 모든 공개 API 시그니처와 공개 구조체 필드에서 serde_json::Value 등 외부 구체 타입을 배제하고, 핵심 공개 타입과 트레이트 경계가 Send + Sync를 만족함을 컴파일 타임 정적 단언 테스트로 보증합니다.",
+      "rationale": "DQ-18 표준 라이브러리 우선 원칙과 F-2 외부 구체 타입 비노출 규율을 준수하고 향후 병렬 배치 실행 및 멀티스레드 추론 기반을 선제적으로 보증하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-61",
+        "DQ-74"
+      ]
+    },
+    {
+      "id": "DQ-77",
+      "title": "4계층 순수 레지스트리 경계 유지, 미등록 프로세서 E301 반환 및 외부 바인딩 배제 규약",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "4계층 stanza-pipeline은 ProcessorRegistry에 등록된 팩토리만을 바탕으로 파이프라인을 조립하는 순수 오케스트레이션 경계를 유지하며, 6계층 착수 전 미등록 신경망 프로세서 요청을 위해 별도의 이연 항목이나 4계층 하드코딩 분기를 신설하지 않고 일관되게 StanzaError::Pipeline(E301)을 반환합니다. rej:java-corenlp-bridge에 따라 CoreNLP 기반 변형은 영구 배제하고, 외부 Python 토크나이저 바인딩(spacy, jieba, sudachipy, pythainlp)은 내장 구현 대상에서 제외하되 사용자 커스텀 ProcessorFactory 등록 경계만 열어 둡니다.",
+      "rationale": "향후 6계층 stanza-models가 신경망 팩토리를 등록할 때 4계층 코드 수정이나 DQ-12 역방향 수정 결합이 발생하지 않도록 계층 독립성을 지키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-12",
+        "DQ-74",
+        "DQ-75",
+        "rej:java-corenlp-bridge"
+      ]
+    },
+    {
+      "id": "DQ-78",
+      "title": "객체 안전·Send + Sync Processor 및 ProcessorFactory 실행 계약",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/processor.rs에 객체 안전하고 스레드 안전한(Send + Sync) Processor 트레이트(name, variant, requires, provides, process(&self, doc: &mut Document) -> Result<()>, 순차 기본 구현을 제공하는 bulk_process(&self, docs: &mut [Document]) -> Result<()>)와 ProcessorFactory 트레이트(name, variant, requires_model_download 기본 true, 설정 기반 조건부 requires·provides, build(&self, config: &ProcessorConfig, ctx: &ProcessorContext) -> Result<Box<dyn Processor>>)를 정의합니다.",
+      "rationale": "대다수 태스크 프로세서의 문서 제자리 주석 패턴과 향후 6계층 신경망 프로세서의 다중 문서 배치 최적화(bulk_process)를 가변 대여 계약으로 자연스럽게 지원하고, 모델 가중치 적재 전 조건부 요구사항 검증을 가능하게 하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-21",
+        "DQ-74",
+        "DQ-76",
+        "term:processor-contract"
+      ]
+    },
+    {
+      "id": "DQ-79",
+      "title": "백엔드 중립 실행 장치(DeviceSpec) 및 공유 확장 컨텍스트(ProcessorContext) 계약",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/context.rs에 백엔드 중립 실행 장치 명세 #[non_exhaustive] pub enum DeviceSpec(Auto, Cpu, Gpu(usize), Named(String) 및 Default·Display·FromStr<Err = StanzaError>·Serialize·Deserialize)과 공유 초기화 컨텍스트 #[non_exhaustive] pub struct ProcessorContext(lang, device, resources: Option<ResolvedPipelineResources>, model_dir, 그리고 5계층 FoundationCache 등을 역의존 없이 공유하기 위한 Arc<RwLock<BTreeMap<TypeId, Arc<dyn Any + Send + Sync>>>> 기반 타입 소거 확장 저장소와 get_extension·insert_extension·get_or_try_init_extension 메서드)를 배치합니다. RwLock 포이즈닝 시 패닉 대신 StanzaError::Pipeline(E301)을 반환합니다.",
+      "rationale": "5계층 nn 아크의 백엔드 선정(Burn 대 Candle)이나 공유 임베딩 캐시 구현에 4계층 공개 API가 종속되지 않도록 백엔드 중립 경계를 선제적으로 확보하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "F-3",
+        "DQ-18",
+        "DQ-57",
+        "DQ-75",
+        "DQ-76",
+        "term:processor-contract"
+      ]
+    },
+    {
+      "id": "DQ-80",
+      "title": "외부 구체 타입을 배제한 강타입 프로세서 설정(ConfigValue, ProcessorConfig) 계약",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/config.rs에 serde_json::Value를 배제한 자체 설정 값 열거형 #[non_exhaustive] pub enum ConfigValue(Bool, Int, Float, String, Path, List, Map 및 기본 Rust 타입 From 변환)와 비공개 필드·접근자·빌더 수정자 기반 #[non_exhaustive] pub struct ProcessorConfig(processor, variant, packages, model_paths, dependencies: BTreeMap<String, PathBuf>, options: BTreeMap<String, ConfigValue>)를 정의합니다. 강타입 조회자(get_bool, get_i64, get_usize, get_f64, get_str, get_path, get_string_list)는 미존재 키에 Ok(None)을, 타입 불일치 또는 부호 범위를 벗어난 값에는 StanzaError::Config(E005)를 반환합니다.",
+      "rationale": "F-2와 DQ-76의 외부 구체 타입 비노출 원칙과 조용한 실패 금지 규율을 지키면서도 프로세서별 세부 옵션을 손실 없이 결정론적으로 전달하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-76",
+        "DQ-78"
+      ]
+    },
+    {
+      "id": "DQ-81",
+      "title": "ResolvedPipelineResources 연계 조립 및 <processor>_<option> 평탄 옵션 분배 순수 헬퍼",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/config.rs에 3계층 해석 결과를 적재하는 ProcessorConfig::from_resolved 생성자와 Python Stanza의 <processor>_<option> 평탄 옵션을 프로세서별 맵으로 분해하는 순수 함수 split_processor_options(미지 접두사 또는 빈 키 거부 E005)를 배치합니다. 원본 processor.py의 속성·배치 규약과 core.py의 전역·프로세서별 kwargs 분배 우선순위는 pipeline-1 STOP-0에서 실측 대조합니다.",
+      "rationale": "3계층 ResolvedPipelineResources와 4계층 ProcessorConfig 사이의 단방향 변환과 평탄 옵션 분배 로직을 순수 함수로 분리해 pipeline-2의 PipelineOptions가 그대로 재사용하도록 하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-57",
+        "DQ-80"
+      ]
+    },
+    {
+      "id": "DQ-82",
+      "title": "프로세서 요구사항·제공 항목 강타입 식별자(Requirement, RequirementSet) 규약",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/requirements.rs에 프로세서 요구사항·제공 항목을 표현하는 검증된 정규화 값 타입 pub struct Requirement와 RequirementSet(BTreeSet<Requirement>) 별칭을 정의합니다. Requirement::new는 앞뒤 공백을 제거하고 ASCII 소문자로 정규화하되 빈 문자열·공백·제어 문자를 거부(StanzaError::Config(E005))하며, 1계층 ProcessorName으로부터의 무실패 변환(From<ProcessorName>)과 Ord·Eq·Hash·Display·FromStr<Err = StanzaError>·Serialize·Deserialize를 구현합니다.",
+      "rationale": "표준 11종 프로세서와 사용자 정의 주석 단계를 모두 타입 안전하게 수용하면서 BTreeSet 기반의 결정론적 집합 연산을 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-13",
+        "DQ-76",
+        "term:requirement-graph"
+      ]
+    },
+    {
+      "id": "DQ-83",
+      "title": "의존성 그래프 검증기(validate_processor_chain) 및 결정론적 실행 순서 정렬기(plan_execution_order)",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/requirements.rs에 #[non_exhaustive] Send + Sync 계획 타입(ProcessorSpecEntry, ExecutionPlan)과 순수 검증·정렬 엔진(validate_processor_chain, plan_execution_order)을 배치합니다. validate_processor_chain은 초기 만족 집합과 이전 단계 누적 provides를 대조해 누락 요구사항을 사전순 missing: Vec<String>으로 수집하여 StanzaError::PipelineRequirement(E302)를 반환합니다. plan_execution_order는 표준 Stanza 순서(ProcessorName::ALL 및 STOP-0 실측 PIPELINE_NAMES)를 1차 기준으로, 사용자 정의 프로세서 및 명시적 의존 관계는 BTreeSet 기반 결정론적 Kahn 위상 정렬을 2차 기준으로 적용하며 순환·자기 의존 탐지 시 즉시 E302를 반환합니다.",
+      "rationale": "모델 가중치를 메모리에 적재하기 전에 파이프라인 구성의 선행 조건 위반과 순환 의존을 결정론적으로 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-13",
+        "DQ-75",
+        "DQ-78",
+        "DQ-82",
+        "term:requirement-graph"
+      ]
+    },
+    {
+      "id": "DQ-84",
+      "title": "전역 가변 상태 없는 명시적 ProcessorRegistry 및 3계층 비다운로드 변형 단방향 연계",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/registry.rs에 전역 가변 상태와 임포트 부작용을 배제한 명시적·스레드 안전 컨테이너 ProcessorRegistry(Send + Sync + Clone, BTreeMap<(String, Option<String>), Arc<dyn ProcessorFactory>> 기반)를 배치합니다. empty(), with_builtins()(Default 위임), 중복 등록 시 조용한 덮어쓰기를 차단하는 register·register_factory·merge(E301 반환), 명시적 교체용 register_override·merge_override, 조회용 get·resolve(DQ-77에 따라 미등록 시 E301)·contains·registered_processors·registered_variants를 제공합니다. 또한 ProcessorRegistry::non_download_variants(&self) -> BTreeMap<String, BTreeSet<String>>를 통해 pipeline-2가 3계층 ResourceRequest::with_external_variants로 비다운로드 변형을 단방향 동기화할 수 있게 합니다.",
+      "rationale": "Python stanza.pipeline.registry의 전역 가변 상태를 제거하고, 향후 6계층 stanza-models의 일괄 등록과 3계층 비다운로드 변형 동기화를 F-3 단방향 경계 안에서 완결하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-56",
+        "DQ-75",
+        "DQ-77",
+        "DQ-78",
+        "term:processor-registry"
+      ]
+    },
+    {
+      "id": "DQ-85",
+      "title": "비신경망 내장 프로세서 2종(PretokenizedTokenizer, IdentityLemmatizer) 규약",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/builtin/ 아래에 비신경망 내장 프로세서와 팩토리 2종을 구현하고 ProcessorRegistry::with_builtins()에 기본 등록합니다. PretokenizedTokenizer / PretokenizedTokenizerFactory(name = \"tokenize\", variant = Some(\"pretokenized\"), requires_model_download() = false, requires = [], provides = [tokenize])는 이미 문장이 채워진 Document를 무손실 통과시키고, 문장이 비어 있고 text가 존재하는 경우 no_ssplit 옵션(기본 false: 개행 기준 문장 분할 및 빈 줄 건너뜀, true: 단일 문장)과 공백 기준 토큰 분할을 수행하며 1-indexed TokenId·WordId와 원문 기준 UTF-8 문자 오프셋(start_char, end_char)을 채웁니다. IdentityLemmatizer / IdentityLemmatizerFactory(name = \"lemma\", variant = Some(\"identity\"), requires_model_download() = false, requires = [tokenize], provides = [lemma])는 모든 단어의 표면형(word.text())을 표제어(lemma)로 복사합니다.",
+      "rationale": "신경망 모델 구현 전에도 4계층 파이프라인 실행 계약, 요구사항 검증, Document 주석 갱신 흐름을 실용적 경량 경로로 완결 검증하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-22",
+        "DQ-23",
+        "DQ-78",
+        "DQ-80",
+        "DQ-84"
+      ]
+    },
+    {
+      "id": "DQ-86",
+      "title": "최상위 stanza 파사드 4계층 1차 개통 및 도메인 용어집 3종 보강",
+      "phase": "pipeline-1",
+      "date": "2026-12-12",
+      "summary": "최상위 stanza 파사드(src/lib.rs)에 prelude를 신설하지 않고 모듈 pub use stanza_pipeline as pipeline과 pipeline-1 핵심 공개 기호 10종(Processor, ProcessorFactory, ProcessorContext, DeviceSpec, ProcessorConfig, ConfigValue, Requirement, ProcessorSpecEntry, ExecutionPlan, ProcessorRegistry)을 루트 네임스페이스에서 직접 재노출하며, 미구현 pipeline-2 진입점(Pipeline, PipelineOptions, MultilingualPipeline, MultilingualPipelineOptions)은 선노출하지 않습니다. 최상위 파사드 경로 기반 통합 테스트(tests/pipeline_core_facade.rs)를 작성하고 docs/decisions/glossary.json에 도메인 용어 3종(term:processor-contract, term:requirement-graph, term:processor-registry)을 추가 등재합니다.",
+      "rationale": "DQ-5 순차 개통 원칙을 준수하여 미구현 2차 진입점을 선노출하지 않으면서 4계층 핵심 실행 계약을 최상위에서 바로 사용할 수 있게 하고, 4계층 핵심 도메인 어휘를 결정 원장에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-5",
+        "DQ-74",
+        "DQ-78",
+        "DQ-79",
+        "DQ-80",
+        "DQ-82",
+        "DQ-83",
+        "DQ-84",
+        "term:processor-contract",
+        "term:requirement-graph",
+        "term:processor-registry"
+      ]
     }
   ]
 }

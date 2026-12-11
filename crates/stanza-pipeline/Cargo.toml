@@ -1,0 +1,14 @@
+[package]
+name = "stanza-pipeline"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stanza-infra.workspace = true
+stanza-doc.workspace = true
+stanza-resources.workspace = true
+serde.workspace = true
