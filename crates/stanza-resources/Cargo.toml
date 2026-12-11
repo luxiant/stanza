@@ -10,3 +10,5 @@ workspace = true
 [dependencies]
 stanza-infra.workspace = true
 serde.workspace = true
+ureq.workspace = true
+zip.workspace = true

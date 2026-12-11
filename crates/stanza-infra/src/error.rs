@@ -6,6 +6,7 @@
 // DD:DQ-20 — Adds layer-2 Document (E101) and Conll (E102) variants and layer error code bands.
 // DD:DQ-42 — Extends layer-2 StanzaError with Tree (E103) and Vocab (E104) variants.
 // DD:DQ-46 — Extends layer-3 StanzaError with Resource (E201) and Manifest (E202) variants.
+// DD:DQ-62 — Extends layer-3 StanzaError with Network (E203), Checksum (E204), and Archive (E205) variants.
 
 use std::path::PathBuf;
 
@@ -124,6 +125,33 @@ pub enum StanzaError {
         /// Explanation of the manifest error.
         message: String,
     },
+
+    /// Remote HTTP transport, proxy, redirect, timeout, or status error.
+    #[error("network error{}: {message}", format_optional_status(*status))]
+    Network {
+        /// Optional HTTP status code associated with the failure.
+        status: Option<u16>,
+        /// Explanation of the network error.
+        message: String,
+    },
+
+    /// Resource integrity checksum mismatch error.
+    #[error("checksum error (expected '{expected}', actual '{actual}'): {message}")]
+    Checksum {
+        /// Expected digest specification from the manifest.
+        expected: String,
+        /// Actual digest computed from the local or downloaded artifact.
+        actual: String,
+        /// Explanation of the checksum mismatch.
+        message: String,
+    },
+
+    /// Archive format, Zip Slip security, or extraction limit error.
+    #[error("archive error: {message}")]
+    Archive {
+        /// Explanation of the archive error.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -221,6 +249,34 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Network`] variant with an optional HTTP status code.
+    pub fn network(status: Option<u16>, message: impl Into<String>) -> Self {
+        Self::Network {
+            status,
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Checksum`] variant.
+    pub fn checksum(
+        expected: impl Into<String>,
+        actual: impl Into<String>,
+        message: impl Into<String>,
+    ) -> Self {
+        Self::Checksum {
+            expected: expected.into(),
+            actual: actual.into(),
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Archive`] variant.
+    pub fn archive(message: impl Into<String>) -> Self {
+        Self::Archive {
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -236,6 +292,9 @@ impl StanzaError {
             Self::Vocab { .. } => "E104",
             Self::Resource { .. } => "E201",
             Self::Manifest { .. } => "E202",
+            Self::Network { .. } => "E203",
+            Self::Checksum { .. } => "E204",
+            Self::Archive { .. } => "E205",
         }
     }
 }
@@ -253,6 +312,13 @@ fn format_optional_location(line: Option<usize>, column: Option<usize>) -> Strin
         (Some(l), None) => format!(" at line {l}"),
         (None, Some(c)) => format!(" at column {c}"),
         (None, None) => String::new(),
+    }
+}
+
+fn format_optional_status(status: Option<u16>) -> String {
+    match status {
+        Some(code) => format!(" (HTTP {code})"),
+        None => String::new(),
     }
 }
 
@@ -290,8 +356,16 @@ mod tests {
         let vocab = StanzaError::vocab("vocabulary ID 99 out of bounds");
         let resource = StanzaError::resource("unknown language 'xx'");
         let manifest = StanzaError::manifest("circular language alias detected");
+        let network_status = StanzaError::network(Some(404), "model file not found");
+        let network_transport = StanzaError::network(None, "connection timed out");
+        let checksum = StanzaError::checksum(
+            "d41d8cd98f00b204e9800998ecf8427e",
+            "00000000000000000000000000000000",
+            "MD5 mismatch for en/default.zip",
+        );
+        let archive = StanzaError::archive("zip entry escapes target directory");
 
-        let cases: [(&StanzaError, &str, bool); 19] = [
+        let cases: [(&StanzaError, &str, bool); 23] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -311,6 +385,10 @@ mod tests {
             (&vocab, "E104", false),
             (&resource, "E201", false),
             (&manifest, "E202", false),
+            (&network_status, "E203", false),
+            (&network_transport, "E203", false),
+            (&checksum, "E204", false),
+            (&archive, "E205", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -374,6 +452,22 @@ mod tests {
         assert_eq!(
             manifest.to_string(),
             "manifest error: circular language alias detected"
+        );
+        assert_eq!(
+            network_status.to_string(),
+            "network error (HTTP 404): model file not found"
+        );
+        assert_eq!(
+            network_transport.to_string(),
+            "network error: connection timed out"
+        );
+        assert_eq!(
+            checksum.to_string(),
+            "checksum error (expected 'd41d8cd98f00b204e9800998ecf8427e', actual '00000000000000000000000000000000'): MD5 mismatch for en/default.zip"
+        );
+        assert_eq!(
+            archive.to_string(),
+            "archive error: zip entry escapes target directory"
         );
     }
 }

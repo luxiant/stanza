@@ -7,16 +7,17 @@
 //!
 //! Currently exposes layer-1 foundational primitives (`StanzaError`, `Result`,
 //! version and processor constants, resource path resolution, deterministic JSON/TOML helpers,
-//! and subscriber-free tracing diagnostics) and the complete layer-2 surface
+//! and subscriber-free tracing diagnostics), the complete layer-2 surface
 //! (`Document`, `Sentence`, `Token`, `Word`, `Span`, coreference types, `TokenId`, `WordId`,
 //! `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`,
 //! `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, and CoNLL-U Level 1/2
-//! validation types and entry points), and the layer-3 offline resource domain surface
+//! validation types and entry points), and the complete layer-3 resource management surface
 //! (`resources`, `DownloadMethod`, `ResourceConfig`, `ResourceManifest`, `ResourceCache`,
 //! `InstalledInventory`, `ResourceRequest`, `PackageSpec`, `ProcessorSpec`, `DownloadPlan`,
-//! and `ResolvedPipelineResources`). Remote download entry points (`download`, `DownloadOptions`)
-//! and layer-4+ pipeline entry points (`Pipeline`, `MultilingualPipeline`) will be exposed
-//! incrementally in their respective phases and arcs.
+//! `ResolvedPipelineResources`, `download`, `download_with_options`, `prepare_pipeline_resources`,
+//! `DownloadOptions`, `DownloadReport`, `ProxyConfig`, `TransportConfig`, `ExtractOptions`,
+//! and `ExtractReport`). Layer-4+ pipeline entry points (`Pipeline`, `MultilingualPipeline`)
+//! will be exposed incrementally in their respective arcs.
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -26,6 +27,7 @@
 // DD:DQ-32 — Re-export CorefWordIndex, ConllReadOptions, and ConllWriteOptions at the crate root.
 // DD:DQ-43 — Complete layer-2 root re-exports with Tree, Vocab hierarchy, validator APIs, and modules.
 // DD:DQ-58 — Re-export layer-3 resources module and ten core offline resource types at the crate root.
+// DD:DQ-72 — Complete layer-3 root re-exports with download, pipeline prep, transport, and archive symbols.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -46,6 +48,8 @@ pub use stanza_infra::paths::{
 pub use stanza_infra::{diag, serde};
 pub use stanza_resources as resources;
 pub use stanza_resources::{
-    DownloadMethod, DownloadPlan, InstalledInventory, PackageSpec, ProcessorSpec,
-    ResolvedPipelineResources, ResourceCache, ResourceConfig, ResourceManifest, ResourceRequest,
+    DownloadMethod, DownloadOptions, DownloadPlan, DownloadReport, ExtractOptions, ExtractReport,
+    InstalledInventory, PackageSpec, ProcessorSpec, ProxyConfig, ResolvedPipelineResources,
+    ResourceCache, ResourceConfig, ResourceManifest, ResourceRequest, TransportConfig, download,
+    download_with_options, prepare_pipeline_resources,
 };

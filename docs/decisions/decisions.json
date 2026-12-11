@@ -955,6 +955,232 @@
         "O-1",
         "rej:java-corenlp-bridge"
       ]
+    },
+    {
+      "id": "DQ-60",
+      "title": "resources-2 동기(blocking) 전송 아키텍처 확정 및 비동기 런타임 배제",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "Python Stanza의 stanza.download 및 Pipeline 초기화 관례와 동일하게 3계층 다운로더와 최상위 stanza::download 진입점을 동기(blocking) 아키텍처로 확정하고, 내부에 tokio 등 비동기 런타임을 끌어들이는 HTTP 클라이언트를 채택하지 않습니다.",
+      "rationale": "F-1 표면 API 연속성과 경량 의존성 트리를 유지하면서, 이미 비동기 런타임 위에서 동작하는 호스트 애플리케이션 내부 호출 시 발생할 수 있는 중첩 런타임 패닉 위험을 구조적으로 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "DQ-45"
+      ]
+    },
+    {
+      "id": "DQ-61",
+      "title": "DQ-18 4대 기준 기반 신규 외부 크레이트 2종(ureq, zip) 선별 및 순수 Rust RFC 1321 MD5 채택",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "DQ-18의 외부 크레이트 4대 채택 기준과 resources-1 STOP-0 실측 프로토콜(HTTPS 스트리밍·프록시·리다이렉트, ZIP_DEFLATED default.zip, 32자리 소문자 hex MD5)에 따라 루트 [workspace.dependencies]에 ureq(default-features = false 기반 순수 Rust TLS·프록시 최소 피처)와 zip(default-features = false, features = [\"deflate\"]) 2종을 편입하여 승인 외부 크레이트를 총 8종으로 확장하고 각각 transport.rs와 archive.rs 내부 어댑터 뒤로 격리합니다. MD5 체크섬은 외부 크레이트를 추가하지 않고 표준 라이브러리(std) 기반 #![deny(unsafe_code)] 순수 Rust RFC 1321 스트리밍 구현으로 제공하며 Stanza 매니페스트 무결성 대조 전용임을 문서화합니다.",
+      "rationale": "OpenSSL C 라이브러리 종속과 불필요한 압축·암호화 외부 의존성 확산을 막으면서 DQ-18의 표준 라이브러리 우선 원칙과 교체 가능한 내부 어댑터 격리를 집행하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-3",
+        "DQ-4",
+        "DQ-16",
+        "DQ-18",
+        "DQ-59",
+        "DQ-60"
+      ]
+    },
+    {
+      "id": "DQ-62",
+      "title": "StanzaError 3계층 도메인 변형 2차 확장(Network/E203, Checksum/E204, Archive/E205)",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "stanza_infra::error::StanzaError의 3계층 대역(E200~E299)에 원격 전송·무결성·아카이브 도메인 변형 3종(Network { status: Option<u16>, message: String } [E203], Checksum { expected: String, actual: String, message: String } [E204], Archive { message: String } [E205])과 편의 생성자(StanzaError::network, StanzaError::checksum, StanzaError::archive)를 비파괴적으로 증설하며, 외부 크레이트 에러 타입을 공개 필드에 노출하지 않고 DD: 표지를 배제한 영어 Display 문면을 적용합니다.",
+      "rationale": "원격 네트워크 실패, 체크섬 불일치, 아카이브 손상 및 Zip Slip 보안 차단을 안정적인 코드 대역으로 분리 진단하면서 F-2 외부 에러 격리 원칙을 준수하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-10",
+        "DQ-11",
+        "DQ-20",
+        "DQ-46",
+        "DQ-61"
+      ]
+    },
+    {
+      "id": "DQ-63",
+      "title": "crates/stanza-resources 2차 4대 모듈 증설 및 단방향·Send + Sync 계약 유지",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources는 resources-2에서도 내부 크레이트 가운데 오직 1계층 stanza-infra에만 단방향 의존(2계층 stanza-doc 미의존)을 유지하며, 기존 오프라인 5대 모듈(config, lang, manifest, cache, resolver)에 checksum, archive, transport, download 4개 모듈을 비파괴적으로 증설하여 9대 모듈 구조를 완결하고 모든 신규 공개 타입과 트레이트 경계가 Send + Sync를 만족함을 컴파일 타임 정적 단언 테스트로 보증합니다.",
+      "rationale": "F-3 단방향 계층 불변식과 DQ-47의 스레드 안전 값 의미론을 3계층 전체에 일관되게 유지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-45",
+        "DQ-47",
+        "DQ-61"
+      ]
+    },
+    {
+      "id": "DQ-64",
+      "title": "내부 전송 어댑터 트레이트(ResourceTransport) 및 오프라인 목 테스트 경계 수립",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources/src/transport.rs에 동기 전송 추상 경계 pub trait ResourceTransport: Send + Sync(fetch_to_writer 및 기본 헬퍼 fetch_bytes)와 프로젝트 소유 #[non_exhaustive] Send + Sync 타입 TransferRequest(url, BTreeMap 기반 headers, allow_hf_auth) 및 TransferResponse(final_url, status, bytes_written, content_length)를 정의합니다. ureq 구체 타입과 에러를 공개 시그니처에서 배제하고 전송 계층 오류를 StanzaError::Network(E203)로 격리하여 download.rs가 &dyn ResourceTransport 주입만으로 모든 HTTP·오류 분기를 오프라인에서 결정론적으로 검증할 수 있게 합니다.",
+      "rationale": "DQ-18의 외부 전송 라이브러리 교체 가능성 확보와 외부 인터넷 접속 없는 결정론적 테스트 경계를 수립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-60",
+        "DQ-61",
+        "DQ-62",
+        "term:resource-transport"
+      ]
+    },
+    {
+      "id": "DQ-65",
+      "title": "기본 HTTP 어댑터(HttpTransport), ProxyConfig, 스트리밍·타임아웃·재시도 규약",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "transport.rs에 기본 HTTP 어댑터 HttpTransport(Send + Sync), #[non_exhaustive] TransportConfig, ProxyConfig(http, https, all, no_proxy, use_env_proxies 기본 true, 잘못된 프록시 URI 즉시 오류 반환)를 구현합니다. 응답 본문은 128 KiB 고정 버퍼로 스트리밍 복사하고 Content-Length와 실제 수신 바이트 수 불일치 시 절단 오류(E203)를 반환하며, 기본 타임아웃(connect_timeout 30초, read_timeout 120초), max_redirects 10회, max_retries 2회, 기본 User-Agent(stanza-rs/<CRATE_VERSION>)를 적용하고 일시적 오류(연결·읽기 타임아웃, HTTP 408/429/500/502/503/504)에만 임시 파일 단위로 재시도하며 확정적 클라이언트 오류(400/401/403/404 등)는 재시도 없이 즉시 E203를 반환합니다.",
+      "rationale": "대용량 모델 다운로드 시 상수 메모리 사용량과 네트워크 장애 복원력을 확보하면서도 무한 대기와 부분 손상 수용을 방지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-61",
+        "DQ-62",
+        "DQ-64",
+        "term:resource-transport"
+      ]
+    },
+    {
+      "id": "DQ-66",
+      "title": "표준 라이브러리 기반 Hugging Face Hub URL 판별, HF_TOKEN 인증 및 크로스도메인 토큰 유출 차단",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "외부 정규식 크레이트(regex) 없이 표준 라이브러리 문자열 분해만으로 Hugging Face Hub URL(https://huggingface.co/{org}/{repo}/resolve/{revision}/{filename})을 판별하는 순수 함수 parse_hf_resolve_url과 HfResolveTarget을 제공합니다. Hugging Face Hub, StanfordNLP 미러, GitHub Raw를 표준 HTTPS 리다이렉트 기반 단일 경로로 처리하되 TransportConfig::with_hf_token 명시 주입(빈·공백 토큰 E005 거부) 및 선택적 환경 변수 폴백(HF_TOKEN, HUGGING_FACE_HUB_TOKEN 순; 순수 환경 클로저 지원)을 지원하고, Authorization: Bearer <token> 헤더는 huggingface.co 호스트에만 부착하며 3xx 크로스도메인 리다이렉트 시 외부 도메인으로 인증 헤더가 유출되지 않도록 차단합니다.",
+      "rationale": "추가 런타임·정규식 의존성 없이 Hugging Face Hub와 프록시 환경을 통합 지원하고 리다이렉트 경계에서의 자격 증명 유출을 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-59",
+        "DQ-64",
+        "DQ-65",
+        "term:resource-transport"
+      ]
+    },
+    {
+      "id": "DQ-67",
+      "title": "순수 Rust RFC 1321 MD5 스트리밍 해셔(Md5Hasher) 및 롤링 폴백(alternate_*md5) 검증 규약",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources/src/checksum.rs에 표준 라이브러리(std) 기반 #![deny(unsafe_code)] 순수 Rust RFC 1321 MD5 스트리밍 해셔 Md5Hasher(std::io::Write 구현, update, finalize, finalize_hex), 단일 패스 결합 래퍼 HashingWriter<W>, md5_bytes, 128 KiB 스트리밍 md5_file, 그리고 verify_md5(actual, expected, alternate, target_label)를 구현합니다. verify_md5는 기대 해시의 공백·대소문자를 정규화해 expected 또는 롤링 폴백 alternate와 대조하고 불일치 시 StanzaError::Checksum(E204), 32자리 16진수 형식 위반 시 StanzaError::Manifest(E202)를 반환하며 RFC 1321 공식 테스트 벡터 7종으로 검증합니다.",
+      "rationale": "외부 암호화 크레이트 의존성 없이 대용량 모델의 단일 패스 무결성 검증과 롤링 업로드 과도기(alternate_*md5) 호환성을 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-4",
+        "DQ-18",
+        "DQ-59",
+        "DQ-61",
+        "DQ-62"
+      ]
+    },
+    {
+      "id": "DQ-68",
+      "title": "동일 파일 시스템 임시 파일 기반 원자적 저장, Drop 정리 가드 및 기존 캐시 무결성 재검증 계약",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "원격에서 내려받는 모든 파일(resources.json, 개별 .pt, default.zip)은 대상 파일과 같은 부모 디렉토리에 프로세스 ID와 단조 카운터(AtomicU64) 기반 고유 임시 파일로 스트리밍 기록하고 Drop 정리 가드로 실패 경로의 잔여 임시 파일을 자동 삭제하며, flush·sync_data 및 체크섬(또는 매니페스트 파싱) 검증 통과 후에만 원자적 교체(rename 및 Windows 덮어쓰기 안전 경로)를 수행합니다. 로컬 캐시에 기존 파일이 있을 때 기대 MD5가 존재하면 재검증하여 일치 시 재사용하고, 불일치 시 ReuseResources·DownloadResources에서는 원격 재다운로드로 복구하며 DownloadMethod::None에서는 네트워크 접근 없이 즉시 StanzaError::Checksum(E204)를 반환합니다.",
+      "rationale": "전송 중단이나 손상된 바이트로 인해 로컬 캐시가 부분 오염되는 현상을 차단하고 오프라인 모드에서의 무음 손상 사용을 방지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "DQ-49",
+        "DQ-54",
+        "DQ-62",
+        "DQ-67"
+      ]
+    },
+    {
+      "id": "DQ-69",
+      "title": "Zip Slip 차단 및 Zip Bomb 방어를 포함한 2단계 안전 ZIP 추출(extract_zip_safely) 계약",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources/src/archive.rs에 zip 크레이트(default-features = false, features = [\"deflate\"])를 내부 격리하고 #[non_exhaustive] ExtractOptions(max_entries 4,096, max_entry_bytes 2 GiB, max_total_bytes 8 GiB, overwrite 기본 true), ExtractReport(extracted_files, total_bytes), 그리고 2단계 안전 추출 함수 extract_zip_safely를 구현합니다. 1단계 쓰기 전 전수 검사에서 enclosed_name() 기준 경로 탈출(.., 절대 경로, 드라이브 접두어, 역슬래시·널 문자), 심볼릭 링크·특수 파일, 개수·크기 상한 초과를 차단하고, 2단계 실제 추출에서 Read::take(max_entry_bytes + 1) 실제 바이트 계측과 임시 파일 교체를 적용하여 Zip Slip과 헤더 조작 Zip Bomb을 이중 방어합니다(보안·포맷 위반 E205, 순수 OS 입출력 오류 E001).",
+      "rationale": "GHSA-2fwf-f686-7p34 Zip Slip 방어를 강화하고 zip 외부 타입을 공개 API와 에러에서 완전히 격리하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-59",
+        "DQ-61",
+        "DQ-62",
+        "DQ-68",
+        "term:zip-slip-guard"
+      ]
+    },
+    {
+      "id": "DQ-70",
+      "title": "DownloadOptions 빌더, DownloadReport 및 3단 다운로드 진입점 계약",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources/src/download.rs에 DQ-18 빌더·옵션 패턴을 준수하는 #[non_exhaustive] Send + Sync 구조체 DownloadOptions(new(lang) 기본값: PackageSpec::Default, ProcessorSpec::Default, DownloadMethod::DownloadResources, prefer_default_zip = true, maybe_add_mwt = true, allow_pretrain = false 및 with_* 수정자)와 DownloadReport·DownloadedArtifact, 그리고 3단 공개 진입점(download(lang), download_with_options(&DownloadOptions), download_with_transport(&DownloadOptions, &dyn ResourceTransport)) 및 매니페스트 적재 헬퍼(fetch_or_load_manifest)를 구현합니다.",
+      "rationale": "Python stanza.download(\"en\") 호출 관례의 표면 연속성(F-1)과 비파괴적 옵션 확장(DQ-18), 그리고 오프라인 전송 주입 테스트 경계를 함께 확보하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-18",
+        "DQ-49",
+        "DQ-50",
+        "DQ-57",
+        "DQ-60",
+        "DQ-64",
+        "DQ-68",
+        "DQ-69"
+      ]
+    },
+    {
+      "id": "DQ-71",
+      "title": "4계층 Pipeline 연계 리소스 준비기(prepare_pipeline_resources) 계약",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "후속 4계층 stanza-pipeline이 3계층 내부 전송·압축 구현에 직접 의존하지 않고 단방향 호출만으로 초기화를 완결할 수 있도록 prepare_pipeline_resources 및 prepare_pipeline_resources_with_transport 진입점을 download.rs에 배치합니다. 이 진입점은 prefer_default_zip = false로 개별 .pt 모델과 보조 사전학습 의존성 단위의 계획을 실행하며, DownloadMethod::None에서는 네트워크 호출 없이 기존 캐시 MD5 무결성 검증(E204)과 ensure_all_present(E201)만 수행하고 ReuseResources·DownloadResources에서는 누락되었거나 손상된 모델만 내려받아 최종 ResolvedPipelineResources를 반환합니다.",
+      "rationale": "F-3 단방향 계층 불변식을 유지하면서 원본 Pipeline.__init__의 리소스 준비 계약을 3계층에서 완결하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-49",
+        "DQ-57",
+        "DQ-64",
+        "DQ-68",
+        "DQ-70"
+      ]
+    },
+    {
+      "id": "DQ-72",
+      "title": "최상위 stanza 파사드 3계층 완결 개통(2차 재노출) 및 도메인 용어집 2종 보강",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "최상위 stanza 파사드(src/lib.rs)에 prelude를 신설하지 않고 resources-2 핵심 기호 9종(download, download_with_options, prepare_pipeline_resources, DownloadOptions, DownloadReport, ProxyConfig, TransportConfig, ExtractOptions, ExtractReport)을 직접 재노출하여 3계층 9대 모듈 표면을 완결하고, 4계층 이상 기호(Pipeline, MultilingualPipeline)는 미선노출을 유지합니다. 최상위 파사드 경로 기반 오프라인 목 E2E 통합 테스트(tests/resources_download_facade.rs)를 작성하고 docs/decisions/glossary.json에 도메인 용어 2종(term:resource-transport, term:zip-slip-guard)을 추가 등재합니다.",
+      "rationale": "DQ-5의 순차 개통 원칙에 따라 stanza::download 최상위 진입점을 개통하여 3계층 resources 아크를 완결하고 전송 어댑터·아카이브 보안 어휘를 결정 원장에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-5",
+        "DQ-58",
+        "DQ-63",
+        "DQ-64",
+        "DQ-65",
+        "DQ-69",
+        "DQ-70",
+        "DQ-71",
+        "term:resource-transport",
+        "term:zip-slip-guard"
+      ]
     }
   ]
 }

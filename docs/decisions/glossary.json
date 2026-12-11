@@ -148,6 +148,32 @@
         "backward_charlm",
         "model dependency"
       ]
+    },
+    {
+      "id": "term:resource-transport",
+      "title": "리소스 전송 어댑터 (ResourceTransport)",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "외부 HTTP 클라이언트를 내부로 격리하고 스트리밍 다운로드·프록시·리다이렉트·오프라인 목 테스트 경계를 제공하는 3계층 동기 전송 추상 계층입니다.",
+      "definition": "crates/stanza-resources에서 원격 매니페스트와 모델 파일을 스트리밍으로 수신하기 위해 정의한 Send + Sync 동기 전송 트레이트(ResourceTransport)와 그 기본 구현(HttpTransport)으로, 외부 HTTP·TLS 크레이트의 타입과 에러를 공개 API로부터 격리하고 오프라인 목 구현체 주입을 가능하게 합니다.",
+      "aliases": [
+        "ResourceTransport",
+        "HttpTransport",
+        "resource transport adapter"
+      ]
+    },
+    {
+      "id": "term:zip-slip-guard",
+      "title": "Zip Slip 방어 경계 (Zip Slip Guard)",
+      "phase": "resources-2",
+      "date": "2026-12-11",
+      "summary": "압축 아카이브 해제 시 경로 탈출, 심볼릭 링크 및 Zip Bomb 바이트 초과를 쓰기 전후 이중 검증으로 차단하는 보안 추출 경계입니다.",
+      "definition": "default.zip 등 ZIP 아카이브를 로컬 리소스 디렉토리에 해제할 때 쓰기 전 전수 검사(상위 경로 ..·절대 경로·드라이브 접두어·심볼릭 링크·개수 및 크기 상한 검증)와 쓰기 중 실제 해제 바이트 계측을 결합하여 대상 디렉토리 외부 침범과 자원 고갈 공격을 차단하는 안전 추출 규약입니다.",
+      "aliases": [
+        "Zip Slip guard",
+        "safe zip extraction",
+        "GHSA-2fwf-f686-7p34 mitigation"
+      ]
     }
   ]
 }
