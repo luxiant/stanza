@@ -7,11 +7,12 @@
 //!
 //! Currently exposes layer-1 foundational primitives (`StanzaError`, `Result`,
 //! version and processor constants, resource path resolution, deterministic JSON/TOML helpers,
-//! and subscriber-free tracing diagnostics) and layer-2 document and CoNLL-U primitives
+//! and subscriber-free tracing diagnostics) and the complete layer-2 surface
 //! (`Document`, `Sentence`, `Token`, `Word`, `Span`, coreference types, `TokenId`, `WordId`,
-//! `Dependency`, `CoNLL`, `ConllReadOptions`, and `ConllWriteOptions`). Higher-layer entry
-//! points (`Tree`, `Vocab`, `Pipeline`, `download`, and others) will be exposed incrementally
-//! in their respective phases and arcs.
+//! `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`,
+//! `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, and CoNLL-U Level 1/2
+//! validation types and entry points). Higher-layer entry points (`Pipeline`, `download`,
+//! and others) will be exposed incrementally in their respective arcs.
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -19,10 +20,15 @@
 // DD:DQ-10 — Re-export unified StanzaError and Result at the top-level crate root.
 // DD:DQ-29 — Re-export layer-2 doc-1 core types and doc/conll modules at the crate root.
 // DD:DQ-32 — Re-export CorefWordIndex, ConllReadOptions, and ConllWriteOptions at the crate root.
+// DD:DQ-43 — Complete layer-2 root re-exports with Tree, Vocab hierarchy, validator APIs, and modules.
 
 pub use stanza_doc::{
-    CoNLL, ConllReadOptions, ConllWriteOptions, CorefAttachment, CorefChain, CorefMention,
-    CorefWordIndex, Dependency, Document, Sentence, Span, Token, TokenId, Word, WordId, conll, doc,
+    CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
+    CorefChain, CorefMention, CorefWordIndex, Dependency, Document, MultiVocab, Sentence, Span,
+    Token, TokenId, Tree, ValidationIssue, ValidationLevel, ValidationOptions, ValidationReport,
+    Vocab, VocabEntry, Word, WordId, conll, doc, tree, validate, validate_conllu_file,
+    validate_conllu_file_with_options, validate_conllu_str, validate_conllu_str_with_options,
+    validate_document, validate_sentence, vocab,
 };
 pub use stanza_infra::constants::{
     self, CRATE_VERSION, ProcessorName, RESOURCES_VERSION, STANZA_BASELINE_VERSION,

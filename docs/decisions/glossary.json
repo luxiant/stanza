@@ -66,6 +66,46 @@
         "coreference chain",
         "coref cluster"
       ]
+    },
+    {
+      "id": "term:ptb-tree",
+      "title": "Penn Treebank 구문 트리 (PTB Tree)",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "Penn Treebank 괄호 S-expression 형식으로 문장의 구문 구조를 계층적으로 표현하는 구문 분석 트리입니다.",
+      "definition": "문장의 구(constituent) 계층과 품사 전단말(preterminal), 표면 단말(leaf)을 중첩 괄호 표기(예: (ROOT (S (NP ...) (VP ...))))로 직렬화하고 재귀 노드로 표현하는 구문 분석 트리 자료구조입니다.",
+      "aliases": [
+        "PTB Tree",
+        "Constituency Tree",
+        "Parse Tree",
+        "S-expression tree"
+      ]
+    },
+    {
+      "id": "term:composite-vocab",
+      "title": "복합 어휘 사전 (CompositeVocab)",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "구분자로 연결된 복합 자질 문자열을 키별 하위 어휘 사전으로 분해하여 양방향 매핑하는 복합 사전입니다.",
+      "definition": "Universal Dependencies의 형태소 자질(FEATS, 예: Case=Nom|Number=Sing)처럼 구분자(|)로 결합된 복합 문자열을 개별 자질 키별 하위 Vocab으로 분할해 정수 ID 벡터로 인코딩·디코딩하는 결정론적 복합 어휘 사전 구조입니다.",
+      "aliases": [
+        "CompositeVocab",
+        "Composite Vocabulary",
+        "FEATS vocab"
+      ]
+    },
+    {
+      "id": "term:ud-validation",
+      "title": "Universal Dependencies CoNLL-U 구조 검증",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "CoNLL-U 문장의 기본 형식(Level 1), 언어 독립적 구문·트리 무결성(Level 2), 언어 종속 규칙(Level 3~5)을 단계별로 검사하는 검증 규격입니다.",
+      "definition": "Universal Dependencies 공식 검증기(udtools)의 단계별 기준에 따라 10열 탭 형식과 ID·MWT·Empty Node 정합성(Level 1), 단일 루트 비순환 의존 트리와 표준 17개 UPOS·FEATS·DEPREL·DEPS 문법(Level 2), 그리고 언어별 메타데이터 규칙(Level 3~5) 위반을 다중 진단 리포트로 보고하는 검증 체계입니다.",
+      "aliases": [
+        "UD validation",
+        "udtools validation",
+        "CoNLL-U validation"
+      ]
     }
   ]
 }

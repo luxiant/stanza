@@ -4,6 +4,7 @@
 // DD:DQ-11 — Isolates third-party error types and provides stable classification codes without DD: leaks.
 // DD:DQ-12 — Enforces deferred ID citation via StanzaError::Unimplemented for unimplemented paths.
 // DD:DQ-20 — Adds layer-2 Document (E101) and Conll (E102) variants and layer error code bands.
+// DD:DQ-42 — Extends layer-2 StanzaError with Tree (E103) and Vocab (E104) variants.
 
 use std::path::PathBuf;
 
@@ -90,6 +91,24 @@ pub enum StanzaError {
         /// Explanation of the CoNLL-U format or consistency error.
         message: String,
     },
+
+    /// Constituency tree or PTB S-expression parsing/mutation error with optional 1-indexed location.
+    #[error("constituency tree error{}: {message}", format_optional_location(*line, *column))]
+    Tree {
+        /// Optional 1-indexed source line number where the error occurred.
+        line: Option<usize>,
+        /// Optional 1-indexed source column number where the error occurred.
+        column: Option<usize>,
+        /// Explanation of the constituency tree syntax or invariant error.
+        message: String,
+    },
+
+    /// Vocabulary construction, lookup, or integrity validation error.
+    #[error("vocabulary error: {message}")]
+    Vocab {
+        /// Explanation of the vocabulary error.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -157,6 +176,22 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Tree`] variant with optional 1-indexed line and column.
+    pub fn tree(line: Option<usize>, column: Option<usize>, message: impl Into<String>) -> Self {
+        Self::Tree {
+            line,
+            column,
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Vocab`] variant.
+    pub fn vocab(message: impl Into<String>) -> Self {
+        Self::Vocab {
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -168,6 +203,8 @@ impl StanzaError {
             Self::Unimplemented { .. } => "E099",
             Self::Document { .. } => "E101",
             Self::Conll { .. } => "E102",
+            Self::Tree { .. } => "E103",
+            Self::Vocab { .. } => "E104",
         }
     }
 }
@@ -215,8 +252,13 @@ mod tests {
         let conll_line = StanzaError::conll(Some(4), None, "expected 10 columns");
         let conll_col = StanzaError::conll(None, Some(1), "malformed ID");
         let conll_none = StanzaError::conll(None, None, "unexpected end of sentence");
+        let tree_full = StanzaError::tree(Some(2), Some(9), "unclosed parenthesis");
+        let tree_line = StanzaError::tree(Some(5), None, "empty parentheses");
+        let tree_col = StanzaError::tree(None, Some(3), "trailing token");
+        let tree_none = StanzaError::tree(None, None, "replacement word count mismatch");
+        let vocab = StanzaError::vocab("vocabulary ID 99 out of bounds");
 
-        let cases: [(&StanzaError, &str, bool); 12] = [
+        let cases: [(&StanzaError, &str, bool); 17] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -229,6 +271,11 @@ mod tests {
             (&conll_line, "E102", false),
             (&conll_col, "E102", false),
             (&conll_none, "E102", false),
+            (&tree_full, "E103", false),
+            (&tree_line, "E103", false),
+            (&tree_col, "E103", false),
+            (&tree_none, "E103", false),
+            (&vocab, "E104", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -264,6 +311,26 @@ mod tests {
         assert_eq!(
             conll_none.to_string(),
             "CoNLL-U error: unexpected end of sentence"
+        );
+        assert_eq!(
+            tree_full.to_string(),
+            "constituency tree error at line 2, column 9: unclosed parenthesis"
+        );
+        assert_eq!(
+            tree_line.to_string(),
+            "constituency tree error at line 5: empty parentheses"
+        );
+        assert_eq!(
+            tree_col.to_string(),
+            "constituency tree error at column 3: trailing token"
+        );
+        assert_eq!(
+            tree_none.to_string(),
+            "constituency tree error: replacement word count mismatch"
+        );
+        assert_eq!(
+            vocab.to_string(),
+            "vocabulary error: vocabulary ID 99 out of bounds"
         );
     }
 }

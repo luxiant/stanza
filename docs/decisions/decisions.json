@@ -478,6 +478,196 @@
         "DQ-30",
         "DQ-31"
       ]
+    },
+    {
+      "id": "DQ-33",
+      "title": "2계층 구문 트리(Tree) 단일 소유 구조 및 상위 계층 위임 경계",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "구문 트리(Tree) 자료구조를 2계층 crates/stanza-doc/src/tree.rs에 배치하여 구문 분석 모델과 서버·Protobuf 사이의 교차 결합을 차단합니다. Tree는 label: String과 children: Vec<Tree>를 비공개 필드로 직접 소유하는 Send + Sync 값 의미론 구조체로 정의하고 생성자(new, leaf, preterminal), 접근자·수정자(label, set_label, children, children_mut), 기본 순회·정규화 메서드(is_leaf, is_preterminal, leaf_labels, preterminals, depth, num_leaves, visit_preorder, simplify_labels, prune_none, replace_words)를 제공합니다. 구문 분석 전이 시퀀스(Transition)와 이진화 변환은 6계층 stanza-models로, Tsurgeon은 7계층 stanza-query로, Evalb 평가기는 8계층 stanza-training으로 각각 위임합니다.",
+      "rationale": "F-3 단방향 계층 불변식을 집행하여 2계층 순수 데이터 계층에 모델·쿼리·평가 로직이 혼입되지 않도록 막으면서 F-1 표면 API 연속성과 DQ-18 비파괴적 공개 API 진화 원칙을 함께 충족하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-18",
+        "DQ-19",
+        "DQ-21",
+        "term:ptb-tree"
+      ]
+    },
+    {
+      "id": "DQ-34",
+      "title": "표준 라이브러리 기반 Penn Treebank(PTB) S-expression 양방향 코덱 계약",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "신규 외부 의존성 없이 표준 라이브러리(std)만으로 Penn Treebank(PTB) S-expression 양방향 코덱(Tree::from_ptb_str, Tree::parse_ptb_list, Tree::to_ptb_string, Tree::pretty_print, Display, FromStr<Err = StanzaError>)을 구현합니다. 괄호 불균형, 빈 괄호, 미종결 노드, 루트 뒤 잔여 토큰 등 구문 오류가 발생하면 조용히 무시하지 않고 1-indexed 행·열 위치 정보를 담은 StanzaError::Tree(E103)를 반환합니다.",
+      "rationale": "DQ-18의 표준 라이브러리 우선 원칙과 조용한 실패 금지 규율을 구문 트리 파싱 및 직렬화 경계에 일관되게 적용하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-18",
+        "DQ-33",
+        "DQ-42",
+        "term:ptb-tree"
+      ]
+    },
+    {
+      "id": "DQ-35",
+      "title": "Sentence.constituency 비파괴적 추가 및 # constituency 주석 양방향 동기화",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "Sentence에 constituency(&self) -> Option<&Tree>, set_constituency(&mut self, tree: Option<Tree>), clear_constituency(&mut self)를 비파괴적으로 추가합니다. Sentence 내부에 Option<Tree>를 보유하여 O(1) 조회를 제공하되 comments의 # constituency = <PTB 문자열> 주석과 양방향 단일 정본으로 동기화하며, 주석이나 CoNLL-U 입력에 포함된 손상된 # constituency 문자열은 조용히 버리지 않고 StanzaError::Tree(E103)를 반환합니다.",
+      "rationale": "원본 Stanza v1.15.1의 Sentence.constituency 주석 정본 관례와 Rust의 타입 안전·고속 조회 성능을 동시에 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-24",
+        "DQ-31",
+        "DQ-33",
+        "DQ-34",
+        "DQ-42"
+      ]
+    },
+    {
+      "id": "DQ-36",
+      "title": "2계층 결정론적 기본 어휘 사전(Vocab) 및 특수 심볼 상수 규약",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "2계층 crates/stanza-doc/src/vocab.rs에 BTreeMap과 순서 고정 Vec<String> 기반의 Send + Sync 기본 어휘 사전 Vocab을 배치하고, 표준 특수 심볼 상수(PAD, UNK, EMPTY, ROOT 및 대응 ID 상수)와 양방향 조회·구축 메서드(unit2id, try_unit2id, id2unit, map, unmap, contains, len, is_empty, from_units, build_from_counts, normalize_unit)를 제공합니다. ID 범위 초과 등 어휘 사전 오류는 StanzaError::Vocab(E104)로 반환합니다.",
+      "rationale": "추론 파이프라인과 학습 엔진 전 계층이 공유하는 결정론적 어휘 사전 표현을 2계층에 일원화하여 동일 데이터에 대한 ID 배치 결정론을 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-19",
+        "DQ-21",
+        "DQ-42"
+      ]
+    },
+    {
+      "id": "DQ-37",
+      "title": "조합 기반 CharVocab, CompositeVocab, VocabEntry, MultiVocab 계층 설계",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "Python BaseVocab 상속 트리를 Rust의 조합과 열거형으로 재설계하여 CharVocab(문자 단위 시퀀스 매핑), CompositeVocab(BTreeMap<String, Vocab> 기반 복합 자질 매핑 및 keyed·sep 지원), #[non_exhaustive] VocabEntry 열거형(Base, Char, Composite), 그리고 BTreeMap<String, VocabEntry> 기반 MultiVocab 컨테이너를 제공합니다.",
+      "rationale": "상속 없이 이종 어휘 사전을 타입 안전하게 관리하고 Send + Sync 값 의미론과 키 순서 결정론을 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-18",
+        "DQ-21",
+        "DQ-36",
+        "term:composite-vocab"
+      ]
+    },
+    {
+      "id": "DQ-38",
+      "title": "어휘 사전의 명시적 스키마 버전·결정론적 JSON 직렬화 및 역직렬화 무결성 검증",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "rej:pickle-execution과 DQ-18에 따라 어휘 사전 저장·복원의 정본을 명시적 schema_version과 항목별 kind 태그를 포함한 결정론적 JSON 포맷으로 확정하고, stanza_infra::serde 경유 편의 메서드(to_json_string_pretty, from_json_str, save_json, load_json)를 제공합니다. 공개 API 시그니처에서 serde_json::Value 등 외부 구체 타입을 배제하고, 역직렬화 시 중복 항목, 특수 심볼 누락, 복합 자질 키 불일치 등 손상 입력에 대해 StanzaError::Vocab(E104)를 반환합니다.",
+      "rationale": "Python Pickle 없는 개방형 중립 포맷으로 사전의 장기 보존성을 확보하고 외부 타입 격리와 조용한 실패 금지 원칙을 직렬화 경계에서 집행하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-15",
+        "DQ-18",
+        "DQ-21",
+        "DQ-36",
+        "DQ-37",
+        "DQ-42",
+        "rej:pickle-execution"
+      ]
+    },
+    {
+      "id": "DQ-39",
+      "title": "순수 Rust CoNLL-U 구조 검증기(validate.rs) 배치 및 다중 진단 리포트 분리",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "신규 외부 크레이트 없이 표준 라이브러리(std)만으로 2계층 crates/stanza-doc/src/validate.rs에 순수 Rust CoNLL-U 구조 검증기를 구현합니다. 복수의 구조 위반 사항은 1계층 StanzaError로 역류시키지 않고 #[non_exhaustive] ValidationLevel(Level1, Level2), #[non_exhaustive] ValidationOptions, ValidationIssue, ValidationReport 전용 진단 타입으로 분리하며, validate_conllu_str, validate_conllu_str_with_options, validate_conllu_file, validate_conllu_file_with_options, validate_document, validate_sentence 진입점을 제공합니다(파일 읽기 실패만 StanzaError::Io로 전파).",
+      "rationale": "외부 Python udtools 의존성을 순수 Rust로 대체하면서도 다중 진단 리포트가 1계층 에러 계층으로 역류하는 의존 결합을 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-18",
+        "DQ-20",
+        "DQ-30",
+        "DQ-31",
+        "term:conllu",
+        "term:ud-validation"
+      ]
+    },
+    {
+      "id": "DQ-40",
+      "title": "언어 독립적 CoNLL-U 구조 검증 범위(Level 1·Level 2) 확정 및 Level 3~5 이연",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "doc-2의 CoNLL-U 구조 검증 범위는 언어 독립적 규칙인 Level 1(10열 탭 구분, 빈 열·선후행 공백 금지, 빈 줄·주석 형식, 1-indexed 단어 ID 단조 증가, MWT 범위 정합성 및 비중첩, Empty Node 위치·순번, HEAD 정수 문법)과 Level 2(단일 루트 head == 0, 실존 head 참조, 자기 참조 및 순환 부재, 표준 UD 17개 UPOS 집합, FEATS 문법·중복 키·정렬, DEPREL 기본 형식 및 root 일치, Enhanced DEPS 기본 구문)로 확정합니다. 언어별 외부 메타데이터에 의존하는 Level 3~5 검증 규칙은 O-1로 이연합니다.",
+      "rationale": "2계층 stanza-doc에 언어별 외부 규칙 데이터를 끌어들이지 않으면서 Universal Dependencies의 핵심 형식 및 구문 트리 무결성 검증을 완결하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-39",
+        "O-1",
+        "term:conllu",
+        "term:mwt",
+        "term:empty-node",
+        "term:ud-validation"
+      ]
+    },
+    {
+      "id": "DQ-41",
+      "title": "stanza/utils/confusion.py 유틸의 8계층 stanza-training 이관 판정",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "stanza/utils/confusion.py 유틸은 모델 예측과 정답 사이의 혼동 행렬 집계 및 오류 분석 표 출력을 담당하는 평가·학습 진단 도구이므로 2계층 stanza-doc에 배치하지 않고 8계층 stanza-training으로 이관합니다.",
+      "rationale": "2계층 stanza-doc의 책임을 순수 문서 모델, 구문 트리, 어휘 사전, CoNLL-U 코덱 및 구조 검증기로 명확하게 유지하고 평가 유틸리티를 평가 계층으로 정렬하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-19"
+      ]
+    },
+    {
+      "id": "DQ-42",
+      "title": "StanzaError 2계층 도메인 변형 2종(Tree/E103, Vocab/E104) 확장 및 doc-2 외부 의존성 0종 유지",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "stanza_infra::error::StanzaError의 2계층 대역(E100~E199)에 Tree { line: Option<usize>, column: Option<usize>, message: String } [E103]과 Vocab { message: String } [E104] 및 편의 생성자를 비파괴적으로 증설하며, DD: 표지를 배제한 영어 Display 규약을 준수합니다. doc-2에서도 워크스페이스 신규 외부 크레이트를 0종으로 한정하여 기존 승인 6종 체제와 crates/stanza-doc의 2종 의존성(stanza-infra, serde)을 유지합니다.",
+      "rationale": "구문 트리 위치 포함 구문 오류와 어휘 사전 오류를 Document(E101)와 명확히 분리하여 진단 정밀도를 높이면서 표준 라이브러리 우선 원칙과 의존성 승인제를 지키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-10",
+        "DQ-11",
+        "DQ-16",
+        "DQ-18",
+        "DQ-20",
+        "DQ-21"
+      ]
+    },
+    {
+      "id": "DQ-43",
+      "title": "최상위 stanza 파사드 2계층 완결 재노출(2차 개통) 및 도메인 용어집 3종 보강",
+      "phase": "doc-2",
+      "date": "2026-12-11",
+      "summary": "최상위 stanza 파사드(src/lib.rs)에 prelude를 신설하지 않고 doc-2 공개 기호(Tree, Vocab, CharVocab, CompositeVocab, MultiVocab, VocabEntry, ValidationLevel, ValidationOptions, ValidationIssue, ValidationReport, validate_conllu_str, validate_conllu_str_with_options, validate_conllu_file, validate_conllu_file_with_options, validate_document, validate_sentence)와 모듈 3종(tree, vocab, validate)을 직접 재노출하여 2계층 5대 모듈 표면을 완결합니다. 3계층 이상 상위 기호는 미선노출을 유지하며, docs/decisions/glossary.json에 도메인 용어 3종(term:ptb-tree, term:composite-vocab, term:ud-validation)을 추가 등재합니다.",
+      "rationale": "DQ-5 순차 개통 원칙에 따라 2계층 공개 API 표면을 최상위 파사드에서 완결하고, 구문 트리·복합 사전·UD 검증 용어를 결정 원장에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-5",
+        "DQ-29",
+        "DQ-33",
+        "DQ-36",
+        "DQ-37",
+        "DQ-39",
+        "term:ptb-tree",
+        "term:composite-vocab",
+        "term:ud-validation"
+      ]
     }
   ]
 }

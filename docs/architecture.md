@@ -62,17 +62,17 @@
 [1계층] stanza-infra     (StanzaError, 버전·프로세서 상수, 기본 경로 해석, 결정론적 JSON/TOML, 진단 파사드)
 ```
 
-| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`doc-1` 기준) | 주요 책임 |
+| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`doc-2` 기준) | 주요 책임 |
 |---|---|---|---|---|
-| 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1·2계층 1차 재노출) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출) |
-| 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1` 에러 확장) | 통합 에러(`E001`~`E099`, `E101`~`E102`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
-| 2계층 | `crates/stanza-doc` | `doc` | 1차 구축 완료 (`doc-1`; `doc-2` 예정) | UD 핵심 문서 모델, 개체명·상호참조 모델, `to_dict`/`from_dict`, CoNLL-U 왕복 코덱 (`doc-2`에서 `tree`, `vocab`, `validate` 증설) |
+| 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1·2계층 완결 재노출) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출) |
+| 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1`·`doc-2` 에러 확장) | 통합 에러(`E001`~`E099`, `E101`~`E104`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
+| 2계층 | `crates/stanza-doc` | `doc` | 구축 완료 (`doc-1`·`doc-2` 완결) | UD 핵심 문서 모델, 개체명·상호참조 모델, `to_dict`/`from_dict`, CoNLL-U 코덱, 구문 트리(`Tree`)·PTB 코덱, 어휘 사전 계층(`Vocab`·`MultiVocab`), CoNLL-U Level 1·2 구조 검증기 |
 | 3계층 | `crates/stanza-resources` | `resources` | 예정 | 매니페스트 파싱, 언어 별칭 사전, 모델 다운로드 및 캐시 검증 |
 | 4계층 | `crates/stanza-pipeline` | `pipeline` | 예정 | `Processor` 트레이트, 레지스트리, 단일·다국어 파이프라인 |
 | 5계층 | `crates/stanza-nn` | `nn` | 예정 | 텐서 연산, 신경망 레이어, 안전한 체크포인트·`safetensors` 로더 |
-| 6계층 | `crates/stanza-models` | `models` | 예정 | 11종 표준 프로세서 추론 모델 구현 |
-| 7계층 | `crates/stanza-query` | `query` | 예정 | 순수 Rust 패턴 매칭·변환 엔진 및 UD Enhancer |
-| 8계층 | `crates/stanza-training` | `training` | 예정 | 학습 파이프라인, 데이터셋 전처리 경로(`default_paths.py` 위임분) |
+| 6계층 | `crates/stanza-models` | `models` | 예정 | 11종 표준 프로세서 추론 모델 구현(구문 전이·이진화 포함) |
+| 7계층 | `crates/stanza-query` | `query` | 예정 | 순수 Rust 패턴 매칭·변환 엔진(`Semgrex`, `Ssurgeon`, `Tsurgeon`, `TokensRegex`) 및 UD Enhancer |
+| 8계층 | `crates/stanza-training` | `training` | 예정 | 학습 파이프라인, 데이터셋 전처리 경로(`default_paths.py` 위임분), `Evalb` 및 혼동 행렬 평가 유틸(`confusion.py` 이관분) |
 | CLI | `crates/stanza-cli` | `cli` | 예정 | 명령줄 인터페이스 바이너리 |
 | 거버넌스 | `xtask` | `infra` | 구축 완료 (`infra-1`) | 원장·`DD:`·금지 패턴·`unsafe` 검증 및 5단계 CI 실행기 |
 
@@ -83,17 +83,17 @@
 
 ---
 
-## 3. 현재 구축된 크레이트 및 모듈 경계 (`doc-1` 기준)
+## 3. 현재 구축된 크레이트 및 모듈 경계 (`doc-2` 기준)
 
-`infra-1`과 `doc-1` 페이즈를 거쳐 4종 멤버 워크스페이스(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `xtask`)와 1·2계층 라이브러리, 최상위 파사드 2계층 1차 재노출, 그리고 강화된 거버넌스 도구 `xtask`를 구축했습니다.
+`infra-1`, `doc-1`, `doc-2` 페이즈를 거쳐 4종 멤버 워크스페이스(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `xtask`)와 1·2계층 완결 라이브러리, 최상위 파사드의 2계층 전체 재노출, 그리고 거버넌스 도구 `xtask`를 구축했습니다.
 
 ### 3.1 최상위 파사드 크레이트: `stanza` (`src/lib.rs`)
 
-- `DQ-5`, `DQ-29`, `DQ-32`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출합니다.
-- `doc-1` 기준 공개 재노출 기호:
+- `DQ-5`, `DQ-29`, `DQ-32`, `DQ-43`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출합니다.
+- `doc-2` 기준 공개 재노출 기호:
   - 1계층 에러·상수·경로·직렬화·진단: `StanzaError`, `Result`, `constants`, `CRATE_VERSION`, `STANZA_BASELINE_VERSION`, `RESOURCES_VERSION`, `ProcessorName`, `normalize_lang_code`, `paths`, `ENV_RESOURCES_DIR`, `resolve_resources_dir`, `default_resources_dir`, `serde`, `diag`
-  - 2계층 문서·코덱 (`doc-1` 1차 개통, 타입 15종·모듈 2종): `doc`, `conll`, `Document`, `Sentence`, `Token`, `Word`, `Span`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenId`, `WordId`, `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`
-- 아직 구현되지 않은 `doc-2` 기호(`Tree`, `Vocab`, CoNLL-U 구조 검증기)와 상위 계층 기호(`Pipeline`, `download` 등)는 미구현 스텁으로 선노출하지 않고 각 담당 페이즈·아크에서 순차적으로 개통합니다.
+  - 2계층 문서·코덱·구문 트리·어휘 사전·구조 검증기 (`doc-1`·`doc-2` 완결 개통, 모듈 5종 및 타입·함수 31종): `doc`, `conll`, `tree`, `vocab`, `validate`, `Document`, `Sentence`, `Token`, `Word`, `Span`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenId`, `WordId`, `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`, `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, `ValidationLevel`, `ValidationOptions`, `ValidationIssue`, `ValidationReport`, `validate_conllu_str`, `validate_conllu_str_with_options`, `validate_conllu_file`, `validate_conllu_file_with_options`, `validate_document`, `validate_sentence`
+- 아직 구현되지 않은 3계층 이상 상위 기호(`DownloadMethod`, `download`, `Pipeline`, `MultilingualPipeline` 등)는 미구현 스텁으로 선노출하지 않고 각 담당 아크에서 순차적으로 개통합니다.
 
 ### 3.2 1계층 라이브러리: `crates/stanza-infra`
 
@@ -101,7 +101,7 @@
 
 | 모듈 | 주요 공개 인터페이스 | 책임 및 확정 기준 |
 |---|---|---|
-| `error` | `StanzaError`, `Result<T>`, 편의 생성자 8종, `StanzaError::code` | 전 계층 공용 `#[non_exhaustive]` 에러 타입과 코드(`E001`~`E005`, `E099`, `E101`~`E102`) 제공 |
+| `error` | `StanzaError`, `Result<T>`, 편의 생성자 10종, `StanzaError::code` | 전 계층 공용 `#[non_exhaustive]` 에러 타입과 코드(`E001`~`E005`, `E099`, `E101`~`E104`) 제공 |
 | `constants` | `CRATE_VERSION`, `STANZA_BASELINE_VERSION` (`"1.15.1"`), `RESOURCES_VERSION` (`"1.15.0"`), 프로세서 문자열 상수 11종, `ProcessorName`, `normalize_lang_code` | 원본 `v1.15.1` 실측과 일치하는 버전 및 표준 프로세서 11종(`langid`, `tokenize`, `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `constituency`, `coref`, `morphseg`) 정의 |
 | `paths` | `ENV_RESOURCES_DIR` (`"STANZA_RESOURCES_DIR"`), `resolve_resources_dir`, `default_resources_dir` | 환경 조회 클로저와 플랫폼 캐시 디렉토리(`default_cache_dir`)를 주입받는 순수 함수와 `directories::BaseDirs::cache_dir()` 연결 편의 함수를 분리합니다. 미설정 시 비-Windows에서는 `<cache_dir>/stanza/1.15.0/resources`, Windows에서는 `<cache_dir>/StanfordNLP/stanza/Cache/1.15.0/resources`를 반환하며, `STANZA_RESOURCES_DIR`이 빈 문자열이거나 공백만 포함하면 `StanzaError::Environment`(`E004`)를 반환합니다. |
 | `serde` | `from_json_str`, `to_json_string_pretty`, `read_json`, `write_json_pretty`, `from_toml_str`, `read_toml` | `BTreeMap` 기반 결정론적 직렬화를 지원하며 `serde_json` 및 `toml` 에러를 `StanzaError::Serialization`(`E002`), 파일 I/O 에러를 `StanzaError::Io`(`E001`)로 격리합니다. |
@@ -111,15 +111,22 @@
 
 ### 3.3 2계층 라이브러리: `crates/stanza-doc`
 
-`crates/stanza-doc`은 내부 크레이트 가운데 1계층 `stanza-infra`와 승인 외부 크레이트 `serde` 두 종에만 단방향으로 의존합니다(`DQ-19`, `DQ-21`). 신규 외부 의존성 없이 표준 라이브러리(`std`)만을 기반으로 구축했으며, 모든 공개 핵심 타입은 `Rc`나 `RefCell` 없이 `Send + Sync` 값 의미론을 만족합니다.
+`crates/stanza-doc`은 내부 크레이트 가운데 1계층 `stanza-infra`와 승인 외부 크레이트 `serde` 두 종에만 단방향으로 의존합니다(`DQ-19`, `DQ-21`, `DQ-42`). `doc-1`과 `doc-2` 전 구간에서 신규 외부 의존성을 0종으로 유지하며 표준 라이브러리(`std`)만을 기반으로 5대 모듈(`doc`, `conll`, `tree`, `vocab`, `validate`)을 완결했고, 모든 공개 핵심 타입은 `Rc`나 `RefCell` 없이 `Send + Sync` 값 의미론을 만족합니다.
 
-- **계층 단일 소유 모델 (`DQ-22`, `DQ-24`, `DQ-32`)**: `Document`가 `Vec<Sentence>`를, `Sentence`가 `Vec<Token>`과 별도 Enhanced UD 빈 노드 목록(`empty_words: Vec<Word>`)을, `Token`이 하위 `Vec<Word>`를 직접 소유합니다. 부모 역참조(`_sent`, `_doc`, `_parent`)를 전면 배제하고 비공개 필드와 공개 생성자·접근자·수정자 중심으로 설계하여 `doc-2`의 `Sentence.constituency` 확장을 비파괴적으로 대비합니다. `to_dict`와 CoNLL-U 직렬화에서는 `0.k` 빈 노드를 문장 선두에, `i.k` 빈 노드를 `word.id == i` 직후(MWT 범위 내부 포함)에 정확히 인터리빙합니다(`DQ-32`).
-- **모듈 경계 (`doc`, `conll`)**:
+- **계층 단일 소유 모델 (`DQ-22`, `DQ-24`, `DQ-32`, `DQ-35`)**: `Document`가 `Vec<Sentence>`를, `Sentence`가 `Vec<Token>`·별도 Enhanced UD 빈 노드 목록(`empty_words: Vec<Word>`)·선택적 구문 트리(`constituency: Option<Tree>`)를, `Token`이 하위 `Vec<Word>`를 직접 소유합니다. 부모 역참조(`_sent`, `_doc`, `_parent`)를 전면 배제하고 비공개 필드와 공개 생성자·접근자·수정자 중심으로 설계했습니다. `Sentence.constituency`는 `# constituency = <PTB>` 주석(`*NL*` 개행 이스케이프 포함)과 양방향 단일 정본으로 동기화되며, `to_dict`와 CoNLL-U 직렬화에서는 `0.k` 빈 노드를 문장 선두에, `i.k` 빈 노드를 `word.id == i` 직후(MWT 범위 내부 포함)에 정확히 인터리빙합니다.
+- **5대 완결 모듈 경계 (`doc`, `conll`, `tree`, `vocab`, `validate`)**:
 
 | 모듈 | 주요 공개 인터페이스 | 책임 및 확정 계약 |
 |---|---|---|
-| `doc` | `Document`, `Sentence`, `Token`, `Word`, `Span`, `Dependency<'a>`, `TokenId`, `WordId`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenDict`, `WordDict`, `SpanDict`, `SentenceDict`, `DocumentDict`, `split_comment`, `misc_*` | 1-indexed 일반 ID·MWT 범위(`1 <= start < end`)·Empty Node 소수 ID(`minor >= 1`) 검증, `Sentence::empty_words` 별도 소유 및 `all_words()` 오름차순 병합, `Sentence` 주석 단일 정본 동기화(`sent_id`, `doc_id`, `speaker`, `sentiment`), `Span` 인덱스 범위 참조(`Range<usize>`)와 `span_tokens`/`span_words`, `Dependency<'a>` 루트 안전 표현(`governor == None`, `governor_id() == 0`, `governor_text() == "ROOT"`), 순수 `format_*` 및 `print_*`, BIOES·BIO `build_ents`(비정상 태그 `E101`), 강타입 `to_dict`/`from_dict` 및 결정론적 JSON 왕복 제공(`DQ-22`~`DQ-28`, `DQ-32`) |
-| `conll` | `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `CONLL_FIELD_COUNT` | 8종 진입점(`conll2doc`, `conll2doc_file`, `doc2conll`, `doc2conll_text`, `write_doc2conll`, `conll2dict`, `dict2conll`, `dict2conll_text`)과 `*_with_options` 제공. 기본값은 무손실 왕복(`ignore_gapping = false`, 주석 원문 순서 보존, `head == None` 시 `_`, `FORM == "_"`일 때만 리터럴 `_` `FORM`/`LEMMA` 보존, `misc` 원문 순서 유지, LF/CRLF 입력 정규화 및 결정론적 LF·끝 `\n\n` 출력)이며, 형식·ID·HEAD·MWT 범위 위반 시 1-indexed 행·열을 담은 `StanzaError::Conll`(`E102`)을 반환(`DQ-30`~`DQ-32`) |
+| `doc` | `Document`, `Sentence`, `Token`, `Word`, `Span`, `Dependency<'a>`, `TokenId`, `WordId`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenDict`, `WordDict`, `SpanDict`, `SentenceDict`, `DocumentDict`, `split_comment`, `misc_*` | 1-indexed 일반 ID·MWT 범위(`1 <= start < end`)·Empty Node 소수 ID(`minor >= 1`) 검증, `Sentence::empty_words` 별도 소유 및 `all_words()` 오름차순 병합, `Sentence` 주석 단일 정본 동기화(`sent_id`, `doc_id`, `speaker`, `sentiment`, `constituency`), `Span` 인덱스 범위 참조(`Range<usize>`)와 `span_tokens`/`span_words`, `Dependency<'a>` 루트 안전 표현, 순수 `format_*` 및 `print_*`, BIOES·BIO `build_ents`(비정상 태그 `E101`), 강타입 `to_dict`/`from_dict` 및 결정론적 JSON 왕복 제공(`DQ-22`~`DQ-28`, `DQ-32`, `DQ-35`) |
+| `conll` | `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `CONLL_FIELD_COUNT` | 8종 진입점(`conll2doc`, `conll2doc_file`, `doc2conll`, `doc2conll_text`, `write_doc2conll`, `conll2dict`, `dict2conll`, `dict2conll_text`)과 `*_with_options` 제공. 기본값은 무손실 왕복(`ignore_gapping = false`, 주석 원문 순서 보존, `head == None` 시 `_`, `FORM == "_"`일 때만 리터럴 `_` `FORM`/`LEMMA` 보존, `misc` 원문 순서 유지, LF/CRLF 입력 정규화 및 결정론적 LF·끝 `\n\n` 출력)이며, 형식·ID·HEAD·MWT 범위 위반 시 `StanzaError::Conll`(`E102`), 손상된 `# constituency` 주석 시 `StanzaError::Tree`(`E103`) 반환(`DQ-30`~`DQ-32`, `DQ-35`) |
+| `tree` | `Tree` | 단일 소유 `Send + Sync` 구문 트리(`label`, `children`)와 표준 라이브러리 기반 PTB S-expression 양방향 코덱(`from_ptb_str`, `parse_ptb_list`, `to_ptb_string`, `pretty_print` [후행 개행 없음], `Display`, `FromStr`), 최상위 이중 괄호 `((S ...))` 암묵적 `ROOT` 래핑(빈 괄호 `()` 및 내부 무레이블 노드 `E103` 거부), 리프 전용 `-LRB-`/`-RRB-` 언이스케이프, `simplify_labels`·`prune_none -> Option<Tree>`·`reverse`·`remap_*`·`replace_words`·`replace_tags`·`count_unary_depth` 제공(`DQ-33`, `DQ-34`). 전이·이진화는 `stanza-models`로, `Tsurgeon`은 `stanza-query`로, `Evalb`는 `stanza-training`으로 위임 |
+| `vocab` | `Vocab`, `CharVocab`, `CompositeVocab`, `VocabEntry`, `MultiVocab`, `PAD`/`UNK`/`EMPTY`/`ROOT` 및 ID 상수, `VOCAB_PREFIX`, `VOCAB_SCHEMA_VERSION` | `BTreeMap`·`Vec<String>` 기반 결정론적 사전(빈도 내림차순·동률 사전 오름차순), 조합 기반 `CharVocab`, `keyed`(`BTreeMap`) 및 `positional`(`Vec`으로 10개 초과 슬롯 숫자 순서 보존) `CompositeVocab`, `#[non_exhaustive]` `VocabEntry`, `MultiVocab`, 그리고 명시적 `schema_version`·`kind` 태그를 갖춘 결정론적 JSON 직렬화·역직렬화 무결성 검증(`E104`) 제공(`DQ-36`~`DQ-38`) |
+| `validate` | `ValidationLevel`, `ValidationOptions`, `ValidationIssue`, `ValidationReport`, `UD_UPOS_TAGS`, `UD_UNIVERSAL_DEPRELS`, `validate_conllu_str`, `validate_conllu_str_with_options`, `validate_conllu_file`, `validate_conllu_file_with_options`, `validate_document`, `validate_sentence` | 표준 라이브러리 기반 순수 Rust CoNLL-U 구조 검증기. `udtools` kebab-case 진단 코드 체계를 따르며 언어 독립적 Level 1(10열·공백·U+FFFD·문장 경계·ID 시퀀스·MWT·Empty Node·`HEAD` 정수 문법)과 Level 2(단일 루트·비순환 트리·17개 UPOS·계층/다중값/정렬 `FEATS`·37개 보편 주 `DEPREL` 및 `root` 일치·Enhanced `DEPS` 및 연결성)를 다중 진단 리포트로 보고(`DQ-39`, `DQ-40`). 언어별 외부 메타데이터 규칙(Level 3~5)은 `O-1`로 이연 |
+
+- **상위 계층 이관 및 이연 경계**:
+  - `stanza/utils/confusion.py`는 원본 실측 결과 추론·문서 코어 경로 의존이 0건인 순수 평가·학습 도구로 확인되어 2계층에 배치하지 않고 8계층 `stanza-training`으로 이관합니다(`DQ-41`).
+  - 언어별 외부 UD 메타데이터(`deprels.json`, `feats.json`, `edeprels.json`, `tospace.json`)에 의존하는 CoNLL-U Level 3~5 언어 종속 검증은 원장 이연 항목 `O-1`로 추적하며, 향후 `resources` 또는 `training` 아크에서 메타데이터 공급 경로가 확정될 때 `ValidationLevel`을 비파괴적으로 확장합니다.
 
 ### 3.4 거버넌스 및 CI 도구: `xtask`
 
@@ -145,8 +152,10 @@
 | `StanzaError::Unimplemented` | `E099` | 결정 원장 이연 항목(`O-<n>`)에 연결된 미구현 경로 | `None` |
 | `StanzaError::Document` | `E101` | 2계층 문서 모델 불변식 위반, 잘못된 ID·참조·NER 태그 형식 오류 | `None` |
 | `StanzaError::Conll` | `E102` | 2계층 CoNLL-U 파싱·직렬화 형식 오류(1-indexed `line`, `column` 위치 포함) | `None` |
+| `StanzaError::Tree` | `E103` | 2계층 구문 트리(`Tree`)·PTB S-expression 구문 오류 및 `# constituency` 파싱 오류(1-indexed `line`, `column` 포함) | `None` |
+| `StanzaError::Vocab` | `E104` | 2계층 어휘 사전(`Vocab`·`CompositeVocab`·`MultiVocab`) 범위 초과 및 손상 JSON 무결성 오류 | `None` |
 
-- **계층별 에러 코드 대역 (`DQ-20`)**: `E001`~`E099`(`infra`), `E100`~`E199`(`doc`), `E200`~`E299`(`resources`), `E300`~`E399`(`pipeline`), `E400`~`E499`(`nn`·`models`), `E500`~`E599`(`query`·`training`). `doc-2`의 CoNLL-U 구조 검증기가 산출하는 다중 진단 리포트는 `stanza-doc` 전용 구조체로 유지하여 1계층 역류를 차단합니다.
+- **계층별 에러 코드 대역 (`DQ-20`, `DQ-42`)**: `E001`~`E099`(`infra`), `E100`~`E199`(`doc`: `E101`~`E104`), `E200`~`E299`(`resources`), `E300`~`E399`(`pipeline`), `E400`~`E499`(`nn`·`models`), `E500`~`E599`(`query`·`training`). 2계층 CoNLL-U 구조 검증기가 산출하는 다중 진단 리포트(`ValidationReport`)는 `stanza-doc` 전용 구조체로 유지하여 1계층 역류를 차단합니다(`DQ-39`).
 
 ### 4.2 `F-2`·`DQ-18` 시점 중립성 및 외부 의존성 격리 원칙
 

@@ -554,7 +554,7 @@ fn build_sentence_from_rows(
             None
         }
     });
-    sentence.set_comments(comments);
+    sentence.set_comments(comments)?;
     if let Some(text) = text_from_comment {
         sentence.set_text(Some(text));
     }
@@ -1035,5 +1035,38 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn conll_constituency_comment_roundtrip_and_e103_rejection() {
+        let input = "\
+# sent_id = c1
+# constituency = (ROOT (S (NP (NNP Alice)) (VP (VBZ runs))))
+1\tAlice\tAlice\tPROPN\tNNP\t_\t2\tnsubj\t_\t_
+2\truns\trun\tVERB\tVBZ\t_\t0\troot\t_\t_
+
+";
+        let mut doc = CoNLL::conll2doc(input).unwrap();
+        let tree = doc.sentences()[0].constituency().unwrap();
+        assert_eq!(tree.label(), "ROOT");
+        assert_eq!(tree.leaf_labels(), vec!["Alice", "runs"]);
+        assert_eq!(CoNLL::doc2conll_text(&doc), input);
+
+        // Mutating Sentence::constituency updates CoNLL-U output.
+        let updated =
+            crate::tree::Tree::from_ptb_str("(ROOT (S (NP (NNP Bob)) (VP (VBZ runs))))").unwrap();
+        doc.sentences_mut()[0].set_constituency(Some(updated));
+        let rendered = CoNLL::doc2conll_text(&doc);
+        assert!(rendered.contains("# constituency = (ROOT (S (NP (NNP Bob)) (VP (VBZ runs))))"));
+
+        // Malformed # constituency in CoNLL-U returns E103.
+        let broken = "\
+# constituency = (ROOT (S (NP (NNP Alice))
+1\tAlice\tAlice\tPROPN\tNNP\t_\t0\troot\t_\t_
+
+";
+        let err = CoNLL::conll2doc(broken).unwrap_err();
+        assert_eq!(err.code(), "E103");
+        assert!(matches!(err, StanzaError::Tree { .. }));
     }
 }

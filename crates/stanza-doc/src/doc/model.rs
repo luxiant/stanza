@@ -7,6 +7,7 @@
 // DD:DQ-25 — Stores Span token indices via Range<usize> and connects via Sentence lookup methods.
 // DD:DQ-26 — Provides Dependency<'a> with safe root representation and pretty_print formatting.
 // DD:DQ-32 — Separates Sentence::empty_words with all_words ordering, governor_id/governor_text, and comment-backed fields.
+// DD:DQ-35 — Synchronizes Sentence::constituency bidirectionally with # constituency CoNLL-U comments.
 
 use std::ops::Range;
 
@@ -17,6 +18,7 @@ use super::comment;
 use super::coref::{CorefAttachment, CorefChain, CorefWordIndex};
 use super::id::{TokenId, WordId};
 use super::misc;
+use crate::tree::{self, Tree};
 
 /// Named-entity or textual span referencing a contiguous slice of tokens in a [`Sentence`].
 ///
@@ -679,7 +681,7 @@ impl Token {
 }
 
 /// A sentence owning its surface [`Token`]s, separate Enhanced UD `empty_words`,
-/// named-entity [`Span`]s, and CoNLL-U comments.
+/// named-entity [`Span`]s, optional constituency [`Tree`], and CoNLL-U comments.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Sentence {
     tokens: Vec<Token>,
@@ -687,6 +689,7 @@ pub struct Sentence {
     text: Option<String>,
     ents: Vec<Span>,
     comments: Vec<String>,
+    constituency: Option<Tree>,
     index: Option<usize>,
 }
 
@@ -699,6 +702,7 @@ impl Sentence {
             text: None,
             ents: Vec::new(),
             comments: Vec::new(),
+            constituency: None,
             index: None,
         }
     }
@@ -719,6 +723,7 @@ impl Sentence {
             text: None,
             ents: Vec::new(),
             comments: Vec::new(),
+            constituency: None,
             index: None,
         })
     }
@@ -860,22 +865,67 @@ impl Sentence {
         &self.comments
     }
 
-    /// Replaces all CoNLL-U comments on this sentence.
-    pub fn set_comments(&mut self, comments: Vec<String>) {
-        self.comments.clear();
+    /// Replaces all CoNLL-U comments on this sentence and synchronizes [`Sentence::constituency`].
+    ///
+    /// Returns [`StanzaError::Tree`] (`E103`) without mutating this sentence if any
+    /// `# constituency` comment contains an invalid or multi-tree PTB expression.
+    pub fn set_comments(&mut self, comments: Vec<String>) -> Result<()> {
+        let mut next_comments = Vec::with_capacity(comments.len());
+        let mut next_constituency = None;
         for line in comments {
-            comment::add_comment(&mut self.comments, &line);
+            let normalized = comment::normalize_comment_line(&line);
+            if let Some((key, value)) = comment::split_comment(&normalized)
+                && key == "constituency"
+            {
+                let parsed = tree::parse_constituency_comment(value)?;
+                next_constituency = Some(parsed);
+            }
+            comment::add_comment(&mut next_comments, &normalized);
         }
+        self.comments = next_comments;
+        self.constituency = next_constituency;
+        Ok(())
     }
 
     /// Adds a single CoNLL-U comment line, prepending `# ` if missing.
-    pub fn add_comment(&mut self, line: &str) {
-        comment::add_comment(&mut self.comments, line);
+    ///
+    /// If the comment specifies `# constituency = ...`, parses and synchronizes
+    /// [`Sentence::constituency`], returning [`StanzaError::Tree`] (`E103`) on malformed PTB syntax.
+    pub fn add_comment(&mut self, line: &str) -> Result<()> {
+        let normalized = comment::normalize_comment_line(line);
+        if let Some((key, value)) = comment::split_comment(&normalized)
+            && key == "constituency"
+        {
+            let parsed = tree::parse_constituency_comment(value)?;
+            comment::add_comment(&mut self.comments, &normalized);
+            self.constituency = Some(parsed);
+            return Ok(());
+        }
+        comment::add_comment(&mut self.comments, &normalized);
+        Ok(())
     }
 
     /// Sets or removes a `# key = value` comment in place.
-    pub fn set_comment(&mut self, key: &str, value: Option<&str>) {
+    ///
+    /// When `key == "constituency"`, parses and synchronizes [`Sentence::constituency`],
+    /// returning [`StanzaError::Tree`] (`E103`) if `value` is malformed.
+    pub fn set_comment(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        if key == "constituency" {
+            match value {
+                Some(raw) => {
+                    let parsed = tree::parse_constituency_comment(raw)?;
+                    comment::set_comment(&mut self.comments, "constituency", Some(raw));
+                    self.constituency = Some(parsed);
+                }
+                None => {
+                    comment::remove_comment(&mut self.comments, "constituency");
+                    self.constituency = None;
+                }
+            }
+            return Ok(());
+        }
         comment::set_comment(&mut self.comments, key, value);
+        Ok(())
     }
 
     /// Returns the value of the `# key = value` comment, if present.
@@ -889,8 +939,37 @@ impl Sentence {
     }
 
     /// Removes comments matching a key or exact comment line; returns the number removed.
+    ///
+    /// Removing the `# constituency` comment clears [`Sentence::constituency`] as well.
     pub fn remove_comment(&mut self, target: &str) -> usize {
-        comment::remove_comment(&mut self.comments, target)
+        let removed = comment::remove_comment(&mut self.comments, target);
+        if !comment::has_comment(&self.comments, "constituency") {
+            self.constituency = None;
+        }
+        removed
+    }
+
+    /// Returns the constituency parse [`Tree`] attached to this sentence in O(1), if present.
+    pub fn constituency(&self) -> Option<&Tree> {
+        self.constituency.as_ref()
+    }
+
+    /// Sets or clears the constituency parse [`Tree`], synchronizing the `# constituency` comment.
+    pub fn set_constituency(&mut self, tree: Option<Tree>) {
+        match tree {
+            Some(parsed) => {
+                let formatted = tree::format_constituency_comment(&parsed);
+                comment::set_comment(&mut self.comments, "constituency", Some(&formatted));
+                self.constituency = Some(parsed);
+            }
+            None => self.clear_constituency(),
+        }
+    }
+
+    /// Clears the constituency parse [`Tree`] and removes the `# constituency` comment.
+    pub fn clear_constituency(&mut self) {
+        comment::remove_comment(&mut self.comments, "constituency");
+        self.constituency = None;
     }
 
     /// Returns `# sent_id` from the synchronized sentence comments.
@@ -900,7 +979,7 @@ impl Sentence {
 
     /// Updates or removes `# sent_id` in the synchronized sentence comments.
     pub fn set_sent_id(&mut self, value: Option<&str>) {
-        self.set_comment("sent_id", value);
+        comment::set_comment(&mut self.comments, "sent_id", value);
     }
 
     /// Returns `# doc_id` from the synchronized sentence comments.
@@ -910,7 +989,7 @@ impl Sentence {
 
     /// Updates or removes `# doc_id` in the synchronized sentence comments.
     pub fn set_doc_id(&mut self, value: Option<&str>) {
-        self.set_comment("doc_id", value);
+        comment::set_comment(&mut self.comments, "doc_id", value);
     }
 
     /// Returns `# speaker` from the synchronized sentence comments.
@@ -922,7 +1001,7 @@ impl Sentence {
     ///
     /// Passing `None` or `Some("")` removes the comment, matching upstream Stanza.
     pub fn set_speaker(&mut self, value: Option<&str>) {
-        self.set_comment("speaker", value);
+        comment::set_comment(&mut self.comments, "speaker", value);
     }
 
     /// Parses `# sentiment` from the synchronized sentence comments as an integer.
@@ -941,9 +1020,9 @@ impl Sentence {
         match value {
             Some(score) => {
                 let formatted = score.to_string();
-                self.set_comment("sentiment", Some(&formatted));
+                comment::set_comment(&mut self.comments, "sentiment", Some(&formatted));
             }
-            None => self.set_comment("sentiment", None),
+            None => comment::set_comment(&mut self.comments, "sentiment", None),
         }
     }
 }
@@ -1263,7 +1342,7 @@ mod tests {
         );
 
         // Comment-backed metadata synchronization.
-        sent.add_comment("# newdoc");
+        sent.add_comment("# newdoc").unwrap();
         sent.set_sent_id(Some("s1"));
         sent.set_doc_id(Some("d1"));
         sent.set_speaker(Some("Alice"));
@@ -1275,6 +1354,52 @@ mod tests {
         sent.set_speaker(Some(""));
         assert_eq!(sent.speaker(), None);
         assert!(!sent.has_comment("speaker"));
+    }
+
+    #[test]
+    fn sentence_constituency_and_comment_bidirectional_sync() {
+        let word = Word::new(WordId::single(1).unwrap(), "Hello");
+        let token = Token::from_word(word).unwrap();
+        let mut sent = Sentence::new(vec![token]);
+
+        // Set via Tree API updates comment.
+        let tree = Tree::from_ptb_str("(ROOT (INTJ (UH Hello)))").unwrap();
+        sent.set_constituency(Some(tree.clone()));
+        assert_eq!(sent.constituency(), Some(&tree));
+        assert_eq!(
+            sent.get_comment("constituency"),
+            Some("(ROOT (INTJ (UH Hello)))")
+        );
+
+        // Clear via remove_comment clears Tree.
+        assert_eq!(sent.remove_comment("constituency"), 1);
+        assert_eq!(sent.constituency(), None);
+        assert!(!sent.has_comment("constituency"));
+
+        // Add via comment with *NL* newline escape parses into Tree.
+        sent.add_comment("# constituency = (ROOT*NL*  (INTJ (UH Hello)))")
+            .unwrap();
+        assert_eq!(sent.constituency(), Some(&tree));
+
+        // Malformed constituency comment returns E103 without corrupting existing state.
+        let err = sent
+            .add_comment("# constituency = (ROOT (UNCLOSED")
+            .unwrap_err();
+        assert_eq!(err.code(), "E103");
+        assert_eq!(sent.constituency(), Some(&tree));
+
+        let empty_err = sent.set_comment("constituency", Some("")).unwrap_err();
+        assert_eq!(empty_err.code(), "E103");
+
+        let multi_err = sent
+            .set_comment("constituency", Some("(ROOT (UH A)) (ROOT (UH B))"))
+            .unwrap_err();
+        assert_eq!(multi_err.code(), "E103");
+
+        // clear_constituency removes both tree and comment.
+        sent.clear_constituency();
+        assert_eq!(sent.constituency(), None);
+        assert!(!sent.has_comment("constituency"));
     }
 
     #[test]
