@@ -1,6 +1,36 @@
+[workspace]
+resolver = "3"
+members = [".", "crates/stanza-infra", "xtask"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "Apache-2.0"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[workspace.dependencies]
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+directories = "6"
+tracing = "0.1"
+stanza-infra = { path = "crates/stanza-infra" }
+
 [package]
 name = "stanza"
-version = "0.1.0"
-edition = "2024"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
 
 [dependencies]
+stanza-infra.workspace = true

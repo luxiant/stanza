@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "F-1",
+      "title": "표면 API 연속성 및 동작 동등성 불변식",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "최상위 stanza 크레이트의 공개 타입(Pipeline, MultilingualPipeline, Document, Sentence, Token, Word, Span, DownloadMethod), 진입점(download, to_dict, from_dict, print_dependencies 등), 그리고 Universal Dependencies 기반 CoNLL-U 데이터 형식은 기존 Python Stanza 사용자의 코드 관례를 우선적으로 유지하며 추론과 학습의 최종 산출 동작에서 동등성을 추구합니다.",
+      "enforcement": "각 아크의 공개 API 설계 검토, 최상위 stanza 파사드 재노출 검증, 그리고 원본 Stanza(v1.15.1) 기준 패리티 테스트를 통해 지속적으로 확인합니다.",
+      "status": "활성"
+    },
+    {
+      "id": "F-2",
+      "title": "시점 중립적 코드 작성 불변식",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "워크스페이스 전역에서 edition = \"2024\"와 stable 도구 체인을 유지하며, nightly 전용 기능과 외부 크레이트의 실험적 피처 사용을 금지하고, 외부 크레이트의 타입과 에러를 공개 API 시그니처에 직접 노출하지 않고 내부 래퍼와 StanzaError 뒤로 격리합니다.",
+      "enforcement": "루트 Cargo.toml의 [workspace.package]와 [workspace.dependencies] 단일 선언, clippy 및 rustdoc 품질 게이트, 그리고 공개 시그니처 검토를 통해 집행합니다.",
+      "status": "활성"
+    },
+    {
+      "id": "F-3",
+      "title": "단방향 계층 및 비순환 파이프라인 불변식",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "모든 내부 크레이트는 상위 계층에서 하위 계층으로만 향하는 단방향 의존성 그래프를 엄격하게 준수하며, 기존 Python Stanza에 존재하던 구문 분석과 서버·Protobuf 간 교차 결합, Semgrex와 코어 패키지 간 양방향 의존, 리소스와 파이프라인 상수 간 상호 참조를 구조적으로 허용하지 않습니다.",
+      "enforcement": "Cargo 워크스페이스 크레이트 경계 분리와 docs/architecture.md의 계층 의존 규칙 대조를 통해 집행합니다.",
+      "status": "활성"
+    }
+  ]
+}

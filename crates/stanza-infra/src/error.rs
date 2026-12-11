@@ -1,0 +1,193 @@
+//! Unified error type and result alias for the Rust Stanza workspace.
+
+// DD:DQ-10 — Defines non-exhaustive StanzaError with the six foundational variants and Result alias.
+// DD:DQ-11 — Isolates third-party error types and provides stable classification codes without DD: leaks.
+// DD:DQ-12 — Enforces deferred ID citation via StanzaError::Unimplemented for unimplemented paths.
+
+use std::path::PathBuf;
+
+/// Unified result alias using [`StanzaError`].
+pub type Result<T> = std::result::Result<T, StanzaError>;
+
+/// Unified error type shared across all layers of the Stanza workspace.
+///
+/// External crate error types are intentionally isolated behind structured string messages
+/// so public API signatures remain independent of third-party dependency upgrades.
+/// Only [`std::io::Error`] is retained as an explicit error source.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum StanzaError {
+    /// Filesystem or stream I/O failure.
+    #[error("I/O error during {operation}{}: {source}", format_optional_path(path))]
+    Io {
+        /// Short description of the I/O operation being attempted.
+        operation: String,
+        /// Optional filesystem path associated with the failure.
+        path: Option<PathBuf>,
+        /// Underlying standard library I/O error.
+        #[source]
+        source: std::io::Error,
+    },
+
+    /// Serialization or deserialization failure for a structured data format.
+    #[error("{format} serialization error: {message}")]
+    Serialization {
+        /// Data format identifier such as `"json"` or `"toml"`.
+        format: &'static str,
+        /// Diagnostic description of the serialization failure.
+        message: String,
+    },
+
+    /// Caller-supplied argument or data violated domain constraints.
+    #[error("invalid input for '{field}': {message}")]
+    InvalidInput {
+        /// Name of the invalid argument, field, or domain value.
+        field: String,
+        /// Explanation of why the input was rejected.
+        message: String,
+    },
+
+    /// Environment variable or platform directory resolution failure.
+    #[error("environment error for '{var}': {message}")]
+    Environment {
+        /// Environment variable name associated with the failure.
+        var: String,
+        /// Explanation of the environment resolution error.
+        message: String,
+    },
+
+    /// Configuration validation or composition failure.
+    #[error("configuration error: {message}")]
+    Config {
+        /// Explanation of the configuration failure.
+        message: String,
+    },
+
+    /// Explicitly tracked unimplemented functionality tied to a deferred ledger entry.
+    #[error("feature '{feature}' is not yet implemented (tracked under {deferred_id})")]
+    Unimplemented {
+        /// Active deferred ledger identifier in `O-<n>` form.
+        deferred_id: &'static str,
+        /// Name of the unimplemented feature or code path.
+        feature: &'static str,
+    },
+}
+
+impl StanzaError {
+    /// Constructs a [`StanzaError::Io`] variant.
+    pub fn io(operation: impl Into<String>, path: Option<PathBuf>, source: std::io::Error) -> Self {
+        Self::Io {
+            operation: operation.into(),
+            path,
+            source,
+        }
+    }
+
+    /// Constructs a [`StanzaError::Serialization`] variant.
+    pub fn serialization(format: &'static str, message: impl Into<String>) -> Self {
+        Self::Serialization {
+            format,
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::InvalidInput`] variant.
+    pub fn invalid_input(field: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::InvalidInput {
+            field: field.into(),
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Environment`] variant.
+    pub fn environment(var: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::Environment {
+            var: var.into(),
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Config`] variant.
+    pub fn config(message: impl Into<String>) -> Self {
+        Self::Config {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Unimplemented`] variant citing an active deferred ID.
+    pub const fn unimplemented(deferred_id: &'static str, feature: &'static str) -> Self {
+        Self::Unimplemented {
+            deferred_id,
+            feature,
+        }
+    }
+
+    /// Returns the stable machine-readable error classification code.
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::Io { .. } => "E001",
+            Self::Serialization { .. } => "E002",
+            Self::InvalidInput { .. } => "E003",
+            Self::Environment { .. } => "E004",
+            Self::Config { .. } => "E005",
+            Self::Unimplemented { .. } => "E099",
+        }
+    }
+}
+
+fn format_optional_path(path: &Option<PathBuf>) -> String {
+    match path {
+        Some(p) => format!(" on '{}'", p.display()),
+        None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::error::Error;
+
+    #[test]
+    fn error_codes_and_display_outputs_match_contract() {
+        let io_with_path = StanzaError::io(
+            "read file",
+            Some(PathBuf::from("/tmp/missing.json")),
+            std::io::Error::new(std::io::ErrorKind::NotFound, "file not found"),
+        );
+        let io_without_path = StanzaError::io(
+            "flush buffer",
+            None,
+            std::io::Error::new(std::io::ErrorKind::BrokenPipe, "broken pipe"),
+        );
+        let serialization = StanzaError::serialization("json", "unexpected end of input");
+        let invalid_input = StanzaError::invalid_input("lang", "must not be empty");
+        let environment = StanzaError::environment("STANZA_RESOURCES_DIR", "empty value");
+        let config = StanzaError::config("missing processor entry");
+        let unimplemented = StanzaError::unimplemented("O-1", "example feature");
+
+        let cases: [(&StanzaError, &str, bool); 7] = [
+            (&io_with_path, "E001", true),
+            (&io_without_path, "E001", true),
+            (&serialization, "E002", false),
+            (&invalid_input, "E003", false),
+            (&environment, "E004", false),
+            (&config, "E005", false),
+            (&unimplemented, "E099", false),
+        ];
+
+        for (err, expected_code, expects_source) in cases {
+            assert_eq!(err.code(), expected_code);
+            assert_eq!(err.source().is_some(), expects_source);
+            let rendered = err.to_string();
+            assert!(!rendered.is_empty());
+            assert!(
+                !rendered.contains("DD:"),
+                "Display output must never contain DD: markers: {rendered}"
+            );
+        }
+
+        assert!(io_with_path.to_string().contains("/tmp/missing.json"));
+        assert!(!io_without_path.to_string().contains(" on '"));
+        assert!(unimplemented.to_string().contains("O-1"));
+    }
+}

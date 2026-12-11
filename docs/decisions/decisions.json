@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "DQ-1",
+      "title": "비교 기준 원본 버전 및 로컬 원본 저장소 경로 고정",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "비교 기준 원본 버전을 stanfordnlp/stanza v1.15.1로 고정하고, STOP-0 원본 실측에 사용할 로컬 원본 저장소의 상대 경로를 ../stanza-original/로 확정합니다.",
+      "rationale": "모든 아크의 API 표면과 경계 동작 대조를 단일 릴리스 기준선(v1.15.1)으로 일관되게 고정하고, 집행 에이전트가 로컬 원본 저장소를 읽기 전용으로 정확히 참조할 수 있도록 경로를 명확히 하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1"
+      ]
+    },
+    {
+      "id": "DQ-2",
+      "title": "멀티 크레이트 워크스페이스 레이아웃 및 루트 파사드 전환",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "루트 바이너리 골격(src/main.rs)을 제거하고 루트를 워크스페이스 매니페스트 겸 최상위 라이브러리 파사드 크레이트(stanza, src/lib.rs)로 전환하며, infra-1 멤버를 루트(.), crates/stanza-infra, xtask 3종(resolver = \"3\")으로 구성하고 .cargo/config.toml에 xtask 별칭을 등록합니다.",
+      "rationale": "단방향 멀티 크레이트 계층 구조를 수립하고 최상위 stanza 크레이트를 단일 공개 진입점으로 유지하면서 cargo xtask 실행 경로를 표준화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3"
+      ]
+    },
+    {
+      "id": "DQ-3",
+      "title": "시점 중립성 집행 세칙 및 워크스페이스 메타데이터 일원화",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "루트 Cargo.toml의 [workspace.package]에 edition = \"2024\", version = \"0.1.0\", license = \"Apache-2.0\"을 공통 선언하여 모든 멤버 크레이트가 상속받도록 구성하고, stable 도구 체인 유지, nightly 기능 및 실험적 피처 금지, 그리고 [workspace.dependencies] 단일 의존성 선언 원칙을 집행합니다.",
+      "rationale": "F-2 시점 중립성 불변식을 워크스페이스 전체에 일관되게 적용하고 멤버 크레이트 사이의 의존성 버전 분기와 불필요한 패치 고정을 방지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-2"
+      ]
+    },
+    {
+      "id": "DQ-4",
+      "title": "unsafe 차단 정책 및 워크스페이스 린트 일원화",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "워크스페이스 전 크레이트 루트(lib.rs, main.rs)에 #![deny(unsafe_code)]를 기본 선언하고, 루트 [workspace.lints]에 unsafe_code = \"deny\", missing_docs = \"warn\", rustdoc::broken_intra_doc_links = \"deny\"를 일괄 정의하여 모든 멤버가 상속받도록 구성합니다.",
+      "rationale": "메모리 안전성을 컴파일러 수준에서 강제하고 초기 단계부터 공개 API의 영어 Rustdoc 문서화 품질과 내부 링크 무결성을 유지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-2"
+      ]
+    },
+    {
+      "id": "DQ-5",
+      "title": "최상위 stanza 파사드 직접 재노출 및 prelude 미신설",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "최상위 stanza 파사드는 stanza::prelude 모듈을 별도로 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출하며, infra-1에서는 1계층 기호(StanzaError, Result, 버전 상수, 프로세서·언어 공통 상수, 기본 경로 해석 모듈)만 선행 재노출하고 상위 계층 진입점은 각 담당 아크에서 순차 개통합니다.",
+      "rationale": "Python stanza/__init__.py가 최상위 네임스페이스에서 주요 기호를 직접 노출하는 관례를 유지하면서 아직 구현되지 않은 상위 계층 기호를 미구현 스텁으로 선노출하는 문제를 방지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-2"
+      ]
+    },
+    {
+      "id": "DQ-6",
+      "title": "결정 원장 5종 JSON 스키마 및 SPEC.md 계약 수립",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "docs/decisions/ 아래 원장 레지스터 5종(invariants.json, decisions.json, deferred.json, rejected.json, glossary.json)의 최상위 포맷을 { \"schema_version\": 1, \"entries\": [...] }로 통일하고, 공통 필수 필드(id, title, phase, date, summary), 레지스터별 전용 필드, 그리고 ENTRY_CARD 병합 계약을 docs/decisions/SPEC.md에 명문화합니다.",
+      "rationale": "결정 원장의 구조적 일관성과 기계 검증 가능성을 보장하고 향후 모든 페이즈의 원장 병합 절차를 표준화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2"
+      ]
+    },
+    {
+      "id": "DQ-7",
+      "title": "cargo xtask check-ledger 원장 및 DD 표지 정합성 검증 규격",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "cargo xtask check-ledger 명령은 원장 5종의 스키마, ID 문법과 전역 유일성, references 참조 무결성, deferred 항목의 상태와 resolution 일치 여부를 검증하고, 워크스페이스 전체 .rs 파일의 // DD:<ID> 표지가 원장에 실존하는지 대조하며 #[error(...)] 및 Display 문자열 내 DD: 표지 노출을 차단합니다.",
+      "rationale": "설계 결정 원장과 실제 Rust 소스 코드 사이의 추적성을 자동으로 유지하고 내부 결정 식별자가 사용자 노출 에러 문면에 유출되는 것을 막기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "DQ-6"
+      ]
+    },
+    {
+      "id": "DQ-8",
+      "title": "프로덕션 금지 패턴 및 unsafe 정적 스캔 규격",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "xtask는 프로덕션 경로(루트 src/ 및 crates/*/src/**/*.rs, #[cfg(test)] 모듈 본문과 tests/ 디렉토리 제외)를 대상으로 .unwrap(), panic!(, todo!(, unimplemented!(, .unwrap_or_default(), let _ = , 직전 줄 // INVARIANT: 주석이 없는 .expect( 호출, 그리고 미승인 unsafe 및 // SAFETY: 누락을 정적 스캔하여 위반 시 실패 처리합니다.",
+      "rationale": "조용한 실패 금지와 메모리 안전성 규율을 수동 검토에만 의존하지 않고 CI 도구 수준에서 자동으로 강제하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "DQ-4",
+        "DQ-7"
+      ]
+    },
+    {
+      "id": "DQ-9",
+      "title": "cargo xtask ci 5단계 실행 구성 및 xtask 최소 의존성 제한",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "cargo xtask ci는 check-ledger, cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, cargo test --workspace, cargo doc --workspace --no-deps(RUSTDOCFLAGS=\"-D warnings\")의 5단계를 순차 실행하며, xtask 크레이트의 외부 의존성은 serde와 serde_json 두 종으로 제한합니다.",
+      "rationale": "필수 품질 게이트와 원장 검증을 단일 표준 명령으로 묶어 누락을 방지하고, 검증 도구 자체의 빌드 시간과 의존성 부담을 최소화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-7",
+        "DQ-8"
+      ]
+    },
+    {
+      "id": "DQ-10",
+      "title": "통합 에러 타입 StanzaError 구조 및 초기 변형 6종 확정",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "stanza_infra::error::StanzaError에 #[non_exhaustive]를 부여하고 초기 변형 6종(Io, Serialization, InvalidInput, Environment, Config, Unimplemented)과 pub type Result<T> = std::result::Result<T, StanzaError> 별칭을 정의하며, 최상위 stanza 파사드에서 동일 이름으로 재노출합니다.",
+      "rationale": "전 계층이 공유하는 단일 에러 계약을 수립하면서도 후속 아크에서 Document, Resources, Pipeline, Model 등 도메인 변형을 비파괴적으로 확장할 수 있도록 설계하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-5"
+      ]
+    },
+    {
+      "id": "DQ-11",
+      "title": "외부 크레이트 에러 격리 및 StanzaError 분류 코드 규약",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "외부 크레이트의 에러 타입은 StanzaError의 공개 필드나 공개 시그니처에 직접 노출하지 않고 내부 변환 헬퍼로 격리하며(표준 라이브러리 std::io::Error만 #[source] 예외 허용), StanzaError::code(&self) -> &'static str 분류 코드(E001~E005, E099)와 DD: 표지를 배제한 영어 Display 출력 규약을 확정합니다.",
+      "rationale": "F-2 시점 중립성 불변식을 집행하고 진단 로그와 자동화 테스트가 에러 문자열 파싱에 기대지 않고 안정적인 에러 코드로 범주를 판별할 수 있게 하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-7",
+        "DQ-10"
+      ]
+    },
+    {
+      "id": "DQ-12",
+      "title": "미구현 기능의 원장 이연 ID 인용 및 교차 검증 규약",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "프로덕션 코드의 미구현 경로는 패닉이나 무음 성공을 금지하고 반드시 StanzaError::unimplemented(deferred_id, feature)를 반환하며, cargo xtask check-ledger가 프로덕션 코드에 인용된 모든 O-<n> 식별자가 deferred.json에 \"살아 있음\" 또는 \"발화\" 상태로 실존하는지 교차 검증합니다.",
+      "rationale": "미구현 기능을 결정 원장의 이연 레지스터와 강하게 결합하여 추적되지 않는 스텁이나 누락된 구현 경로가 코드베이스에 잔존하지 않도록 통제하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "DQ-7",
+        "DQ-8",
+        "DQ-10"
+      ]
+    },
+    {
+      "id": "DQ-13",
+      "title": "프로세서·언어 공통 상수 및 버전 상수의 1계층 분리",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-infra/src/constants.rs에 표준 프로세서 문자열 상수 및 타입 안전한 ProcessorName 열거형(미지 값 StanzaError::InvalidInput 반환), 크레이트·기준선·리소스 호환 버전 상수, 그리고 원시 언어 코드 정규화 함수(normalize_lang_code)를 배치하고 전체 언어 별칭 사전은 resources 아크에 위임합니다.",
+      "rationale": "기존 Python Stanza에서 stanza.resources와 stanza.pipeline이 프로세서 상수를 매개로 상호 참조하던 결합을 1계층 분리로 차단하고 계층별 책임을 명확히 구분하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-1",
+        "DQ-10"
+      ]
+    },
+    {
+      "id": "DQ-14",
+      "title": "운영체제별 기본 경로 해석기 및 순수 테스트 경계 분리",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-infra/src/paths.rs에 환경 변수 최우선 및 운영체제 표준 사용자 경로 폴백 계약을 구현하되, 프로세스 환경을 직접 읽는 편의 함수(default_resources_dir)와 환경 조회 클로저 및 홈 디렉토리를 주입받는 순수 함수(resolve_resources_dir)를 분리하여 제공합니다.",
+      "rationale": "Python Stanza의 default_paths 및 platformdirs 경로 해석 관례를 유지하면서도 전역 프로세스 환경 변수를 변경하지 않는 결정론적 병렬 단위 테스트를 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-10"
+      ]
+    },
+    {
+      "id": "DQ-15",
+      "title": "결정론적 JSON·TOML 직렬화 보조 및 tracing 진단 파사드",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-infra/src/serde.rs에 키 순서 결정론을 보장하는 JSON·TOML 입출력 보조 함수(read_json, write_json_pretty, from_json_str, to_json_string_pretty, read_toml, from_toml_str)를 구현하고 외부 에러를 StanzaError로 격리하며, crates/stanza-infra/src/diag.rs에 전역 구독자를 초기화하지 않는 tracing 기반 진단·경고 파사드를 구축합니다.",
+      "rationale": "동일 입력에 대한 결정론적 직렬화 출력을 보장하고 라이브러리 계층이 호출자의 전역 로깅 설정을 덮어쓰는 부작용을 방지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-10",
+        "DQ-11"
+      ]
+    },
+    {
+      "id": "DQ-16",
+      "title": "infra-1 승인 외부 크레이트 6종 한정 및 docs/architecture.md 초판 작성",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "infra-1에서 루트 [workspace.dependencies]에 편입할 외부 크레이트를 thiserror, serde, serde_json, toml, directories, tracing 6종으로 한정하고, 단방향 8계층 크레이트 설계와 1계층 모듈 경계를 기술한 docs/architecture.md 초판을 작성합니다.",
+      "rationale": "의존성 승인제를 엄격하게 집행하여 불필요한 의존성 확산을 막고 후속 아크가 참조할 아키텍처 상주 문서의 기준선을 확립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "F-3",
+        "DQ-3",
+        "DQ-9",
+        "DQ-14",
+        "DQ-15"
+      ]
+    }
+  ]
+}
