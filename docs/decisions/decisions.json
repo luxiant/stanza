@@ -177,9 +177,9 @@
       "title": "운영체제별 기본 경로 해석기 및 순수 테스트 경계 분리",
       "phase": "infra-1",
       "date": "2026-12-11",
-      "summary": "crates/stanza-infra/src/paths.rs에 환경 변수 최우선 및 운영체제 표준 사용자 경로 폴백 계약을 구현하되, 프로세스 환경을 직접 읽는 편의 함수(default_resources_dir)와 환경 조회 클로저 및 홈 디렉토리를 주입받는 순수 함수(resolve_resources_dir)를 분리하여 제공합니다.",
+      "summary": "crates/stanza-infra/src/paths.rs에 환경 변수 최우선 및 운영체제 표준 캐시 경로(platformdirs 규약) 폴백 계약을 구현하되, 프로세스 환경을 직접 읽는 편의 함수(default_resources_dir)와 환경 조회 클로저 및 캐시 디렉토리를 주입받는 순수 함수(resolve_resources_dir)를 분리하여 제공합니다. 빈 문자열 또는 공백만 포함하는 환경 변수 처리와 운영체제별 폴백 세부 경로는 DQ-17을 따릅니다.",
       "rationale": "Python Stanza의 default_paths 및 platformdirs 경로 해석 관례를 유지하면서도 전역 프로세스 환경 변수를 변경하지 않는 결정론적 병렬 단위 테스트를 보장하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-10"
@@ -214,6 +214,22 @@
         "DQ-9",
         "DQ-14",
         "DQ-15"
+      ]
+    },
+    {
+      "id": "DQ-17",
+      "title": "STOP-0 원본 실측 상수 및 리소스 경로 세부 분기 확정",
+      "phase": "infra-1",
+      "date": "2026-12-11",
+      "summary": "STOP-0 원본 실측 결과를 반영하여 본체 원본 경로를 ../stanza-original/stanza(태그 v1.15.1)로, 리소스 호환 버전 상수 RESOURCES_VERSION을 \"1.15.0\"으로, 표준 프로세서 상수를 실측 일치한 11종(LANGID, TOKENIZE, MWT, POS, LEMMA, DEPPARSE, NER, SENTIMENT, CONSTITUENCY, COREF, MORPHSEG)으로 확정합니다. 또한 resolve_resources_dir의 두 번째 인자를 default_cache_dir: Option<&Path>로 두고, default_resources_dir()가 directories::BaseDirs::cache_dir()를 전달하며, 환경 변수 미설정 시 비-Windows에서는 <default_cache_dir>/stanza/1.15.0/resources를, Windows에서는 <default_cache_dir>/StanfordNLP/stanza/Cache/1.15.0/resources를 조립합니다. STANZA_RESOURCES_DIR이 빈 문자열이거나 공백만 포함하는 경우에는 폴백하지 않고 StanzaError::Environment(E004)를 반환하며, common.py의 추가 환경 변수 3종(STANZA_RESOURCES_URL, STANZA_RESOURCES_VERSION, STANZA_MODEL_URL)과 PRETRAIN_NAMES는 resources 아크로, default_paths.py의 학습·데이터셋 작업 경로 24종은 training 아크로 각각 위임합니다.",
+      "rationale": "원본 Stanza v1.15.1의 _version.py, pipeline/_constants.py, resources/common.py, utils/default_paths.py 실측값과 platformdirs 캐시 경로 규약을 정확하게 일치시키면서, 빈 환경 변수에 대한 조용한 실패를 차단하고 1계층 stanza-infra의 책임을 최소 공통 기반으로 유지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-1",
+        "DQ-13",
+        "DQ-14"
       ]
     }
   ]

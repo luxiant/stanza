@@ -38,6 +38,7 @@ where
     F: Fn(&str) -> Option<String>,
 {
     if let Some(raw_dir) = get_env(ENV_RESOURCES_DIR) {
+        // DD:DQ-17 — Rejects empty or whitespace-only STANZA_RESOURCES_DIR with E004 instead of falling back.
         let trimmed = raw_dir.trim();
         if trimmed.is_empty() {
             return Err(StanzaError::environment(
@@ -55,6 +56,7 @@ where
         ));
     };
 
+    // DD:DQ-17 — Builds OS-specific platformdirs cache fallback path under default_cache_dir.
     Ok(build_default_cache_resources_path(cache_dir))
 }
 

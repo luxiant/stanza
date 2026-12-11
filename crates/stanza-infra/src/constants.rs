@@ -18,9 +18,11 @@ pub const CRATE_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Upstream Stanford Python Stanza baseline release targeted for parity.
 pub const STANZA_BASELINE_VERSION: &str = "1.15.1";
 
+// DD:DQ-17 — Fixes RESOURCES_VERSION to 1.15.0 from empirical Stanford Stanza v1.15.1 measurement.
 /// Compatible Stanford Stanza resources manifest version (`stanza/_version.py::__resources_version__`).
 pub const RESOURCES_VERSION: &str = "1.15.0";
 
+// DD:DQ-17 — Fixes the eleven canonical processor string constants matching v1.15.1.
 /// Language identification processor name (`"langid"`).
 pub const LANGID: &str = "langid";
 
