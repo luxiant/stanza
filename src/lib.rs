@@ -18,6 +18,7 @@
 // DD:DQ-5 — Re-export public symbols directly at the crate root without a prelude module.
 // DD:DQ-10 — Re-export unified StanzaError and Result at the top-level crate root.
 // DD:DQ-29 — Re-export layer-2 doc-1 core types and doc/conll modules at the crate root.
+// DD:DQ-32 — Re-export CorefWordIndex, ConllReadOptions, and ConllWriteOptions at the crate root.
 
 pub use stanza_doc::{
     CoNLL, ConllReadOptions, ConllWriteOptions, CorefAttachment, CorefChain, CorefMention,

@@ -298,9 +298,9 @@
       "title": "Document-Sentence-Token-Word 계층 단일 소유 모델 및 부모 역참조 제거",
       "phase": "doc-1",
       "date": "2026-12-11",
-      "summary": "Document가 Vec<Sentence>를, Sentence가 Vec<Token>을, Token이 하위 Vec<Word>를 직접 소유하는 계층 단일 소유 모델을 채택하여 Python Stanza의 부모 역참조(_sent, _doc)와 공유 참조를 제거합니다. 문장 단위 단어 접근과 head 해석은 Sentence의 words, words_mut, word_by_id, word_count, dependencies 메서드로 제공합니다.",
+      "summary": "Document가 Vec<Sentence>를, Sentence가 Vec<Token>과 별도의 empty_words: Vec<Word>를, Token이 하위 Vec<Word>를 직접 소유하는 계층 단일 소유 모델을 채택하여 Python Stanza의 부모 역참조(_sent, _doc)와 공유 참조를 제거합니다. 문장 단위 단어 접근과 head 해석은 Sentence의 words, words_mut, empty_words, empty_words_mut, all_words, word_by_id, word_count, dependencies 메서드로 제공하며, Empty Node 인터리빙 세부 계약은 DQ-32를 따릅니다.",
       "rationale": "#![deny(unsafe_code)]와 Send + Sync 제약을 지키면서도 Token과 Word의 단일 정본을 구조적으로 보장하고 token.words() 표면 API 연속성을 유지하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-4",
@@ -373,9 +373,9 @@
       "title": "BIOES 기반 개체명 Span 재구축(build_ents) 계약",
       "phase": "doc-1",
       "date": "2026-12-11",
-      "summary": "Sentence::build_ents(&mut self) -> Result<()>와 Document::build_ents(&mut self) -> Result<()>를 제공하여 토큰의 개체명 태그 시퀀스로부터 개체명 Span 목록을 결정론적으로 재구축합니다. BIO 혼용 허용 여부, 불완전 태그 시퀀스 처리 규칙, multi_ner 구축 여부는 doc-1 STOP-0 원본 실측 결과와 사후 판정에 따릅니다.",
+      "summary": "Sentence::build_ents(&mut self) -> Result<()>와 Document::build_ents(&mut self) -> Result<()>를 제공하여 token.ner 태그 시퀀스로부터 개체명 Span 목록을 결정론적으로 재구축합니다. multi_ner 미사용, BIO·BIOES 혼용 및 불완전 전이 관용 처리, 그리고 비정상 태그 문자열에 대한 StanzaError::Document(E101) 반환 규약은 DQ-32를 따릅니다.",
       "rationale": "토큰 단위의 개체명 태그와 문장·문서 단위의 Span 목록 사이의 일관성을 보장하고 원본 Stanza v1.15.1의 경계 동작과 일치시키기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-20",
@@ -404,9 +404,9 @@
       "title": "최상위 stanza 파사드 2계층 1차 개통 및 도메인 용어집 최초 등재",
       "phase": "doc-1",
       "date": "2026-12-11",
-      "summary": "최상위 stanza 파사드(src/lib.rs)에 prelude를 신설하지 않고 doc-1 핵심 공개 타입(Document, Sentence, Token, Word, Span, CorefChain, CorefMention, CorefAttachment, TokenId, WordId, Dependency, CoNLL)과 모듈(doc, conll)을 직접 재노출하며, docs/decisions/glossary.json에 2계층 핵심 도메인 어휘 5종(term:conllu, term:mwt, term:empty-node, term:bioes, term:coref-chain)을 최초 등재합니다.",
+      "summary": "최상위 stanza 파사드(src/lib.rs)에 prelude를 신설하지 않고 doc-1 핵심 공개 타입 15종(Document, Sentence, Token, Word, Span, CorefChain, CorefMention, CorefAttachment, CorefWordIndex, TokenId, WordId, Dependency, CoNLL, ConllReadOptions, ConllWriteOptions)과 모듈 2종(doc, conll)을 직접 재노출하며, docs/decisions/glossary.json에 2계층 핵심 도메인 어휘 5종(term:conllu, term:mwt, term:empty-node, term:bioes, term:coref-chain)을 최초 등재합니다.",
       "rationale": "DQ-5의 순차 개통 원칙을 준수하여 미구현 doc-2 기호를 선노출하지 않으면서 2계층 핵심 API를 최상위에서 바로 사용할 수 있게 하고, 전 계층이 공유하는 도메인 어휘를 결정 원장에 정립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-5",
@@ -453,6 +453,30 @@
         "term:conllu",
         "term:mwt",
         "term:empty-node"
+      ]
+    },
+    {
+      "id": "DQ-32",
+      "title": "doc-1 STOP-0 원본 실측 세부 분기 및 사후 판정 5건 확정",
+      "phase": "doc-1",
+      "date": "2026-12-11",
+      "summary": "doc-1 STOP-0 원본 v1.15.1 실측 결과를 반영하여 다섯 가지 세부 계약을 확정합니다. 첫째, Sentence는 Empty Node(a.b)를 empty_words: Vec<Word>로 별도 소유하고 empty_words, empty_words_mut, all_words(ID 오름차순 병합)를 제공하며, to_dict와 CoNLL-U 직렬화에서 0.k는 문장 선두에, i.k는 word.id == i 직후(MWT 범위 내부 포함)에 인터리빙하고, TokenId::Empty는 파싱 및 from_dict 평탄 행 교환 경계에서 유지하며 CoNLL::conll2doc 기본값은 ignore_gapping = false로 두고 ConllReadOptions(ignore_gapping, keep_line_numbers, reconstruct_text)를 제공합니다. 둘째, Word::pretty_print, Token::pretty_print, Span::pretty_print를 원본 서식대로 구현하고 format_tokens·format_words·format_entities 및 print_*가 이를 줄별로 출력하며, format_dependencies·print_dependencies는 ('<word.text>', <head_id>, '<deprel>')(루트 head_id = 0)를 출력하고 Dependency<'a>에 governor_id(루트 0)와 governor_text(루트 \"ROOT\")를 제공합니다. 셋째, build_ents는 token.ner만 읽어(multi_ner 미사용, \"_\"는 None 정규화) BIO·BIOES 혼용과 불완전 전이를 원본과 동일하게 관용 복원하되 None, \"O\", <B|I|E|S>-<비공백 타입> 외 비정상 태그에는 StanzaError::Document(E101)를 반환합니다. 넷째, CoNLL 기본 동작은 무손실 왕복(입력에 없는 # sent_id·# text 비삽입, head == None 시 \"_\", FORM == \"_\"일 때만 FORM·LEMMA의 리터럴 \"_\" 보존, misc 원문 순서 보존)으로 고정하고, ConllWriteOptions(include_comments, synthesize_comments, include_offsets, insert_dummy_head, sort_feats)를 제공하며 비어 있지 않은 문서의 doc2conll_text, dict2conll_text, write_doc2conll 끝 개행을 모두 \"\\n\\n\"으로 통일합니다(빈 문서는 \"\"). 다섯째, CorefMention 단어 위치는 CorefWordIndex(Word(usize) | Empty { word_pos: usize, empty_index: usize })로, CorefAttachment는 값 소유(chain_index, representative_text, is_start, is_end, is_representative, JSON 직렬화 시 false 불리언 키 생략)로 정의하고, Sentence의 sent_id·doc_id·speaker·sentiment는 comments와 단일 정본으로 동기화하며 Token(spaces_before, spaces_after, manual_expansion, line_number), Word(deps, morphemes, line_number, manual_expansion, coref_chains, pos() 별칭), Document(to_dict, from_dict, entities() 별칭)를 정렬하고 최상위 stanza 파사드에 CorefWordIndex, ConllReadOptions, ConllWriteOptions를 추가 재노출합니다.",
+      "rationale": "원본 Stanza v1.15.1의 doc.py, conll.py, coref_chain.py, ner/utils.py, __init__.py 실측 결과와 Rust의 단일 소유권, 조용한 실패 금지, 그리고 CoNLL-U 무손실 왕복 원칙을 일관되게 정합시키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-1",
+        "DQ-22",
+        "DQ-23",
+        "DQ-24",
+        "DQ-25",
+        "DQ-26",
+        "DQ-27",
+        "DQ-28",
+        "DQ-29",
+        "DQ-30",
+        "DQ-31"
       ]
     }
   ]

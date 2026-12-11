@@ -2,6 +2,7 @@
 
 // DD:DQ-21 — Implements Send + Sync value semantics for all coreference types.
 // DD:DQ-25 — Models CorefChain, CorefMention, and CorefAttachment without shared Rc back-pointers.
+// DD:DQ-32 — Defines CorefWordIndex for zero-anaphora nodes and omits false boolean flags in CorefAttachment JSON.
 
 use serde::{Deserialize, Serialize};
 use stanza_infra::{Result, StanzaError};

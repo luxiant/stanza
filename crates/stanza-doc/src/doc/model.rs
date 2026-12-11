@@ -6,6 +6,7 @@
 // DD:DQ-24 — Uses private fields, accessors, and lossless MISC/comment synchronization.
 // DD:DQ-25 — Stores Span token indices via Range<usize> and connects via Sentence lookup methods.
 // DD:DQ-26 — Provides Dependency<'a> with safe root representation and pretty_print formatting.
+// DD:DQ-32 — Separates Sentence::empty_words with all_words ordering, governor_id/governor_text, and comment-backed fields.
 
 use std::ops::Range;
 

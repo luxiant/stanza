@@ -3,6 +3,7 @@
 
 // DD:DQ-21 — Keeps all public dictionary APIs strongly typed without exposing serde_json::Value.
 // DD:DQ-28 — Provides TokenDict, WordDict, SpanDict, SentenceDict, DocumentDict and JSON round-trip.
+// DD:DQ-32 — Interleaves empty nodes in canonical order (including inside MWT ranges) across to_dict and from_dict.
 
 use serde::{Deserialize, Serialize};
 use stanza_infra::{Result, StanzaError};

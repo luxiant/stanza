@@ -89,10 +89,10 @@
 
 ### 3.1 최상위 파사드 크레이트: `stanza` (`src/lib.rs`)
 
-- `DQ-5`와 `DQ-29`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출합니다.
+- `DQ-5`, `DQ-29`, `DQ-32`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출합니다.
 - `doc-1` 기준 공개 재노출 기호:
   - 1계층 에러·상수·경로·직렬화·진단: `StanzaError`, `Result`, `constants`, `CRATE_VERSION`, `STANZA_BASELINE_VERSION`, `RESOURCES_VERSION`, `ProcessorName`, `normalize_lang_code`, `paths`, `ENV_RESOURCES_DIR`, `resolve_resources_dir`, `default_resources_dir`, `serde`, `diag`
-  - 2계층 문서·코덱 (`doc-1` 1차 개통): `doc`, `conll`, `Document`, `Sentence`, `Token`, `Word`, `Span`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenId`, `WordId`, `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`
+  - 2계층 문서·코덱 (`doc-1` 1차 개통, 타입 15종·모듈 2종): `doc`, `conll`, `Document`, `Sentence`, `Token`, `Word`, `Span`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenId`, `WordId`, `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`
 - 아직 구현되지 않은 `doc-2` 기호(`Tree`, `Vocab`, CoNLL-U 구조 검증기)와 상위 계층 기호(`Pipeline`, `download` 등)는 미구현 스텁으로 선노출하지 않고 각 담당 페이즈·아크에서 순차적으로 개통합니다.
 
 ### 3.2 1계층 라이브러리: `crates/stanza-infra`
@@ -113,13 +113,13 @@
 
 `crates/stanza-doc`은 내부 크레이트 가운데 1계층 `stanza-infra`와 승인 외부 크레이트 `serde` 두 종에만 단방향으로 의존합니다(`DQ-19`, `DQ-21`). 신규 외부 의존성 없이 표준 라이브러리(`std`)만을 기반으로 구축했으며, 모든 공개 핵심 타입은 `Rc`나 `RefCell` 없이 `Send + Sync` 값 의미론을 만족합니다.
 
-- **계층 단일 소유 모델 (`DQ-22`, `DQ-24`)**: `Document`가 `Vec<Sentence>`를, `Sentence`가 `Vec<Token>`과 별도 Enhanced UD 빈 노드 목록(`empty_words: Vec<Word>`)을, `Token`이 하위 `Vec<Word>`를 직접 소유합니다. 부모 역참조(`_sent`, `_doc`, `_parent`)를 전면 배제하고 비공개 필드와 공개 생성자·접근자·수정자 중심으로 설계하여 `doc-2`의 `Sentence.constituency` 확장을 비파괴적으로 대비합니다.
+- **계층 단일 소유 모델 (`DQ-22`, `DQ-24`, `DQ-32`)**: `Document`가 `Vec<Sentence>`를, `Sentence`가 `Vec<Token>`과 별도 Enhanced UD 빈 노드 목록(`empty_words: Vec<Word>`)을, `Token`이 하위 `Vec<Word>`를 직접 소유합니다. 부모 역참조(`_sent`, `_doc`, `_parent`)를 전면 배제하고 비공개 필드와 공개 생성자·접근자·수정자 중심으로 설계하여 `doc-2`의 `Sentence.constituency` 확장을 비파괴적으로 대비합니다. `to_dict`와 CoNLL-U 직렬화에서는 `0.k` 빈 노드를 문장 선두에, `i.k` 빈 노드를 `word.id == i` 직후(MWT 범위 내부 포함)에 정확히 인터리빙합니다(`DQ-32`).
 - **모듈 경계 (`doc`, `conll`)**:
 
 | 모듈 | 주요 공개 인터페이스 | 책임 및 확정 계약 |
 |---|---|---|
-| `doc` | `Document`, `Sentence`, `Token`, `Word`, `Span`, `Dependency<'a>`, `TokenId`, `WordId`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenDict`, `WordDict`, `SpanDict`, `SentenceDict`, `DocumentDict`, `split_comment`, `misc_*` | 1-indexed 일반 ID·MWT 범위(`1 <= start < end`)·Empty Node 소수 ID(`minor >= 1`) 검증, `Sentence` 주석 단일 정본 동기화(`sent_id`, `doc_id`, `speaker`, `sentiment`), `Span` 인덱스 범위 참조(`Range<usize>`)와 `span_tokens`/`span_words`, `Dependency<'a>` 루트 안전 표현(`governor == None`, `governor_id() == 0`, `governor_text() == "ROOT"`), 순수 `format_*` 및 `print_*`, BIOES·BIO `build_ents`(비정상 태그 `E101`), 강타입 `to_dict`/`from_dict` 및 결정론적 JSON 왕복 제공 |
-| `conll` | `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `CONLL_FIELD_COUNT` | 8종 진입점(`conll2doc`, `conll2doc_file`, `doc2conll`, `doc2conll_text`, `write_doc2conll`, `conll2dict`, `dict2conll`, `dict2conll_text`)과 `*_with_options` 제공. 기본값은 무손실 왕복(`ignore_gapping = false`, 주석 원문 순서 보존, `head == None` 시 `_`, `FORM == "_"`일 때만 리터럴 `_` `FORM`/`LEMMA` 보존, `misc` 원문 순서 유지, LF/CRLF 입력 정규화 및 결정론적 LF·끝 `\n\n` 출력)이며, 형식·ID·HEAD·MWT 범위 위반 시 1-indexed 행·열을 담은 `StanzaError::Conll`(`E102`)을 반환 |
+| `doc` | `Document`, `Sentence`, `Token`, `Word`, `Span`, `Dependency<'a>`, `TokenId`, `WordId`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenDict`, `WordDict`, `SpanDict`, `SentenceDict`, `DocumentDict`, `split_comment`, `misc_*` | 1-indexed 일반 ID·MWT 범위(`1 <= start < end`)·Empty Node 소수 ID(`minor >= 1`) 검증, `Sentence::empty_words` 별도 소유 및 `all_words()` 오름차순 병합, `Sentence` 주석 단일 정본 동기화(`sent_id`, `doc_id`, `speaker`, `sentiment`), `Span` 인덱스 범위 참조(`Range<usize>`)와 `span_tokens`/`span_words`, `Dependency<'a>` 루트 안전 표현(`governor == None`, `governor_id() == 0`, `governor_text() == "ROOT"`), 순수 `format_*` 및 `print_*`, BIOES·BIO `build_ents`(비정상 태그 `E101`), 강타입 `to_dict`/`from_dict` 및 결정론적 JSON 왕복 제공(`DQ-22`~`DQ-28`, `DQ-32`) |
+| `conll` | `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `CONLL_FIELD_COUNT` | 8종 진입점(`conll2doc`, `conll2doc_file`, `doc2conll`, `doc2conll_text`, `write_doc2conll`, `conll2dict`, `dict2conll`, `dict2conll_text`)과 `*_with_options` 제공. 기본값은 무손실 왕복(`ignore_gapping = false`, 주석 원문 순서 보존, `head == None` 시 `_`, `FORM == "_"`일 때만 리터럴 `_` `FORM`/`LEMMA` 보존, `misc` 원문 순서 유지, LF/CRLF 입력 정규화 및 결정론적 LF·끝 `\n\n` 출력)이며, 형식·ID·HEAD·MWT 범위 위반 시 1-indexed 행·열을 담은 `StanzaError::Conll`(`E102`)을 반환(`DQ-30`~`DQ-32`) |
 
 ### 3.4 거버넌스 및 CI 도구: `xtask`
 

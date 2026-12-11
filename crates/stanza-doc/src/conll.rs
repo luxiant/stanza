@@ -8,6 +8,7 @@
 // DD:DQ-18 — Implements the CoNLL-U codec with std only and #[non_exhaustive] option structs.
 // DD:DQ-30 — Exposes the CoNLL namespace with 8 entry points and *_with_options variants.
 // DD:DQ-31 — Enforces lossless comment/MWT/empty-node round-trip and strict E102 diagnostics.
+// DD:DQ-32 — Sets lossless CoNLL defaults (ignore_gapping=false, trailing "\n\n") with ConllReadOptions/ConllWriteOptions.
 
 use std::fs;
 use std::path::Path;

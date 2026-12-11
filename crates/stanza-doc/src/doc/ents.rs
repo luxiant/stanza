@@ -1,6 +1,7 @@
 //! BIOES and BIO named-entity [`Span`] reconstruction (`build_ents`).
 
 // DD:DQ-27 — Reconstructs named-entity Spans deterministically from token.ner tags.
+// DD:DQ-32 — Reads token.ner only with tolerant BIO/BIOES decoding and returns E101 on malformed tags.
 
 use stanza_infra::{Result, StanzaError};
 
