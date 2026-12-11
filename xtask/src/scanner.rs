@@ -4,6 +4,7 @@
 // DD:DQ-7 — Cross-checks // DD:<ID> comments against the ledgers and blocks DD: leaks in error Display.
 // DD:DQ-8 — Scans production Rust files for banned panic/silent-failure patterns and unsafe code.
 // DD:DQ-12 — Verifies StanzaError::Unimplemented deferred IDs exist and are active in deferred.json.
+// DD:DQ-18 — Blocks #[allow(deprecated)] and #![feature( in production code.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -503,6 +504,33 @@ fn scan_banned_and_unsafe(
             ));
         }
 
+        // `#[allow(... deprecated ...)]` or `#![allow(... deprecated ...)]`
+        if is_punct(tokens[i], '#')
+            && let Some((inner_start, close_bracket)) = match_attribute_bracket(tokens, i)
+            && attr_allows_lint(&tokens[inner_start..close_bracket], "deprecated")
+        {
+            summary.banned_pattern_count += 1;
+            summary.violations.push(format!(
+                "{file_label}:{}: banned '#[allow(deprecated)]' in production code",
+                tokens[i].line
+            ));
+        }
+
+        // `#![feature(` nightly compiler feature gate
+        if i + 4 < len
+            && is_punct(tokens[i], '#')
+            && is_punct(tokens[i + 1], '!')
+            && is_punct(tokens[i + 2], '[')
+            && is_ident(tokens[i + 3], "feature")
+            && is_punct(tokens[i + 4], '(')
+        {
+            summary.banned_pattern_count += 1;
+            summary.violations.push(format!(
+                "{file_label}:{}: banned nightly '#![feature(...)]' gate in production code",
+                tokens[i].line
+            ));
+        }
+
         // `#[allow(unsafe_code)]`
         if i + 6 < len
             && is_punct(tokens[i], '#')
@@ -587,6 +615,37 @@ fn find_matching_delim(
         }
     }
     None
+}
+
+fn match_attribute_bracket(tokens: &[&Token], hash_idx: usize) -> Option<(usize, usize)> {
+    let len = tokens.len();
+    if hash_idx + 1 >= len {
+        return None;
+    }
+    if is_punct(tokens[hash_idx + 1], '[') {
+        let close = find_matching_delim(tokens, hash_idx + 1, '[', ']')?;
+        return Some((hash_idx + 2, close));
+    }
+    if hash_idx + 2 < len
+        && is_punct(tokens[hash_idx + 1], '!')
+        && is_punct(tokens[hash_idx + 2], '[')
+    {
+        let close = find_matching_delim(tokens, hash_idx + 2, '[', ']')?;
+        return Some((hash_idx + 3, close));
+    }
+    None
+}
+
+fn attr_allows_lint(inner: &[&Token], lint_name: &str) -> bool {
+    if inner.len() < 4 || !is_ident(inner[0], "allow") || !is_punct(inner[1], '(') {
+        return false;
+    }
+    let Some(close_paren) = find_matching_delim(inner, 1, '(', ')') else {
+        return false;
+    };
+    inner[2..close_paren]
+        .iter()
+        .any(|tok| is_ident(tok, lint_name))
 }
 
 fn is_ident(token: &Token, expected: &str) -> bool {
@@ -779,5 +838,63 @@ pub unsafe fn danger() {
                 .any(|v| v.contains("#[allow(unsafe_code)]"))
         );
         assert!(summary.violations.iter().any(|v| v.contains("// SAFETY:")));
+    }
+
+    #[test]
+    fn detects_allow_deprecated_and_nightly_feature_gates() {
+        let ledger = sample_ledger();
+        let src = r##"
+#![feature(box_patterns)]
+#![allow(deprecated)]
+
+// #[allow(deprecated)] and #![feature(ignored)] in comments must not trigger.
+pub fn sample() {
+    let literal = "#[allow(deprecated)] #![feature(ignored)]";
+    let _copy = literal;
+}
+
+#[allow(deprecated)]
+pub fn direct_allow() {}
+
+#[ allow ( dead_code , deprecated ) ]
+pub fn spaced_multi_allow() {}
+
+#[allow(dead_code)]
+pub fn benign_allow() {}
+
+#[cfg(test)]
+mod tests {
+    #[allow(deprecated)]
+    #[test]
+    fn test_only_allow_is_skipped() {}
+}
+"##;
+        let mut summary = ScanSummary::default();
+        scan_source(
+            "crates/stanza-doc/src/sample.rs",
+            src,
+            true,
+            &ledger,
+            &mut summary,
+        );
+
+        assert_eq!(summary.banned_pattern_count, 4, "{:?}", summary.violations);
+        assert_eq!(summary.violations.len(), 4, "{:?}", summary.violations);
+        assert_eq!(
+            summary
+                .violations
+                .iter()
+                .filter(|v| v.contains("#[allow(deprecated)]"))
+                .count(),
+            3
+        );
+        assert_eq!(
+            summary
+                .violations
+                .iter()
+                .filter(|v| v.contains("#![feature(...)]"))
+                .count(),
+            1
+        );
     }
 }

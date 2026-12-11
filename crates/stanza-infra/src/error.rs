@@ -3,6 +3,7 @@
 // DD:DQ-10 — Defines non-exhaustive StanzaError with the six foundational variants and Result alias.
 // DD:DQ-11 — Isolates third-party error types and provides stable classification codes without DD: leaks.
 // DD:DQ-12 — Enforces deferred ID citation via StanzaError::Unimplemented for unimplemented paths.
+// DD:DQ-20 — Adds layer-2 Document (E101) and Conll (E102) variants and layer error code bands.
 
 use std::path::PathBuf;
 
@@ -71,6 +72,24 @@ pub enum StanzaError {
         /// Name of the unimplemented feature or code path.
         feature: &'static str,
     },
+
+    /// Document model construction, invariant, or annotation error.
+    #[error("document error: {message}")]
+    Document {
+        /// Explanation of the document model violation.
+        message: String,
+    },
+
+    /// CoNLL-U parsing or serialization error with optional 1-indexed location.
+    #[error("CoNLL-U error{}: {message}", format_optional_location(*line, *column))]
+    Conll {
+        /// Optional 1-indexed source line number where the error occurred.
+        line: Option<usize>,
+        /// Optional 1-indexed field column number where the error occurred.
+        column: Option<usize>,
+        /// Explanation of the CoNLL-U format or consistency error.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -122,6 +141,22 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Document`] variant.
+    pub fn document(message: impl Into<String>) -> Self {
+        Self::Document {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Conll`] variant with optional 1-indexed line and column.
+    pub fn conll(line: Option<usize>, column: Option<usize>, message: impl Into<String>) -> Self {
+        Self::Conll {
+            line,
+            column,
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -131,6 +166,8 @@ impl StanzaError {
             Self::Environment { .. } => "E004",
             Self::Config { .. } => "E005",
             Self::Unimplemented { .. } => "E099",
+            Self::Document { .. } => "E101",
+            Self::Conll { .. } => "E102",
         }
     }
 }
@@ -139,6 +176,15 @@ fn format_optional_path(path: &Option<PathBuf>) -> String {
     match path {
         Some(p) => format!(" on '{}'", p.display()),
         None => String::new(),
+    }
+}
+
+fn format_optional_location(line: Option<usize>, column: Option<usize>) -> String {
+    match (line, column) {
+        (Some(l), Some(c)) => format!(" at line {l}, column {c}"),
+        (Some(l), None) => format!(" at line {l}"),
+        (None, Some(c)) => format!(" at column {c}"),
+        (None, None) => String::new(),
     }
 }
 
@@ -164,8 +210,13 @@ mod tests {
         let environment = StanzaError::environment("STANZA_RESOURCES_DIR", "empty value");
         let config = StanzaError::config("missing processor entry");
         let unimplemented = StanzaError::unimplemented("O-1", "example feature");
+        let document = StanzaError::document("invalid NER tag prefix");
+        let conll_full = StanzaError::conll(Some(12), Some(7), "invalid HEAD value");
+        let conll_line = StanzaError::conll(Some(4), None, "expected 10 columns");
+        let conll_col = StanzaError::conll(None, Some(1), "malformed ID");
+        let conll_none = StanzaError::conll(None, None, "unexpected end of sentence");
 
-        let cases: [(&StanzaError, &str, bool); 7] = [
+        let cases: [(&StanzaError, &str, bool); 12] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -173,6 +224,11 @@ mod tests {
             (&environment, "E004", false),
             (&config, "E005", false),
             (&unimplemented, "E099", false),
+            (&document, "E101", false),
+            (&conll_full, "E102", false),
+            (&conll_line, "E102", false),
+            (&conll_col, "E102", false),
+            (&conll_none, "E102", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -189,5 +245,25 @@ mod tests {
         assert!(io_with_path.to_string().contains("/tmp/missing.json"));
         assert!(!io_without_path.to_string().contains(" on '"));
         assert!(unimplemented.to_string().contains("O-1"));
+        assert_eq!(
+            document.to_string(),
+            "document error: invalid NER tag prefix"
+        );
+        assert_eq!(
+            conll_full.to_string(),
+            "CoNLL-U error at line 12, column 7: invalid HEAD value"
+        );
+        assert_eq!(
+            conll_line.to_string(),
+            "CoNLL-U error at line 4: expected 10 columns"
+        );
+        assert_eq!(
+            conll_col.to_string(),
+            "CoNLL-U error at column 1: malformed ID"
+        );
+        assert_eq!(
+            conll_none.to_string(),
+            "CoNLL-U error: unexpected end of sentence"
+        );
     }
 }

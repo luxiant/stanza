@@ -1,4 +1,71 @@
 {
   "schema_version": 1,
-  "entries": []
+  "entries": [
+    {
+      "id": "term:conllu",
+      "title": "CoNLL-U 형식",
+      "phase": "doc-1",
+      "date": "2026-12-11",
+      "summary": "Universal Dependencies에서 문장의 형태소 및 의존 구문 주석을 10개의 탭 구분 열과 # 주석 행으로 표현하는 표준 텍스트 형식입니다.",
+      "definition": "UTF-8 인코딩 기반의 10열(ID, FORM, LEMMA, UPOS, XPOS, FEATS, HEAD, DEPREL, DEPS, MISC) 탭 구분 평문 포맷으로, 문장 경계를 빈 줄로 구분하고 문서·문단·문장 메타데이터를 # 접두어 주석 행으로 기록하는 Universal Dependencies 표준 주석 규격입니다.",
+      "aliases": [
+        "CoNLL-U",
+        "CoNLL-U format",
+        "UD CoNLL-U"
+      ]
+    },
+    {
+      "id": "term:mwt",
+      "title": "다중 단어 토큰 (Multi-Word Token)",
+      "phase": "doc-1",
+      "date": "2026-12-11",
+      "summary": "하나의 표면 토큰이 둘 이상의 통사적 단어로 분해되어 범위 ID(a-b) 행과 그에 속한 개별 단어 행으로 표현되는 CoNLL-U 단위입니다.",
+      "definition": "표면 문자열에서는 하나의 토큰(예: 프랑스어 du, 스페인어 del)이지만 형태·통사 분석에서는 복수의 단어(Word)로 분리되는 토큰으로, CoNLL-U에서는 정수 범위 ID(start-end, 1 <= start < end) 행이 먼저 나오고 그 직후에 start부터 end까지의 개별 단어 행이 이어지는 구조를 가집니다.",
+      "aliases": [
+        "MWT",
+        "Multi-Word Token",
+        "multiword token"
+      ]
+    },
+    {
+      "id": "term:empty-node",
+      "title": "빈 노드 (Empty Node)",
+      "phase": "doc-1",
+      "date": "2026-12-11",
+      "summary": "생략 구문 등 Enhanced UD 그래프 표현을 위해 표면 토큰 없이 소수 ID(a.b)로 삽입되는 비표면 구문 노드입니다.",
+      "definition": "Enhanced Universal Dependencies에서 동사 생략(ellipsis) 등의 구문 관계를 보완하기 위해 추가하는 가상 노드로, 직전 단어의 정수 ID(또는 문장 첫머리의 0) 뒤에 소수점과 1 이상의 순번을 붙인 소수 ID(major.minor)를 가지며 표면 문자열의 문자 오프셋을 점유하지 않습니다.",
+      "aliases": [
+        "Empty Node",
+        "empty node",
+        "null node",
+        "Enhanced UD empty node"
+      ]
+    },
+    {
+      "id": "term:bioes",
+      "title": "BIOES 개체명 태깅 체계",
+      "phase": "doc-1",
+      "date": "2026-12-11",
+      "summary": "개체명 구간의 시작(B), 내부(I), 외부(O), 끝(E), 단일 토큰 개체(S)를 접두어로 표기하여 토큰 시퀀스에서 Span을 복원하는 태깅 규약입니다.",
+      "definition": "시퀀스 레이블링 기반 개체명 인식(NER)에서 각 토큰에 O, S-<TYPE>, B-<TYPE>, I-<TYPE>, E-<TYPE> 형식의 태그를 부여하여 개체명의 정확한 경계와 유형을 식별하는 표기 체계입니다.",
+      "aliases": [
+        "BIOES",
+        "BILOU",
+        "BMEWO"
+      ]
+    },
+    {
+      "id": "term:coref-chain",
+      "title": "상호참조 사슬 (CorefChain)",
+      "phase": "doc-1",
+      "date": "2026-12-11",
+      "summary": "문서 전체에서 동일한 실체를 지시하는 여러 멘션(CorefMention)을 하나의 클러스터로 묶은 상호참조 표현 단위입니다.",
+      "definition": "문서 수준의 상호참조 해소(coreference resolution) 결과로 생성되는 엔티티 클러스터로, 고유 사슬 식별자, 대표 멘션 정보, 그리고 문장·단어 구간으로 표현된 개별 멘션(CorefMention) 목록을 포함합니다.",
+      "aliases": [
+        "CorefChain",
+        "coreference chain",
+        "coref cluster"
+      ]
+    }
+  ]
 }

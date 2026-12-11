@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/stanza-infra", "xtask"]
+members = [".", "crates/stanza-infra", "crates/stanza-doc", "xtask"]
 
 [workspace.package]
 edition = "2024"
@@ -10,6 +10,8 @@ license = "Apache-2.0"
 [workspace.lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"
+deprecated = "deny"
+future_incompatible = { level = "deny", priority = -1 }
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"
@@ -22,6 +24,7 @@ toml = "1"
 directories = "6"
 tracing = "0.1"
 stanza-infra = { path = "crates/stanza-infra" }
+stanza-doc = { path = "crates/stanza-doc" }
 
 [package]
 name = "stanza"
@@ -34,3 +37,4 @@ workspace = true
 
 [dependencies]
 stanza-infra.workspace = true
+stanza-doc.workspace = true

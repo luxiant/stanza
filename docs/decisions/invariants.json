@@ -15,8 +15,8 @@
       "title": "시점 중립적 코드 작성 불변식",
       "phase": "infra-1",
       "date": "2026-12-11",
-      "summary": "워크스페이스 전역에서 edition = \"2024\"와 stable 도구 체인을 유지하며, nightly 전용 기능과 외부 크레이트의 실험적 피처 사용을 금지하고, 외부 크레이트의 타입과 에러를 공개 API 시그니처에 직접 노출하지 않고 내부 래퍼와 StanzaError 뒤로 격리합니다.",
-      "enforcement": "루트 Cargo.toml의 [workspace.package]와 [workspace.dependencies] 단일 선언, clippy 및 rustdoc 품질 게이트, 그리고 공개 시그니처 검토를 통해 집행합니다.",
+      "summary": "워크스페이스 전역에서 edition = \"2024\"와 stable 도구 체인을 유지하고, 표준 라이브러리(std)를 우선 사용하며, nightly 전용 기능, deprecated 및 future-incompatible API, 외부 크레이트의 실험적 피처 사용을 금지합니다. 외부 크레이트의 타입과 에러는 공개 API 시그니처에 직접 노출하지 않고 내부 래퍼와 StanzaError 뒤로 격리하며, 비파괴적 공개 API 진화(#[non_exhaustive], 옵션·빌더 패턴)와 개방형 중립 데이터 포맷(CoNLL-U, JSON, TOML, safetensors)을 우선 채택합니다.",
+      "enforcement": "루트 Cargo.toml의 [workspace.package], [workspace.dependencies], [workspace.lints](deprecated 및 future_incompatible 차단 포함), cargo xtask check-ledger의 프로덕션 정적 스캔(#[allow(deprecated)] 및 #![feature( 탐지 포함), clippy 및 rustdoc 품질 게이트, 그리고 외부 의존성 4대 채택 기준과 공개 시그니처 검토를 통해 집행합니다.",
       "status": "활성"
     },
     {
