@@ -1,0 +1,12 @@
+[package]
+name = "stanza-resources"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stanza-infra.workspace = true
+serde.workspace = true

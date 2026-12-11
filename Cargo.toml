@@ -1,6 +1,12 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/stanza-infra", "crates/stanza-doc", "xtask"]
+members = [
+    ".",
+    "crates/stanza-infra",
+    "crates/stanza-doc",
+    "crates/stanza-resources",
+    "xtask",
+]
 
 [workspace.package]
 edition = "2024"
@@ -25,6 +31,7 @@ directories = "6"
 tracing = "0.1"
 stanza-infra = { path = "crates/stanza-infra" }
 stanza-doc = { path = "crates/stanza-doc" }
+stanza-resources = { path = "crates/stanza-resources" }
 
 [package]
 name = "stanza"
@@ -38,3 +45,4 @@ workspace = true
 [dependencies]
 stanza-infra.workspace = true
 stanza-doc.workspace = true
+stanza-resources.workspace = true

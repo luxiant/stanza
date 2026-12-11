@@ -5,6 +5,7 @@
 // DD:DQ-12 — Enforces deferred ID citation via StanzaError::Unimplemented for unimplemented paths.
 // DD:DQ-20 — Adds layer-2 Document (E101) and Conll (E102) variants and layer error code bands.
 // DD:DQ-42 — Extends layer-2 StanzaError with Tree (E103) and Vocab (E104) variants.
+// DD:DQ-46 — Extends layer-3 StanzaError with Resource (E201) and Manifest (E202) variants.
 
 use std::path::PathBuf;
 
@@ -109,6 +110,20 @@ pub enum StanzaError {
         /// Explanation of the vocabulary error.
         message: String,
     },
+
+    /// Resource resolution, lookup, cache path, or policy error.
+    #[error("resource error: {message}")]
+    Resource {
+        /// Explanation of the resource error.
+        message: String,
+    },
+
+    /// Resource manifest parsing, schema, or referential integrity error.
+    #[error("manifest error: {message}")]
+    Manifest {
+        /// Explanation of the manifest error.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -192,6 +207,20 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Resource`] variant.
+    pub fn resource(message: impl Into<String>) -> Self {
+        Self::Resource {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Manifest`] variant.
+    pub fn manifest(message: impl Into<String>) -> Self {
+        Self::Manifest {
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -205,6 +234,8 @@ impl StanzaError {
             Self::Conll { .. } => "E102",
             Self::Tree { .. } => "E103",
             Self::Vocab { .. } => "E104",
+            Self::Resource { .. } => "E201",
+            Self::Manifest { .. } => "E202",
         }
     }
 }
@@ -257,8 +288,10 @@ mod tests {
         let tree_col = StanzaError::tree(None, Some(3), "trailing token");
         let tree_none = StanzaError::tree(None, None, "replacement word count mismatch");
         let vocab = StanzaError::vocab("vocabulary ID 99 out of bounds");
+        let resource = StanzaError::resource("unknown language 'xx'");
+        let manifest = StanzaError::manifest("circular language alias detected");
 
-        let cases: [(&StanzaError, &str, bool); 17] = [
+        let cases: [(&StanzaError, &str, bool); 19] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -276,6 +309,8 @@ mod tests {
             (&tree_col, "E103", false),
             (&tree_none, "E103", false),
             (&vocab, "E104", false),
+            (&resource, "E201", false),
+            (&manifest, "E202", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -331,6 +366,14 @@ mod tests {
         assert_eq!(
             vocab.to_string(),
             "vocabulary error: vocabulary ID 99 out of bounds"
+        );
+        assert_eq!(
+            resource.to_string(),
+            "resource error: unknown language 'xx'"
+        );
+        assert_eq!(
+            manifest.to_string(),
+            "manifest error: circular language alias detected"
         );
     }
 }

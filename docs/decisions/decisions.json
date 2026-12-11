@@ -694,6 +694,239 @@
         "DQ-41",
         "DQ-42"
       ]
+    },
+    {
+      "id": "DQ-45",
+      "title": "3계층 crates/stanza-resources 워크스페이스 편입 및 1계층 단방향 의존 경계",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "루트 Cargo.toml의 [workspace.members]에 crates/stanza-resources를 추가하여 워크스페이스를 5종 멤버(루트, crates/stanza-infra, crates/stanza-doc, crates/stanza-resources, xtask)로 확장하고, stanza-resources는 내부 크레이트 가운데 오직 1계층 stanza-infra에만 단방향 의존하며(2계층 stanza-doc 미의존) 워크스페이스 메타데이터·린트 상속과 #![deny(unsafe_code)]를 적용합니다. resources-1에서는 오프라인 순수 도메인 모듈 5종(config, lang, manifest, cache, resolver)을 구성하고 resources-2에서 전송 및 다운로드 모듈(transport, download)을 비파괴적으로 증설합니다.",
+      "rationale": "F-3 단방향 계층 불변식을 집행하여 리소스 관리 계층과 문서·파이프라인 계층 사이의 불필요한 결합과 순환 참조를 구조적으로 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-2",
+        "DQ-3",
+        "DQ-4",
+        "DQ-18"
+      ]
+    },
+    {
+      "id": "DQ-46",
+      "title": "StanzaError 3계층 도메인 변형 1차 확장(Resource/E201, Manifest/E202)",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "stanza_infra::error::StanzaError의 3계층 대역(E200~E299)에 resources-1 도메인 변형 2종(Resource { message: String } [E201], Manifest { message: String } [E202])과 편의 생성자(StanzaError::resource, StanzaError::manifest)를 비파괴적으로 증설하고, DD: 표지를 배제한 간결한 영어 Display 문면을 적용합니다. 원격 전송·체크섬·아카이브 해제 관련 변형(E203 이후)은 resources-1 STOP-0 실측 결과를 바탕으로 resources-2에서 비파괴적으로 확장합니다.",
+      "rationale": "리소스 해석·환경·캐시 오류와 매니페스트 파싱·무결성 오류를 안정적인 코드 대역으로 분류하면서 기존 계층과의 비파괴적 호환성을 유지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-10",
+        "DQ-11",
+        "DQ-20",
+        "DQ-45"
+      ]
+    },
+    {
+      "id": "DQ-47",
+      "title": "resources-1 신규 외부 의존성 0종 유지, 외부 구체 타입 배제 및 Send + Sync 계약",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "resources-1에서는 워크스페이스에 신규 외부 크레이트를 0종으로 한정하여 기존 승인 6종 체제를 유지하고, crates/stanza-resources의 의존성을 내부 stanza-infra와 승인된 serde 두 종으로 제한합니다. 모든 공개 API 시그니처에서 serde_json::Value 등 외부 크레이트의 구체 타입을 배제하고, 모든 핵심 리소스 타입은 Rc나 RefCell 없이 Send + Sync 값 의미론을 만족하며 컴파일 타임 정적 단언 테스트로 이를 보증합니다.",
+      "rationale": "DQ-18의 표준 라이브러리 우선 원칙과 외부 타입 격리를 준수하고, STOP-0에서 실제 배포 프로토콜을 확인하기 전에 네트워크·압축 크레이트를 추정으로 선승인하는 위험을 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-16",
+        "DQ-18",
+        "DQ-45"
+      ]
+    },
+    {
+      "id": "DQ-48",
+      "title": "installation.py 배제 유지, O-1 비발화 유지 및 prepare_resources.py 8계층 분리 판정",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "rej:java-corenlp-bridge에 따라 stanza/resources/installation.py(install_corenlp, download_corenlp_models)를 구현 범위에서 영구 배제합니다. 원장 이연 항목 O-1(언어별 외부 메타데이터 기반 CoNLL-U Level 3~5 검증 규칙)은 STOP-0에서 ../stanza-original/stanza-resources 실물에 UD 검증 규칙 파일이 포함되지 않음을 확인한 뒤 발화시키지 않고 후속 training 아크 대상으로 유지합니다. 또한 릴리스 관리자용 매니페스트 생성 스크립트인 prepare_resources.py는 3계층 런타임 크레이트에 편입하지 않고 8계층 stanza-training 또는 릴리스 도구 영역으로 분리합니다.",
+      "rationale": "기각된 Java 연동 경로와 릴리스 빌드 스크립트가 3계층 런타임 리소스 크레이트에 혼입되는 현상을 막고 O-1의 발화 조건을 정확하게 판정하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-45",
+        "O-1",
+        "rej:java-corenlp-bridge"
+      ]
+    },
+    {
+      "id": "DQ-49",
+      "title": "DownloadMethod 열거형의 3계층 정본화",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "F-3 단방향 계층 불변식에 따라 DownloadMethod 열거형의 정본을 3계층 crates/stanza-resources/src/config.rs에 배치하여 기존 Python stanza.pipeline.core와 stanza.resources 사이의 상호 참조를 제거합니다. #[non_exhaustive]가 부여된 pub enum DownloadMethod는 초기 변형 3종(None, ReuseResources, DownloadResources)과 Display, FromStr<Err = StanzaError>(미지 문자열에 StanzaError::Resource(E201) 반환)를 구현합니다.",
+      "rationale": "4계층 stanza-pipeline과 최상위 stanza 파사드가 3계층 정본 DownloadMethod를 단방향으로만 참조하게 정렬하고 오프라인·재사용·원격 갱신 정책을 타입 안전하게 표현하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-18",
+        "DQ-45",
+        "DQ-46",
+        "term:download-method"
+      ]
+    },
+    {
+      "id": "DQ-50",
+      "title": "DQ-17 위임 환경 변수 3종·PRETRAIN_NAMES 및 외부 호스팅 설정 주입(ResourceConfig)",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "DQ-17에서 위임된 환경 변수 3종(ENV_RESOURCES_URL, ENV_RESOURCES_VERSION, ENV_MODEL_URL), 보조 사전학습 모델 구분자 PRETRAIN_NAMES, 기본 호스팅 URL 상수, 그리고 외부 호스팅·버전 결합을 격리하는 #[non_exhaustive] 설정 주입 구조체 ResourceConfig를 crates/stanza-resources/src/config.rs에 구현합니다. 프로세스 환경을 직접 읽는 ResourceConfig::from_env와 환경 조회 클로저·기본 캐시 디렉토리를 주입받는 순수 함수 ResourceConfig::resolve_with_env를 분리하며, model_dir 해석은 1계층 resolve_resources_dir에 위임하고 추가 환경 변수 3종이 빈 문자열 또는 공백만 포함하는 경우에도 DQ-17과 일관되게 StanzaError::Environment(E004)를 반환합니다.",
+      "rationale": "DQ-18의 외부 호스팅 결합 차단 원칙과 DQ-14·DQ-17의 순수 테스트 경계 및 조용한 실패 금지 규율을 일관되게 집행하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-14",
+        "DQ-17",
+        "DQ-18",
+        "DQ-45",
+        "term:pretrain-dependency"
+      ]
+    },
+    {
+      "id": "DQ-51",
+      "title": "DQ-13 위임 전체 언어 코드·언어명·별칭 정규화 사전(LanguageCatalog)",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "DQ-13에서 위임된 전체 언어 코드·언어명·별칭 정규화 사전을 crates/stanza-resources/src/lang.rs에 구현합니다. 1계층 normalize_lang_code 위에 결정론적 정적 언어 카탈로그(LanguageCatalog)와 양방향 조회(lcode2lang, lang2lcode), 정적·동적 별칭 해석(canonicalize_lang, canonicalize_lang_with_aliases), 그리고 Option 기반 비실패 조회 함수(lookup_lang_name, lookup_lang_code)와 미지 언어 시 StanzaError::Resource(E201)를 반환하는 엄격 해석 함수(resolve_lang_code)를 분리 제공합니다.",
+      "rationale": "1계층 원시 정규화와 3계층 전체 언어 카탈로그의 책임을 명확하게 분리하고 default_packages.py의 릴리스 생성용 테이블이 런타임에 무분별하게 혼입되는 것을 막기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-13",
+        "DQ-45",
+        "DQ-46"
+      ]
+    },
+    {
+      "id": "DQ-52",
+      "title": "resources_<ver>.json 강타입 매니페스트 모델(ResourceManifest) 및 결정론적 입출력 계약",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources/src/manifest.rs에 #[non_exhaustive] 기반 강타입 매니페스트 모델(ResourceManifest, LanguageManifestEntry, LanguageResources, ModelEntry, ModelDependency)을 배치합니다. 언어 및 프로세서·패키지 맵은 결정론적 순회를 보장하는 BTreeMap으로 보관하고 공개 API 시그니처와 공개 필드에서 외부 구체 타입을 배제하며, stanza_infra::serde를 경유하는 직렬화·역직렬화 진입점(from_json_str, load_file, to_json_string_pretty, save_file)에서 구문·스키마 오류는 StanzaError::Manifest(E202)로, 파일 입출력 오류는 StanzaError::Io(E001)로 분류합니다.",
+      "rationale": "개방형 중립 JSON 매니페스트를 외부 구체 타입 노출 없이 결정론적으로 표현하고 매니페스트 스키마 진화에 비파괴적으로 대응하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-15",
+        "DQ-18",
+        "DQ-46",
+        "DQ-47",
+        "term:resource-manifest"
+      ]
+    },
+    {
+      "id": "DQ-53",
+      "title": "매니페스트 적재 무결성 검증, 별칭 순환 차단 및 언어 조회 계약",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "매니페스트 적재 시 빈 url, 빈 언어 키, 존재하지 않는 대상을 가리키는 언어 alias, 또는 alias 체인 순환 참조가 발견되면 조용히 건너뛰지 않고 StanzaError::Manifest(E202)를 반환합니다. ResourceManifest::resolve_lang으로 정적 언어 별칭과 매니페스트 동적 alias를 결합한 언어 조회(미등록 언어는 StanzaError::Resource(E201))를 제공하고, ResourceManifest::validate로 default_packages와 dependencies의 내부 참조 정합성을 검사합니다.",
+      "rationale": "손상된 매니페스트나 순환 별칭으로 인한 무한 루프와 조용한 실패를 적재·검증 경계에서 선제 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "DQ-46",
+        "DQ-51",
+        "DQ-52",
+        "term:resource-manifest"
+      ]
+    },
+    {
+      "id": "DQ-54",
+      "title": "로컬 리소스 캐시(ResourceCache), 경로 탈출 차단 및 설치 인벤토리(InstalledInventory) 계약",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources/src/cache.rs에 로컬 리소스 디렉토리 경로 조립과 설치 모델 인벤토리 스캔을 담당하는 Send + Sync 구조체 ResourceCache와 InstalledInventory 계층(InstalledLanguage, InstalledModel)을 구현합니다. lang, processor, package 인자에 경로 구분자(/, \\)나 상위 디렉토리 참조(..)가 포함되면 경로를 조립하지 않고 StanzaError::Resource(E201)를 반환하여 경로 탈출을 차단하며, list_installed는 model_dir 부재 시 빈 인벤토리를 정상 반환하되 실제 파일 시스템 오류는 StanzaError::Io(E001)로 전파하고 표준 출력과 분리된 순수 format_installed 메서드를 제공합니다.",
+      "rationale": "로컬 캐시 레이아웃과 경로 안전성을 한 곳에 집중 관리하고 표준 출력에 의존하지 않는 결정론적 인벤토리 테스트를 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-46",
+        "DQ-47",
+        "DQ-50"
+      ]
+    },
+    {
+      "id": "DQ-55",
+      "title": "순수 해석 엔진 요청 사양(ResourceRequest, PackageSpec, ProcessorSpec) 계약",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "crates/stanza-resources/src/resolver.rs에 네트워크 I/O와 분리된 순수·결정론적 해석 엔진을 배치하고, DQ-18 빌더·옵션 패턴 규약에 따라 #[non_exhaustive] 요청 구조체 ResourceRequest와 강타입 사양 열거형 PackageSpec(Default, Single, None, PerProcessor) 및 ProcessorSpec(Default, List 및 from_comma_separated 파서, Overrides)을 정의하여 매니페스트의 언어별 기본 패키지·기본 프로세서·프로세서 테이블로부터 1차 프로세서-패키지 목록을 산출합니다.",
+      "rationale": "Python Stanza의 동적 타입 인자 관례를 Rust의 타입 안전한 강타입 사양으로 정련하고 순수 해석 로직의 결정론적 테스트를 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-18",
+        "DQ-49",
+        "DQ-52",
+        "DQ-53"
+      ]
+    },
+    {
+      "id": "DQ-56",
+      "title": "의존성 재귀 전개, 순환 차단 및 pipeline.registry 역참조 해소 경계",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "resolver.rs에서 언어별 default_dependencies와 개별 ModelEntry의 dependencies를 재귀 전개하여 pretrain, forward_charlm, backward_charlm 등 보조·선행 모델을 결정론적 순서로 수집하고 중복을 제거하며, 의존성 그래프 순환 참조 탐지 시 즉시 StanzaError::Manifest(E202)를 반환합니다. 기존 stanza.resources가 stanza.pipeline.registry를 역참조하던 결합은 F-3에 따라 차단하고, 비다운로드 커스텀·비신경망 프로세서 변형 판별은 선택적 필터 주입 또는 3계층 자체 상수 테이블 기반의 단방향 구조로 해소합니다.",
+      "rationale": "F-3 단방향 계층 불변식을 집행하여 리소스 해석 계층이 4계층 파이프라인 레지스트리에 역의존하지 않도록 차단하고 의존성 순환 참조로 인한 무한 루프를 방지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-46",
+        "DQ-50",
+        "DQ-55",
+        "term:pretrain-dependency"
+      ]
+    },
+    {
+      "id": "DQ-57",
+      "title": "DownloadPlan 및 4계층 Pipeline 연계 계약(ResolvedPipelineResources) 이원화",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "순수 해석 엔진의 출력 계약을 resources-2 다운로더가 소비하는 DownloadPlan(lang, download_method, should_fetch_manifest, items: Vec<DownloadItem>, cached_items: Vec<ResolvedModel>)과 4계층 stanza-pipeline이 소비하는 ResolvedPipelineResources(lang, download_method, processors: BTreeMap<String, ResolvedProcessor>, dependencies: Vec<ResolvedModel>, missing_models: Vec<ResolvedModel>, 오프라인 검증 메서드 ensure_all_present) 두 종(#[non_exhaustive], Send + Sync)으로 분리 확정합니다.",
+      "rationale": "다운로드 실행 계획과 파이프라인 초기화 리소스 소비 계약을 명확히 분리하여 resources-2 및 4계층 pipeline 아크가 비파괴적으로 연계되도록 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-18",
+        "DQ-47",
+        "DQ-49",
+        "DQ-54",
+        "DQ-55",
+        "DQ-56"
+      ]
+    },
+    {
+      "id": "DQ-58",
+      "title": "최상위 stanza 파사드 3계층 1차 개통 및 도메인 용어집 3종 보강",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "최상위 stanza 파사드(src/lib.rs)에 prelude를 신설하지 않고 resources-1 핵심 공개 타입 10종(DownloadMethod, ResourceConfig, ResourceManifest, ResourceCache, InstalledInventory, ResourceRequest, PackageSpec, ProcessorSpec, DownloadPlan, ResolvedPipelineResources)과 모듈 resources(pub use stanza_resources as resources)를 직접 재노출하며, 원격 다운로더 진입점(download, DownloadOptions)은 resources-2에서 개통하고 미구현 스텁으로 선노출하지 않습니다. 동시에 docs/decisions/glossary.json에 도메인 용어 3종(term:resource-manifest, term:download-method, term:pretrain-dependency)을 추가 등재합니다.",
+      "rationale": "DQ-5의 순차 개통 원칙에 따라 DownloadMethod를 비롯한 3계층 오프라인 핵심 표면을 최상위에서 바로 사용할 수 있게 하면서 미구현 원격 다운로드 기호 선노출을 방지하고 3계층 핵심 용어를 원장에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-5",
+        "DQ-45",
+        "DQ-49",
+        "DQ-50",
+        "DQ-52",
+        "DQ-54",
+        "DQ-55",
+        "DQ-57",
+        "term:resource-manifest",
+        "term:download-method",
+        "term:pretrain-dependency"
+      ]
     }
   ]
 }

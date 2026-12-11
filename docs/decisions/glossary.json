@@ -106,6 +106,48 @@
         "udtools validation",
         "CoNLL-U validation"
       ]
+    },
+    {
+      "id": "term:resource-manifest",
+      "title": "리소스 매니페스트 (Resource Manifest)",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "Stanza 릴리스 버전별로 지원 언어·프로세서·패키지 목록, 체크섬, 모델 의존성 및 원격 배포 기준 URL을 기록하는 버전 고정 JSON 명세입니다.",
+      "definition": "stanfordnlp/stanza-resources 저장소에서 리소스 호환 버전 단위(예: resources_1.15.0.json)로 배포하는 JSON 매니페스트로, 언어별 기본 패키지·기본 프로세서·기본 의존성, 프로세서별 모델 체크섬과 선행 의존성, 그리고 언어·패키지 별칭을 정의하는 단일 기준 문서입니다.",
+      "aliases": [
+        "resources.json",
+        "resources_<ver>.json",
+        "ResourceManifest",
+        "Stanza resource manifest"
+      ]
+    },
+    {
+      "id": "term:download-method",
+      "title": "리소스 다운로드 정책 (DownloadMethod)",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "파이프라인 초기화와 리소스 조회 시 오프라인 전용, 로컬 캐시 재사용, 원격 매니페스트 최신화 동작을 제어하는 정책 열거형입니다.",
+      "definition": "로컬 캐시에 모델이 이미 존재하는지 여부와 원격 저장소에서 매니페스트 및 누락 모델을 내려받을지 여부를 결정하는 3계층 정책 열거형으로, 네트워크 접근 차단(None), 로컬 재사용 우선(ReuseResources), 원격 매니페스트 최신화(DownloadResources) 모드를 구분합니다.",
+      "aliases": [
+        "DownloadMethod",
+        "download_method",
+        "resource download policy"
+      ]
+    },
+    {
+      "id": "term:pretrain-dependency",
+      "title": "보조 사전학습 모델 의존성 (Pretrain Dependency)",
+      "phase": "resources-1",
+      "date": "2026-12-11",
+      "summary": "개별 신경망 태스크 모델이 추론 시 선행으로 요구하는 정적 단어 벡터(pretrain) 및 전·후방 문자 언어 모델(forward_charlm, backward_charlm) 의존 리소스입니다.",
+      "definition": "품사 태거(POS), 의존 구문 분석기(Depparse), 개체명 인식기(NER) 등 태스크 모델이 직접 실행되기 위해 로컬 캐시에 함께 존재해야 하는 보조 사전학습 표현 모델로, 매니페스트의 default_dependencies 또는 모델별 dependencies 항목을 통해 재귀적으로 전개됩니다.",
+      "aliases": [
+        "PRETRAIN_NAMES",
+        "pretrain",
+        "forward_charlm",
+        "backward_charlm",
+        "model dependency"
+      ]
     }
   ]
 }

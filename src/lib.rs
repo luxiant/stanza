@@ -11,8 +11,12 @@
 //! (`Document`, `Sentence`, `Token`, `Word`, `Span`, coreference types, `TokenId`, `WordId`,
 //! `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`,
 //! `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, and CoNLL-U Level 1/2
-//! validation types and entry points). Higher-layer entry points (`Pipeline`, `download`,
-//! and others) will be exposed incrementally in their respective arcs.
+//! validation types and entry points), and the layer-3 offline resource domain surface
+//! (`resources`, `DownloadMethod`, `ResourceConfig`, `ResourceManifest`, `ResourceCache`,
+//! `InstalledInventory`, `ResourceRequest`, `PackageSpec`, `ProcessorSpec`, `DownloadPlan`,
+//! and `ResolvedPipelineResources`). Remote download entry points (`download`, `DownloadOptions`)
+//! and layer-4+ pipeline entry points (`Pipeline`, `MultilingualPipeline`) will be exposed
+//! incrementally in their respective phases and arcs.
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -21,6 +25,7 @@
 // DD:DQ-29 — Re-export layer-2 doc-1 core types and doc/conll modules at the crate root.
 // DD:DQ-32 — Re-export CorefWordIndex, ConllReadOptions, and ConllWriteOptions at the crate root.
 // DD:DQ-43 — Complete layer-2 root re-exports with Tree, Vocab hierarchy, validator APIs, and modules.
+// DD:DQ-58 — Re-export layer-3 resources module and ten core offline resource types at the crate root.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -39,3 +44,8 @@ pub use stanza_infra::paths::{
     self, ENV_RESOURCES_DIR, default_resources_dir, resolve_resources_dir,
 };
 pub use stanza_infra::{diag, serde};
+pub use stanza_resources as resources;
+pub use stanza_resources::{
+    DownloadMethod, DownloadPlan, InstalledInventory, PackageSpec, ProcessorSpec,
+    ResolvedPipelineResources, ResourceCache, ResourceConfig, ResourceManifest, ResourceRequest,
+};
