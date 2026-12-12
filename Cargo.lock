@@ -1653,6 +1653,7 @@ name = "stanza-models"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
  "stanza-doc",
  "stanza-infra",
  "stanza-nn",

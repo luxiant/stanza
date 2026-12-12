@@ -10,15 +10,16 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use stanza_infra::serde as infra_serde;
 use stanza_infra::{Result, StanzaError};
 use stanza_nn::{
-    AttentionKind, BasicAttention, BiLstm, Checkpoint, CheckpointFormat, CheckpointLoadOptions,
-    CheckpointMetadata, CheckpointValue, ComputeDevice, DType, DeterministicRng, Dropout,
-    Embedding, ExecutionMode, InitStrategy, Linear, LstmConfig, Param, ParamScope, ParamStore,
-    Tensor, save_checkpoint,
+    AttentionKind, BasicAttention, BiLstm, CharLm, Checkpoint, CheckpointFormat,
+    CheckpointLoadOptions, CheckpointMetadata, CheckpointValue, ComputeDevice, ContextualEmbedder,
+    DType, DeterministicRng, Dropout, Embedding, ExecutionMode, InitStrategy, Linear, LstmConfig,
+    Param, ParamScope, ParamStore, Pretrain, Tensor, save_checkpoint,
 };
 
 use crate::common::{
@@ -27,6 +28,7 @@ use crate::common::{
     new_param_store, nll_loss_with_ignore, sort_by_length_desc, unsort_vec,
     usize_slice_to_u32_tensor,
 };
+use crate::lemma::contextual::LemmaClassifierModel;
 use crate::lemma::edit::EditOperation;
 use crate::lemma::gzip_std::{DEFAULT_MAX_GZIP_OUTPUT_BYTES, gunzip_with_limit, is_gzip_bytes};
 use crate::mwt::model::parse_attention_kind;
@@ -1042,6 +1044,7 @@ pub struct LemmaModel {
     pos_dict: BTreeMap<String, BTreeMap<String, String>>,
     store: ParamStore,
     neural: Option<LemmaNeuralCore>,
+    contextual_lemmatizers: Vec<Arc<LemmaClassifierModel>>,
 }
 
 impl LemmaModel {
@@ -1090,7 +1093,92 @@ impl LemmaModel {
             pos_dict,
             store,
             neural,
+            contextual_lemmatizers: Vec::new(),
         })
+    }
+
+    /// Attaches ordered contextual lemma classifiers (`contextual_lemmatizers[0]` has highest precedence).
+    pub fn with_contextual_lemmatizers(
+        mut self,
+        classifiers: Vec<Arc<LemmaClassifierModel>>,
+    ) -> Self {
+        self.contextual_lemmatizers = classifiers;
+        self
+    }
+
+    /// Returns the attached contextual lemma classifiers.
+    pub fn contextual_lemmatizers(&self) -> &[Arc<LemmaClassifierModel>] {
+        &self.contextual_lemmatizers
+    }
+
+    /// Returns `true` when at least one contextual lemma classifier is attached.
+    pub fn has_contextual_lemmatizers(&self) -> bool {
+        !self.contextual_lemmatizers.is_empty()
+    }
+
+    /// Returns `true` when any attached contextual classifier targets `(word, upos)`
+    /// (`word.to_lowercase() in target_words && upos in target_upos`), used to keep
+    /// context-dependent words out of the static LRU cache (`DQ-151`).
+    pub fn is_contextual_target(&self, word: &str, upos: &str) -> bool {
+        self.contextual_lemmatizers
+            .iter()
+            .any(|clf| clf.is_target(word, upos))
+    }
+
+    /// Applies attached contextual lemma classifiers in reverse order so that the first
+    /// classifier in `self.contextual_lemmatizers` has highest priority (`lemma/trainer.py:236`).
+    pub fn update_contextual_preds(
+        &self,
+        sentence_words: &[Vec<String>],
+        sentence_tags: &[Vec<String>],
+        preds: &mut [String],
+    ) -> Result<()> {
+        // DD:DQ-151 — Applies contextual classifiers in reverse order so the first classifier wins precedence.
+        if self.contextual_lemmatizers.is_empty() {
+            return Ok(());
+        }
+        let mut sent_offsets = Vec::with_capacity(sentence_words.len());
+        let mut cursor = 0usize;
+        for words in sentence_words {
+            sent_offsets.push(cursor);
+            cursor += words.len();
+        }
+        if cursor != preds.len() {
+            return Err(StanzaError::model(
+                "lemma",
+                format!(
+                    "flat prediction length ({}) does not match total sentence word count ({cursor})",
+                    preds.len()
+                ),
+            ));
+        }
+
+        for clf in self.contextual_lemmatizers.iter().rev() {
+            let mut pred_idx = Vec::new();
+            let mut pred_sent_words = Vec::new();
+            let mut pred_sent_tags = Vec::new();
+            let mut flat_targets = Vec::new();
+
+            for (sent_id, (words, tags)) in
+                sentence_words.iter().zip(sentence_tags.iter()).enumerate()
+            {
+                let base_offset = sent_offsets[sent_id];
+                for word_idx in clf.target_indices(words, tags) {
+                    pred_idx.push(word_idx);
+                    pred_sent_words.push(words.clone());
+                    pred_sent_tags.push(tags.clone());
+                    flat_targets.push(base_offset + word_idx);
+                }
+            }
+            if pred_idx.is_empty() {
+                continue;
+            }
+            let contextual_preds = clf.predict(&pred_idx, &pred_sent_words, &pred_sent_tags)?;
+            for (flat_pos, lemma) in flat_targets.into_iter().zip(contextual_preds) {
+                preds[flat_pos] = lemma;
+            }
+        }
+        Ok(())
     }
 
     /// Converts legacy `(word_dict, composite_dict)` tables into the canonical `pos_dict` layout
@@ -1397,34 +1485,27 @@ impl LemmaModel {
         }
     }
 
-    /// Restores a [`LemmaModel`] from a loaded [`Checkpoint`] (canonical bundle or `.pt`).
+    /// Restores a [`LemmaModel`] from a loaded [`Checkpoint`] without auxiliary foundation models.
     ///
-    /// Rejects non-empty `contextual` (`LemmaClassifier`) payloads with `E406`, rejects v2
-    /// pickle dicts with `E403`, and decompresses v3 gzip+JSON dicts using the pure-`std` decoder.
+    /// Rejects v2 pickle dicts with `E403`, decompresses v3 gzip+JSON dicts using the pure-`std`
+    /// decoder, and delegates embedded `'contextual'` classifiers to
+    /// [`LemmaModel::from_checkpoint_with_aux`].
     pub fn from_checkpoint(checkpoint: &Checkpoint, device: ComputeDevice) -> Result<Self> {
-        // Guard against non-empty contextual LemmaClassifier entries (deferred to models-2).
-        if let Some(ctx_val) = checkpoint.metadata.extras.get("contextual") {
-            match ctx_val {
-                CheckpointValue::Null => {}
-                CheckpointValue::List(items) if items.is_empty() => {}
-                CheckpointValue::List(items) => {
-                    return Err(StanzaError::model(
-                        "lemma",
-                        format!(
-                            "checkpoint contains {} contextual LemmaClassifier model(s), which are not yet supported in models-1",
-                            items.len()
-                        ),
-                    ));
-                }
-                _ => {
-                    return Err(StanzaError::model(
-                        "lemma",
-                        "invalid 'contextual' field in lemma checkpoint metadata",
-                    ));
-                }
-            }
-        }
+        Self::from_checkpoint_with_aux(checkpoint, device, None, None, None, None)
+    }
 
+    /// Restores a [`LemmaModel`] from a [`Checkpoint`] with optional shared auxiliary models
+    /// (`Pretrain`, forward/backward `CharLm`, and `ContextualEmbedder`) required by embedded
+    /// `'contextual'` [`LemmaClassifierModel`] entries (`DQ-151`, `STOP-0` ruling 1).
+    pub fn from_checkpoint_with_aux(
+        checkpoint: &Checkpoint,
+        device: ComputeDevice,
+        pretrain: Option<Arc<Pretrain>>,
+        charmodel_forward: Option<Arc<CharLm>>,
+        charmodel_backward: Option<Arc<CharLm>>,
+        bert_embedder: Option<Arc<dyn ContextualEmbedder>>,
+    ) -> Result<Self> {
+        // DD:DQ-151 — Loads embedded contextual LemmaClassifier models from canonical bundles or dict-structured checkpoints.
         let vocab_map = match checkpoint.metadata.extras.get("vocab") {
             Some(CheckpointValue::Map(m)) => m,
             _ => {
@@ -1450,12 +1531,12 @@ impl LemmaModel {
         let pos_dict = parse_lemma_dicts(&checkpoint.metadata.extras)?;
 
         let mut rng = DeterministicRng::from_u64(0);
-        let model = Self::new(
+        let mut model = Self::new(
             config.clone(),
             char_vocab,
             pos_vocab,
             pos_dict,
-            device,
+            device.clone(),
             &mut rng,
         )?;
 
@@ -1463,11 +1544,90 @@ impl LemmaModel {
             let mut load_ckpt =
                 Checkpoint::new(checkpoint.format).with_metadata(checkpoint.metadata.clone());
             for (k, v) in &checkpoint.tensors {
-                if k.as_str() != "SOS_tensor" && !k.starts_with("contextual_embedding.") {
+                if k.as_str() != "SOS_tensor"
+                    && !k.starts_with("contextual_embedding.")
+                    && !k.starts_with("contextual.")
+                {
                     load_ckpt.insert_tensor(k.clone(), v.clone());
                 }
             }
             load_ckpt.load_into_store(&model.store, true)?;
+        }
+
+        if let Some(ctx_val) = checkpoint.metadata.extras.get("contextual") {
+            let entries: Vec<(usize, &BTreeMap<String, CheckpointValue>)> = match ctx_val {
+                CheckpointValue::Null => Vec::new(),
+                CheckpointValue::List(items) => {
+                    let mut out = Vec::with_capacity(items.len());
+                    for (idx, item) in items.iter().enumerate() {
+                        let CheckpointValue::Map(map) = item else {
+                            return Err(StanzaError::model(
+                                "lemma",
+                                format!("contextual entry {idx} must be a map"),
+                            ));
+                        };
+                        out.push((idx, map));
+                    }
+                    out
+                }
+                CheckpointValue::Map(map) => {
+                    let mut pairs: Vec<(usize, &BTreeMap<String, CheckpointValue>)> =
+                        Vec::with_capacity(map.len());
+                    for (k, v) in map {
+                        let idx = k.parse::<usize>().map_err(|_| {
+                            StanzaError::model(
+                                "lemma",
+                                format!("contextual map key '{k}' must be a non-negative integer"),
+                            )
+                        })?;
+                        let CheckpointValue::Map(inner) = v else {
+                            return Err(StanzaError::model(
+                                "lemma",
+                                format!("contextual entry '{k}' must be a map"),
+                            ));
+                        };
+                        pairs.push((idx, inner));
+                    }
+                    pairs.sort_by_key(|(idx, _)| *idx);
+                    pairs
+                }
+                _ => {
+                    return Err(StanzaError::model(
+                        "lemma",
+                        "invalid 'contextual' field in lemma checkpoint metadata",
+                    ));
+                }
+            };
+
+            let mut classifiers = Vec::with_capacity(entries.len());
+            for (idx, entry_meta) in entries {
+                let prefix = format!("contextual.{idx}.");
+                let mut sub_tensors = BTreeMap::new();
+                for (k, v) in &checkpoint.tensors {
+                    if let Some(rest) = k.strip_prefix(&prefix) {
+                        sub_tensors.insert(rest.to_string(), v.clone());
+                    }
+                }
+                if sub_tensors.is_empty() {
+                    return Err(StanzaError::model(
+                        "lemma",
+                        format!(
+                            "contextual classifier #{idx} tensors are missing from checkpoint; convert legacy list-in-.pt checkpoint to a canonical safetensors bundle or provide a standalone classifier file"
+                        ),
+                    ));
+                }
+                let clf = LemmaClassifierModel::from_embedded(
+                    entry_meta,
+                    &sub_tensors,
+                    device.clone(),
+                    pretrain.clone(),
+                    charmodel_forward.clone(),
+                    charmodel_backward.clone(),
+                    bert_embedder.clone(),
+                )?;
+                classifiers.push(Arc::new(clf));
+            }
+            model.contextual_lemmatizers = classifiers;
         }
 
         Ok(model)
@@ -1475,11 +1635,57 @@ impl LemmaModel {
 
     /// Loads a [`LemmaModel`] from disk (`.safetensors`, bundle directory, ZIP `.pt`, or legacy `.pt`).
     pub fn load(path: impl AsRef<Path>, device: ComputeDevice) -> Result<Self> {
-        let ckpt = load_model_bundle(path, &device, &CheckpointLoadOptions::new())?;
-        Self::from_checkpoint(&ckpt, device)
+        Self::load_with_aux(
+            path,
+            device,
+            &CheckpointLoadOptions::new(),
+            None,
+            None,
+            None,
+            None,
+        )
     }
 
-    /// Exports this model to a [`Checkpoint`] with canonical plain JSON `pos_dict` metadata.
+    /// Loads a [`LemmaModel`] from disk with optional auxiliary foundation models and dict-in-`.pt`
+    /// `'contextual'` second-pass tensor loading (`DQ-151`, `STOP-0` ruling 1).
+    pub fn load_with_aux(
+        path: impl AsRef<Path>,
+        device: ComputeDevice,
+        options: &CheckpointLoadOptions,
+        pretrain: Option<Arc<Pretrain>>,
+        charmodel_forward: Option<Arc<CharLm>>,
+        charmodel_backward: Option<Arc<CharLm>>,
+        bert_embedder: Option<Arc<dyn ContextualEmbedder>>,
+    ) -> Result<Self> {
+        let path_ref = path.as_ref();
+        let mut ckpt = load_model_bundle(path_ref, &device, options)?;
+
+        // For dict-structured `.pt` contextual payloads, attempt a second-pass extraction under "contextual".
+        let needs_second_pass = matches!(
+            ckpt.metadata.extras.get("contextual"),
+            Some(CheckpointValue::Map(m)) if !m.is_empty()
+        ) && !ckpt.tensors.keys().any(|k| k.starts_with("contextual."));
+        if needs_second_pass && !path_ref.is_dir() {
+            let ctx_opts = options.clone().with_top_level_key("contextual");
+            if let Ok(ctx_ckpt) = load_model_bundle(path_ref, &device, &ctx_opts) {
+                for (k, v) in ctx_ckpt.tensors {
+                    ckpt.insert_tensor(format!("contextual.{k}"), v);
+                }
+            }
+        }
+
+        Self::from_checkpoint_with_aux(
+            &ckpt,
+            device,
+            pretrain,
+            charmodel_forward,
+            charmodel_backward,
+            bert_embedder,
+        )
+    }
+
+    /// Exports this model to a [`Checkpoint`] with canonical plain JSON `pos_dict` metadata
+    /// and embedded `contextual.{i}.*` tensors for any attached [`LemmaClassifierModel`]s.
     pub fn to_checkpoint(&self) -> Result<Checkpoint> {
         let mut metadata = CheckpointMetadata::new().with_model_kind("lemma");
         metadata.config = self.config.to_checkpoint_map();
@@ -1506,14 +1712,26 @@ impl LemmaModel {
             "dicts_version".to_string(),
             CheckpointValue::Int(DICTS_VERSION_POS_JSON_GZIP),
         );
-        metadata
-            .extras
-            .insert("contextual".to_string(), CheckpointValue::List(Vec::new()));
+        let contextual_meta: Vec<CheckpointValue> = self
+            .contextual_lemmatizers
+            .iter()
+            .map(|clf| clf.to_metadata_value())
+            .collect();
+        metadata.extras.insert(
+            "contextual".to_string(),
+            CheckpointValue::List(contextual_meta),
+        );
 
         let mut checkpoint =
             Checkpoint::new(CheckpointFormat::SafetensorsBundle).with_metadata(metadata);
         if !self.config.dict_only {
             for (name, tensor) in self.store.export_tensors()? {
+                checkpoint.insert_tensor(name, tensor);
+            }
+        }
+        for (idx, clf) in self.contextual_lemmatizers.iter().enumerate() {
+            let prefix = format!("contextual.{idx}");
+            for (name, tensor) in clf.export_prefixed_tensors(&prefix)? {
                 checkpoint.insert_tensor(name, tensor);
             }
         }

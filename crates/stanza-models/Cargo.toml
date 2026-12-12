@@ -19,3 +19,4 @@ stanza-resources.workspace = true
 stanza-pipeline.workspace = true
 stanza-nn.workspace = true
 serde.workspace = true
+serde_json.workspace = true

@@ -11,25 +11,27 @@
 //! (`Document`, `Sentence`, `Token`, `Word`, `Span`, coreference types, `TokenId`, `WordId`,
 //! `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`,
 //! `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, and CoNLL-U Level 1/2
-//! validation types and entry points), and the complete layer-3 resource management surface
+//! validation types and entry points), the complete layer-3 resource management surface
 //! (`resources`, `DownloadMethod`, `ResourceConfig`, `ResourceManifest`, `ResourceCache`,
 //! `InstalledInventory`, `ResourceRequest`, `PackageSpec`, `ProcessorSpec`, `DownloadPlan`,
 //! `ResolvedPipelineResources`, `download`, `download_with_options`, `prepare_pipeline_resources`,
 //! `DownloadOptions`, `DownloadReport`, `ProxyConfig`, `TransportConfig`, `ExtractOptions`,
-//! and `ExtractReport`), and the complete layer-4 pipeline surface (`pipeline`, `Processor`,
+//! and `ExtractReport`), the complete layer-4 pipeline surface (`pipeline`, `Processor`,
 //! `ProcessorFactory`, `ProcessorContext`, `DeviceSpec`, `ProcessorConfig`, `ConfigValue`,
 //! `Requirement`, `ProcessorSpecEntry`, `ExecutionPlan`, `ProcessorRegistry`, `Pipeline`,
 //! `PipelineOptions`, `PipelineInput`, `PipelineStream`, `DEFAULT_STREAM_BATCH_SIZE`,
 //! `MultilingualPipeline`, `MultilingualPipelineOptions`, `LanguageDetector`, and
-//! `DEFAULT_MULTILINGUAL_CACHE_SIZE`), and the complete layer-5 neural network foundation surface
+//! `DEFAULT_MULTILINGUAL_CACHE_SIZE`), the complete layer-5 neural network foundation surface
 //! (`nn` exposing all 16 modules, plus 13 root re-exports: `ComputeDevice`, `DeviceRequest`,
 //! `DType`, `Tensor`, `ParamStore`, `Checkpoint`, `CheckpointFormat`, `CheckpointLoadOptions`,
 //! `FoundationCache`, `Pretrain`, `CharLm`, `ContextualEmbedder`, and `LoraAdapter`),
-//! and the stage-1 layer-6 neural model surface (`models` exposing all 8 UD modules, plus
-//! 14 root re-exports: `default_registry`, `register_models`, `default_pipeline_options`,
+//! and the stage-2 layer-6 neural model surface (`models` exposing all 13 modules, plus
+//! 24 root re-exports: `default_registry`, `register_models`, `default_pipeline_options`,
 //! `default_multilingual_options`, `TokenizerModel`, `MwtModel`, `PosModel`, `LemmaModel`,
 //! `DepparseModel`, `TokenizeProcessor`, `MwtProcessor`, `PosProcessor`, `LemmaProcessor`,
-//! and `DepparseProcessor`).
+//! `DepparseProcessor`, `HfSubwordTokenizer`, `LemmaClassifierModel`, `NerModel`,
+//! `SentimentModel`, `LangIdModel`, `MorphSegModel`, `NerProcessor`, `SentimentProcessor`,
+//! `LangIdProcessor`, and `MorphSegProcessor`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -45,6 +47,7 @@
 // DD:DQ-115 — Open layer-5 stage-1 facade with nn module and eight foundational root re-exports.
 // DD:DQ-132 — Complete layer-5 facade with 16-module nn surface and five shared root entry points (13 total).
 // DD:DQ-145 — Open layer-6 stage-1 facade with models module and 14 core UD root re-exports while preserving pipeline types.
+// DD:DQ-157 — Open layer-6 stage-2 facade with 13-module models surface and 10 applied root re-exports (24 total) without prelude.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -65,8 +68,10 @@ pub use stanza_infra::paths::{
 pub use stanza_infra::{diag, serde};
 pub use stanza_models as models;
 pub use stanza_models::{
-    DepparseModel, DepparseProcessor, LemmaModel, LemmaProcessor, MwtModel, MwtProcessor, PosModel,
-    PosProcessor, TokenizeProcessor, TokenizerModel, default_multilingual_options,
+    DepparseModel, DepparseProcessor, HfSubwordTokenizer, LangIdModel, LangIdProcessor,
+    LemmaClassifierModel, LemmaModel, LemmaProcessor, MorphSegModel, MorphSegProcessor, MwtModel,
+    MwtProcessor, NerModel, NerProcessor, PosModel, PosProcessor, SentimentModel,
+    SentimentProcessor, TokenizeProcessor, TokenizerModel, default_multilingual_options,
     default_pipeline_options, default_registry, register_models,
 };
 pub use stanza_nn as nn;

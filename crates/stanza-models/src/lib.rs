@@ -1,31 +1,40 @@
 //! Layer-6 task-specific neural NLP models and processors for Rust Stanza.
 //!
 //! Depends unidirectionally on layers 1 through 5 (`stanza-infra`, `stanza-doc`,
-//! `stanza-resources`, `stanza-pipeline`, `stanza-nn`) plus `serde`, exposing
-//! `Send + Sync` single-model inference and training entry points alongside
+//! `stanza-resources`, `stanza-pipeline`, `stanza-nn`) plus `serde` and `serde_json`,
+//! exposing `Send + Sync` single-model inference and training entry points alongside
 //! layer-4 [`stanza_pipeline::Processor`] and [`stanza_pipeline::ProcessorFactory`]
-//! implementations across eight modules (`bridge`, `common`, `tokenize`, `mwt`,
-//! `pos`, `lemma`, `depparse`, `registry`).
+//! implementations across all 13 modules: `bridge`, `common`, `subword`, `tokenize`,
+//! `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`, and
+//! `registry`.
 
 #![deny(unsafe_code)]
 
 // DD:DQ-134 — Establishes layer-6 crates/stanza-models with unidirectional dependencies on layers 1 through 5.
 // DD:DQ-136 — Keeps zero new workspace dependencies, isolates external types, and guarantees Send + Sync public contracts.
-// DD:DQ-144 — Exposes 8 layer-6 modules including registry bundle and pipeline option builders.
+// DD:DQ-144 — Exposes layer-6 registry bundle and pipeline option builders.
+// DD:DQ-148 — Expands crates/stanza-models non-destructively to 13 modules with zero new workspace crates.
+// DD:DQ-156 — Exposes register_applied_models alongside register_ud_models and nine-factory register_models.
 
 pub mod bridge;
 pub mod common;
 pub mod depparse;
+pub mod langid;
 pub mod lemma;
+pub mod morphseg;
 pub mod mwt;
+pub mod ner;
 pub mod pos;
 pub mod registry;
+pub mod sentiment;
+pub mod subword;
 pub mod tokenize;
 
 pub use bridge::{
-    backward_charlm_path, dependency_path, device_spec_to_request, forward_charlm_path,
-    foundation_cache_from_context, optional_model_path, pretrain_path, primary_model_path,
-    resolve_compute_device,
+    backward_charlm_path, bert_model_dir_from_config, dependency_path, device_spec_to_request,
+    forward_charlm_path, foundation_cache_from_context, get_or_load_contextual_embedder,
+    load_lora_adapter_from_path, load_transformer_embedder, load_transformer_embedder_with_lora,
+    optional_model_path, pretrain_path, primary_model_path, resolve_compute_device,
 };
 pub use common::{
     ConfigReader, DeltaVocab, SEQ2SEQ_EOS, SEQ2SEQ_EOS_ID, SEQ2SEQ_PAD_ID, SEQ2SEQ_SOS,
@@ -39,14 +48,37 @@ pub use depparse::{
     DepparseProcessor, DepparseProcessorFactory, DepparseWordInput, HeadConstraintViolation,
     deprel_constraint_group, find_head_constraint_violations, resolve_head_constraint_violations,
 };
-pub use lemma::{EditOperation, LemmaConfig, LemmaModel, LemmaProcessor, LemmaProcessorFactory};
+pub use langid::{
+    DEFAULT_LANGID_BATCH_SIZE, DEFAULT_LANGID_MAX_SEQ_LENGTH, LANGID_PAD_TOKEN, LANGID_UNK_TOKEN,
+    LangIdConfig, LangIdModel, LangIdProcessor, LangIdProcessorFactory, clean_text,
+    normalize_langid_code,
+};
+pub use lemma::{
+    EditOperation, LemmaClassifierConfig, LemmaClassifierKind, LemmaClassifierModel, LemmaConfig,
+    LemmaModel, LemmaProcessor, LemmaProcessorFactory,
+};
+pub use morphseg::{
+    DEFAULT_MORPHSEG_BATCH_SIZE, DEFAULT_MORPHSEG_DELIMITER, MORPHSEG_BMES_TAGS, MorphSegConfig,
+    MorphSegModel, MorphSegProcessor, MorphSegProcessorFactory, build_default_bmes_vocab,
+    decode_bmes_morphemes, encode_morphemes_to_bmes, is_punctuation_only,
+};
 pub use mwt::{MwtConfig, MwtModel, MwtProcessor, MwtProcessorFactory};
+pub use ner::{
+    DEFAULT_NER_BATCH_SIZE, DEFAULT_NER_MAX_BATCH_WORDS, NerConfig, NerModel, NerProcessor,
+    NerProcessorFactory, basic_to_bio, bio2_to_bioes, fix_singleton_tags, is_basic_scheme,
+    is_bio_scheme, merge_tags, remap_legacy_ner_state_dict, to_bio2,
+};
 pub use pos::{
     PosBatchLogits, PosConfig, PosGoldTags, PosModel, PosPrediction, PosProcessor,
     PosProcessorFactory, TagColumnLink, remap_legacy_state_dict,
 };
 pub use registry::{
-    default_multilingual_options, default_pipeline_options, default_registry, register_models,
-    register_ud_models,
+    default_multilingual_options, default_pipeline_options, default_registry,
+    register_applied_models, register_models, register_ud_models,
 };
+pub use sentiment::{
+    ClassifierModelType, ConvFilterSpec, DEFAULT_SENTIMENT_BATCH_SIZE, ExtraVectorsMode,
+    SentimentConfig, SentimentModel, SentimentProcessor, SentimentProcessorFactory, WordVecType,
+};
+pub use subword::{HfSubwordTokenizer, load_hf_transformer_config};
 pub use tokenize::{TokenizeProcessor, TokenizeProcessorFactory, TokenizerConfig, TokenizerModel};

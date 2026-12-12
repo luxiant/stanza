@@ -16,9 +16,9 @@ use stanza_pipeline::{
 
 use crate::bridge::{
     backward_charlm_path, forward_charlm_path, foundation_cache_from_context, pretrain_path,
-    primary_model_path, resolve_compute_device,
+    primary_model_path, resolve_compute_device, resolve_contextual_embedder_for_processor,
 };
-use crate::common::{chunk_by_max_tokens, sort_by_length_desc, unsort_vec};
+use crate::common::{chunk_by_max_tokens, load_model_bundle, sort_by_length_desc, unsort_vec};
 use crate::depparse::model::{DepparseModel, DepparsePrediction, DepparseWordInput};
 
 /// Deep biaffine Universal Dependencies graph parser processor (`name = "depparse"`).
@@ -208,6 +208,9 @@ impl ProcessorFactory for DepparseProcessorFactory {
             Some(path) => Some(cache.load_charlm(&path, &load_opts)?),
             None => None,
         };
+        let ckpt = load_model_bundle(&model_path, &device, &load_opts)?;
+        let bert_embedder =
+            resolve_contextual_embedder_for_processor(config, &cache, &model_path, &ckpt, &device)?;
 
         let model = DepparseModel::load(
             &model_path,
@@ -216,7 +219,7 @@ impl ProcessorFactory for DepparseProcessorFactory {
             pretrain,
             forward_charlm,
             backward_charlm,
-            None,
+            bert_embedder,
         )?;
         let reqs = self.requires(config)?;
         let mut proc = DepparseProcessor::new(Arc::new(model)).with_requires(reqs);

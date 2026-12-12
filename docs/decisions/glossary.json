@@ -420,6 +420,75 @@
         "DeepBiaffine parser",
         "biaffine dependency parser"
       ]
+    },
+    {
+      "id": "term:subword-tokenizer",
+      "title": "서브워드 토크나이저 (Subword Tokenizer)",
+      "phase": "models-2",
+      "date": "2026-12-12",
+      "summary": "Hugging Face tokenizer.json 명세를 해석하여 단어 시퀀스를 WordPiece·BPE·Unigram 서브워드 ID와 단어 정렬 구간(word_spans)으로 변환하는 순수 Rust 토크나이저입니다.",
+      "definition": "외부 C/Oniguruma 의존성 없이 Normalizer, PreTokenizer, WordPiece·BPE·Unigram 분할 알고리즘, added_tokens 및 PostProcessor를 순수 Rust로 실행하여 5계층 SubwordTokenizer 트레이트와 TransformerEncoder 입력(SubwordBatch)을 연결하는 토크나이징 계층입니다.",
+      "aliases": [
+        "HfSubwordTokenizer",
+        "SubwordTokenizer",
+        "tokenizer.json",
+        "WordPiece / BPE / Unigram tokenizer"
+      ]
+    },
+    {
+      "id": "term:ner-tagger",
+      "title": "신경망 개체명 인식기 (Neural NER Tagger)",
+      "phase": "models-2",
+      "date": "2026-12-12",
+      "summary": "단어·Pretrain·CharLM·문맥 임베딩 위의 순환 인코더와 선형 체인 CRF Viterbi 디코딩으로 토큰별 BIOES 개체명 태그와 Span 목록을 예측하는 모델입니다.",
+      "definition": "다중 표현 입력을 양방향 순환 인코더와 LinearChainCrf로 처리하여 최적 BIOES 태그 시퀀스를 산출하고, 단일 또는 다중 NER 패키지의 예측 결과를 병합한 뒤 2계층 Sentence::build_ents()로 개체명 Span 목록을 구축하는 Stanza 개체명 인식 모델입니다.",
+      "aliases": [
+        "NerModel",
+        "NerProcessor",
+        "NERTagger",
+        "sequence labeling NER"
+      ]
+    },
+    {
+      "id": "term:text-classifier",
+      "title": "문장 감성·텍스트 분류기 (Text / Sentiment Classifier)",
+      "phase": "models-2",
+      "date": "2026-12-12",
+      "summary": "Pretrain·CharLM·Transformer 표현과 TextCNN 또는 순환·선형 분류 헤드로 문장 단위 감성·범주 레이블을 예측하는 모델입니다.",
+      "definition": "문장의 토큰 시퀀스 표현에 다중 커널 1D 합성곱·시간축 최대 풀링(TextCnn) 또는 변형 분류 헤드를 적용하여 문장 클래스 로짓을 산출하고, 예측된 정수 감성 레이블을 2계층 Sentence::sentiment 및 # sentiment 주석과 동기화하는 Stanza 문장 분류 모델입니다.",
+      "aliases": [
+        "SentimentModel",
+        "SentimentProcessor",
+        "CNNClassifier",
+        "sentiment classifier"
+      ]
+    },
+    {
+      "id": "term:langid-classifier",
+      "title": "신경망 언어 식별기 (Neural Language Identifier)",
+      "phase": "models-2",
+      "date": "2026-12-12",
+      "summary": "문서의 문자 시퀀스로부터 언어를 예측하고 선택적 허용 언어 마스킹 및 정준 언어 코드 정규화를 수행하는 문서 수준 분류 모델입니다.",
+      "definition": "원문 텍스트의 문자 표현을 신경망으로 인코딩해 언어별 로짓을 산출하고 lang_subset 마스킹 및 정준 코드 정규화 후 Document::lang에 기록함으로써, 4계층 MultilingualPipeline의 기본 LanguageDetector 경로를 구동하는 Stanza 언어 식별 모델입니다.",
+      "aliases": [
+        "LangIdModel",
+        "LangIdProcessor",
+        "LangIDBiLSTM",
+        "language identifier"
+      ]
+    },
+    {
+      "id": "term:morphseg-segmenter",
+      "title": "신경망 형태소 분절기 (Neural Morphological Segmenter)",
+      "phase": "models-2",
+      "date": "2026-12-12",
+      "summary": "개별 단어의 문자 시퀀스를 형태소 단위 조각 목록으로 분절하여 2계층 Word::morphemes 주석을 채우는 신경망 모델입니다.",
+      "definition": "단어 표면형의 문자 시퀀스를 신경망으로 분석해 형태소 경계 또는 형태소 문자열 목록(Vec<String>)을 예측하고, 2계층 일반 구문 단어의 Word::morphemes 필드에 기록하는 Stanza 형태소 분절 모델입니다.",
+      "aliases": [
+        "MorphSegModel",
+        "MorphSegProcessor",
+        "morphological segmenter"
+      ]
     }
   ]
 }

@@ -10,11 +10,16 @@ use std::sync::{Arc, Mutex};
 use stanza_doc::Document;
 use stanza_infra::constants::ProcessorName;
 use stanza_infra::{Result, StanzaError};
+use stanza_nn::CheckpointLoadOptions;
 use stanza_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 
-use crate::bridge::{primary_model_path, resolve_compute_device};
+use crate::bridge::{
+    backward_charlm_path, bert_model_dir_from_config, forward_charlm_path,
+    foundation_cache_from_context, get_or_load_contextual_embedder, pretrain_path,
+    primary_model_path, resolve_compute_device,
+};
 use crate::lemma::model::{DEFAULT_STORE_RESULTS_SIZE, LemmaModel};
 
 #[derive(Debug, Default)]
@@ -115,11 +120,21 @@ impl LemmaProcessor {
 
     fn annotate_documents(&self, docs: &mut [Document]) -> Result<()> {
         let mut word_pos_list: Vec<(String, String)> = Vec::new();
+        let mut sentence_words: Vec<Vec<String>> = Vec::new();
+        let mut sentence_tags: Vec<Vec<String>> = Vec::new();
         for doc in docs.iter() {
             for sent in doc.sentences() {
+                let mut sw = Vec::new();
+                let mut st = Vec::new();
                 for word in sent.words() {
                     let upos = word.upos().unwrap_or("_").to_string();
-                    word_pos_list.push((word.text().to_string(), upos));
+                    word_pos_list.push((word.text().to_string(), upos.clone()));
+                    sw.push(word.text().to_string());
+                    st.push(upos);
+                }
+                if !sw.is_empty() {
+                    sentence_words.push(sw);
+                    sentence_tags.push(st);
                 }
             }
         }
@@ -127,7 +142,7 @@ impl LemmaProcessor {
             return Ok(());
         }
 
-        let preds = if self.model.config().dict_only {
+        let mut preds = if self.model.config().dict_only {
             let refs: Vec<(&str, &str)> = word_pos_list
                 .iter()
                 .map(|(w, p)| (w.as_str(), p.as_str()))
@@ -145,6 +160,7 @@ impl LemmaProcessor {
                     if let Some(hit) = self.model.lookup_dict(word, pos) {
                         resolved[idx] = Some(hit.to_string());
                     } else if self.store_results
+                        && !self.model.is_contextual_target(word, pos)
                         && let Some(cached) = cache_guard.get(word, pos)
                     {
                         resolved[idx] = Some(cached);
@@ -162,7 +178,10 @@ impl LemmaProcessor {
                         StanzaError::processor(self.name(), "lemma result LRU cache lock poisoned")
                     })?;
                     for ((_, w, p), lem) in to_predict.iter().zip(neural_preds.iter()) {
-                        cache_guard.insert((*w).to_string(), (*p).to_string(), lem.clone());
+                        // DD:DQ-151 — Excludes contextual targets from static LRU cache (drop_contextual).
+                        if !self.model.is_contextual_target(w, p) {
+                            cache_guard.insert((*w).to_string(), (*p).to_string(), lem.clone());
+                        }
                     }
                 }
                 for ((idx, _, _), lem) in to_predict.into_iter().zip(neural_preds) {
@@ -182,6 +201,11 @@ impl LemmaProcessor {
                 .collect();
             self.model.predict_neural(&refs)?
         };
+
+        if !self.model.config().dict_only && self.model.has_contextual_lemmatizers() {
+            self.model
+                .update_contextual_preds(&sentence_words, &sentence_tags, &mut preds)?;
+        }
 
         // Write normalized lemmas only to ordinary words (Sentence::empty_words untouched).
         let mut cursor = 0usize;
@@ -263,7 +287,40 @@ impl ProcessorFactory for LemmaProcessorFactory {
     ) -> Result<Box<dyn Processor>> {
         let model_path = primary_model_path(config)?;
         let device = resolve_compute_device(ctx.device())?;
-        let model = Arc::new(LemmaModel::load(&model_path, device)?);
+        let cache = foundation_cache_from_context(ctx)?;
+        let load_opts = CheckpointLoadOptions::new().with_device(device.clone());
+        let pretrain = match pretrain_path(config)? {
+            Some(path) => Some(cache.load_pretrain(&path, &load_opts)?),
+            None => None,
+        };
+        let fwd_charlm = match forward_charlm_path(config)? {
+            Some(path) => Some(cache.load_charlm(&path, &load_opts)?),
+            None => None,
+        };
+        let bwd_charlm = match backward_charlm_path(config)? {
+            Some(path) => Some(cache.load_charlm(&path, &load_opts)?),
+            None => None,
+        };
+        let bert_embedder = match bert_model_dir_from_config(config)? {
+            Some(dir) => Some(get_or_load_contextual_embedder(
+                &cache,
+                &dir,
+                None,
+                None,
+                Some(2),
+                &device,
+            )?),
+            None => None,
+        };
+        let model = Arc::new(LemmaModel::load_with_aux(
+            &model_path,
+            device,
+            &load_opts,
+            pretrain,
+            fwd_charlm,
+            bwd_charlm,
+            bert_embedder,
+        )?);
         let requires = self.requires(config)?;
 
         let store_results = config
