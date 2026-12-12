@@ -1622,6 +1622,7 @@ version = "0.1.0"
 dependencies = [
  "stanza-doc",
  "stanza-infra",
+ "stanza-models",
  "stanza-nn",
  "stanza-pipeline",
  "stanza-resources",
@@ -1645,6 +1646,18 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
  "tracing",
+]
+
+[[package]]
+name = "stanza-models"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "stanza-doc",
+ "stanza-infra",
+ "stanza-nn",
+ "stanza-pipeline",
+ "stanza-resources",
 ]
 
 [[package]]

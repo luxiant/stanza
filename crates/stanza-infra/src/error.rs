@@ -9,6 +9,7 @@
 // DD:DQ-62 — Extends layer-3 StanzaError with Network (E203), Checksum (E204), and Archive (E205) variants.
 // DD:DQ-75 — Extends layer-4 StanzaError with Pipeline (E301), PipelineRequirement (E302), and Processor (E303) variants.
 // DD:DQ-101 — Extends layer-5 StanzaError with Tensor (E401), Device (E402), Checkpoint (E403), Layer (E404), and Optimizer (E405) variants.
+// DD:DQ-135 — Extends layer-6 StanzaError with Model (E406) for task-model configuration, vocabulary, and decoding errors.
 
 use std::path::PathBuf;
 
@@ -219,6 +220,15 @@ pub enum StanzaError {
         /// Explanation of the optimizer or scheduler failure.
         message: String,
     },
+
+    /// Task-specific neural model configuration, vocabulary, or decoding error.
+    #[error("model '{model}' error: {message}")]
+    Model {
+        /// Logical name of the task model that reported the error.
+        model: String,
+        /// Explanation of the task model failure.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -407,6 +417,14 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Model`] variant.
+    pub fn model(model: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::Model {
+            model: model.into(),
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -433,6 +451,7 @@ impl StanzaError {
             Self::Checkpoint { .. } => "E403",
             Self::Layer { .. } => "E404",
             Self::Optimizer { .. } => "E405",
+            Self::Model { .. } => "E406",
         }
     }
 }
@@ -524,8 +543,9 @@ mod tests {
         let checkpoint = StanzaError::checkpoint("disallowed pickle global symbol os.system");
         let layer = StanzaError::layer("dropout probability must be in [0.0, 1.0)");
         let optimizer = StanzaError::optimizer("non-finite gradient detected before step");
+        let model = StanzaError::model("tokenize", "missing required config key 'hidden_dim'");
 
-        let cases: [(&StanzaError, &str, bool); 32] = [
+        let cases: [(&StanzaError, &str, bool); 33] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -558,6 +578,7 @@ mod tests {
             (&checkpoint, "E403", false),
             (&layer, "E404", false),
             (&optimizer, "E405", false),
+            (&model, "E406", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -673,6 +694,10 @@ mod tests {
         assert_eq!(
             optimizer.to_string(),
             "optimizer error: non-finite gradient detected before step"
+        );
+        assert_eq!(
+            model.to_string(),
+            "model 'tokenize' error: missing required config key 'hidden_dim'"
         );
     }
 }

@@ -364,6 +364,62 @@
         "shared foundation cache",
         "singleflight model cache"
       ]
+    },
+    {
+      "id": "term:neural-tokenizer",
+      "title": "문자 수준 신경망 토크나이저 (Neural Tokenizer)",
+      "phase": "models-1",
+      "date": "2026-12-12",
+      "summary": "원문 문자열의 각 문자와 문자 자질을 양방향 LSTM으로 인코딩하여 토큰 경계, 문장 경계, 그리고 다중 단어 토큰(MWT) 후보를 동시에 예측하는 1단계 신경망 모델입니다.",
+      "definition": "문자 단위 임베딩과 대소문자·숫자·공백·구두점 등 보조 문자 자질을 결합해 다층 양방향 LSTM으로 처리하고, 각 문자 위치의 경계 클래스를 예측하여 원문 UTF-8 문자 오프셋과 공백을 보존한 채 문장 및 토큰 구조를 복원하는 Stanza 1단계 신경망 분절 모델입니다.",
+      "aliases": [
+        "TokenizerModel",
+        "TokenizeProcessor",
+        "neural tokenizer",
+        "character-level BiLSTM tokenizer"
+      ]
+    },
+    {
+      "id": "term:mwt-expander",
+      "title": "하이브리드 MWT 확장기 (MWT Expander)",
+      "phase": "models-1",
+      "date": "2026-12-12",
+      "summary": "빈도 사전 조회와 문자 단위 Seq2Seq 빔 서치 모델을 결합하여 다중 단어 토큰(MWT)을 복수의 통사적 단어로 분해하는 확장 모델입니다.",
+      "definition": "토크나이저가 식별한 다중 단어 토큰 후보에 대해 학습된 빈도 사전을 우선 조회하고 미적중 토큰은 문자 단위 Seq2Seq 어텐션 디코더로 확장하여, 문장 내 TokenId::Range와 하위 Word 목록을 구성하고 단어 번호를 연속 재부여하는 Stanza MWT 처리 모델입니다.",
+      "aliases": [
+        "MwtModel",
+        "MwtProcessor",
+        "MWT expander",
+        "multi-word token expander"
+      ]
+    },
+    {
+      "id": "term:ensemble-lemmatizer",
+      "title": "앙상블 표제어 추출기 (Ensemble Lemmatizer)",
+      "phase": "models-1",
+      "date": "2026-12-12",
+      "summary": "복합·단어 사전, 편집 연산 분류기, 그리고 문자 단위 Seq2Seq 생성기를 단계적으로 결합하여 각 단어의 표제어(lemma)를 예측하는 모델입니다.",
+      "definition": "단어와 품사 쌍의 복합 사전(composite_dict) 및 단어 사전(word_dict)을 우선 조회하고, 사전에 없는 단어는 편집 연산 분류기와 문자 수준 Seq2Seq 생성기로 표제어를 산출하며 경량 언어용 dict_only 모드를 함께 지원하는 Stanza 표제어 처리 모델입니다.",
+      "aliases": [
+        "LemmaModel",
+        "LemmaProcessor",
+        "ensemble lemmatizer",
+        "neural lemmatizer"
+      ]
+    },
+    {
+      "id": "term:biaffine-depparse",
+      "title": "바이아파인 의존 구문 분석기 (Biaffine Dependency Parser)",
+      "phase": "models-1",
+      "date": "2026-12-12",
+      "summary": "HighwayLSTM 문맥 표현 위의 DeepBiaffine 아크·관계 스코어러와 Chu-Liu/Edmonds 단일 루트 MST 디코더로 문장의 의존 구문 트리를 예측하는 모델입니다.",
+      "definition": "가상 루트(ROOT)가 선두에 추가된 단어·표제어·사전학습 벡터·품사·문자·문맥 표현을 양방향 HighwayLSTM으로 인코딩한 뒤 DeepBiaffineScorer로 쌍별 아크 및 관계 점수를 산출하고, chuliu_edmonds_one_root 알고리즘으로 UD 단일 루트 비순환 의존 트리를 복원하는 Stanza 의존 구문 분석 모델입니다.",
+      "aliases": [
+        "DepparseModel",
+        "DepparseProcessor",
+        "DeepBiaffine parser",
+        "biaffine dependency parser"
+      ]
     }
   ]
 }

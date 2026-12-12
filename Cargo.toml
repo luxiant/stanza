@@ -7,6 +7,7 @@ members = [
     "crates/stanza-resources",
     "crates/stanza-pipeline",
     "crates/stanza-nn",
+    "crates/stanza-models",
     "xtask",
 ]
 
@@ -41,6 +42,7 @@ stanza-doc = { path = "crates/stanza-doc" }
 stanza-resources = { path = "crates/stanza-resources" }
 stanza-pipeline = { path = "crates/stanza-pipeline" }
 stanza-nn = { path = "crates/stanza-nn" }
+stanza-models = { path = "crates/stanza-models" }
 
 [package]
 name = "stanza"
@@ -53,8 +55,8 @@ workspace = true
 
 [features]
 default = []
-cuda = ["stanza-nn/cuda"]
-metal = ["stanza-nn/metal"]
+cuda = ["stanza-nn/cuda", "stanza-models/cuda"]
+metal = ["stanza-nn/metal", "stanza-models/metal"]
 
 [dependencies]
 stanza-infra.workspace = true
@@ -62,3 +64,4 @@ stanza-doc.workspace = true
 stanza-resources.workspace = true
 stanza-pipeline.workspace = true
 stanza-nn.workspace = true
+stanza-models.workspace = true

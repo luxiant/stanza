@@ -1,0 +1,21 @@
+[package]
+name = "stanza-models"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+cuda = ["stanza-nn/cuda"]
+metal = ["stanza-nn/metal"]
+
+[dependencies]
+stanza-infra.workspace = true
+stanza-doc.workspace = true
+stanza-resources.workspace = true
+stanza-pipeline.workspace = true
+stanza-nn.workspace = true
+serde.workspace = true

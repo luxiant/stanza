@@ -24,7 +24,12 @@
 //! `DEFAULT_MULTILINGUAL_CACHE_SIZE`), and the complete layer-5 neural network foundation surface
 //! (`nn` exposing all 16 modules, plus 13 root re-exports: `ComputeDevice`, `DeviceRequest`,
 //! `DType`, `Tensor`, `ParamStore`, `Checkpoint`, `CheckpointFormat`, `CheckpointLoadOptions`,
-//! `FoundationCache`, `Pretrain`, `CharLm`, `ContextualEmbedder`, and `LoraAdapter`).
+//! `FoundationCache`, `Pretrain`, `CharLm`, `ContextualEmbedder`, and `LoraAdapter`),
+//! and the stage-1 layer-6 neural model surface (`models` exposing all 8 UD modules, plus
+//! 14 root re-exports: `default_registry`, `register_models`, `default_pipeline_options`,
+//! `default_multilingual_options`, `TokenizerModel`, `MwtModel`, `PosModel`, `LemmaModel`,
+//! `DepparseModel`, `TokenizeProcessor`, `MwtProcessor`, `PosProcessor`, `LemmaProcessor`,
+//! and `DepparseProcessor`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -39,6 +44,7 @@
 // DD:DQ-97 — Complete layer-4 root re-exports with Pipeline, MultilingualPipeline, and streaming/detector symbols.
 // DD:DQ-115 — Open layer-5 stage-1 facade with nn module and eight foundational root re-exports.
 // DD:DQ-132 — Complete layer-5 facade with 16-module nn surface and five shared root entry points (13 total).
+// DD:DQ-145 — Open layer-6 stage-1 facade with models module and 14 core UD root re-exports while preserving pipeline types.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -57,6 +63,12 @@ pub use stanza_infra::paths::{
     self, ENV_RESOURCES_DIR, default_resources_dir, resolve_resources_dir,
 };
 pub use stanza_infra::{diag, serde};
+pub use stanza_models as models;
+pub use stanza_models::{
+    DepparseModel, DepparseProcessor, LemmaModel, LemmaProcessor, MwtModel, MwtProcessor, PosModel,
+    PosProcessor, TokenizeProcessor, TokenizerModel, default_multilingual_options,
+    default_pipeline_options, default_registry, register_models,
+};
 pub use stanza_nn as nn;
 pub use stanza_nn::{
     CharLm, Checkpoint, CheckpointFormat, CheckpointLoadOptions, ComputeDevice, ContextualEmbedder,
