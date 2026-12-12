@@ -8,6 +8,7 @@ members = [
     "crates/stanza-pipeline",
     "crates/stanza-nn",
     "crates/stanza-models",
+    "crates/stanza-query",
     "xtask",
 ]
 
@@ -37,12 +38,14 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 candle-core = { version = "0.11", default-features = false }
 candle-nn = { version = "0.11", default-features = false }
 safetensors = "0.8"
+regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl", "unicode-gencat", "unicode-bool", "unicode-script"] }
 stanza-infra = { path = "crates/stanza-infra" }
 stanza-doc = { path = "crates/stanza-doc" }
 stanza-resources = { path = "crates/stanza-resources" }
 stanza-pipeline = { path = "crates/stanza-pipeline" }
 stanza-nn = { path = "crates/stanza-nn" }
 stanza-models = { path = "crates/stanza-models" }
+stanza-query = { path = "crates/stanza-query" }
 
 [package]
 name = "stanza"
@@ -65,3 +68,4 @@ stanza-resources.workspace = true
 stanza-pipeline.workspace = true
 stanza-nn.workspace = true
 stanza-models.workspace = true
+stanza-query.workspace = true

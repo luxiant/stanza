@@ -32,7 +32,13 @@
 //! `DepparseProcessor`, `HfSubwordTokenizer`, `LemmaClassifierModel`, `NerModel`,
 //! `SentimentModel`, `LangIdModel`, `MorphSegModel`, `NerProcessor`, `SentimentProcessor`,
 //! `LangIdProcessor`, `MorphSegProcessor`, `ConstituencyModel`, `ConstituencyProcessor`,
-//! `TreeEmbedding`, `CorefModel`, and `CorefProcessor`).
+//! `TreeEmbedding`, `CorefModel`, and `CorefProcessor`), and the stage-1 layer-7 query and
+//! rewriting surface (`query` exposing all 5 stage-1 modules `attr`, `matcher`, `tokensregex`,
+//! `semgrex`, and `ssurgeon`, plus 14 root re-exports: `TokensRegexPattern`,
+//! `TokensRegexMatcher`, `TokensRegexOptions`, `TokensRegexDocResult`, `GraphViewMode`,
+//! `SemgrexPattern`, `SemgrexMatcher`, `SemgrexOptions`, `SemgrexDocResult`,
+//! `SsurgeonPattern`, `SsurgeonRuleSet`, `SsurgeonRuleSpec`, `SsurgeonOptions`, and
+//! `SsurgeonDocResult`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -50,6 +56,7 @@
 // DD:DQ-145 — Open layer-6 stage-1 facade with models module and 14 core UD root re-exports while preserving pipeline types.
 // DD:DQ-157 — Open layer-6 stage-2 facade with 13-module models surface and 10 applied root re-exports (24 total) without prelude.
 // DD:DQ-167 — Complete layer-6 facade with 15-module models surface and 5 structure/document root re-exports (29 total) without prelude.
+// DD:DQ-183 — Open layer-7 stage-1 facade with query module and 14 TokensRegex/Semgrex/Ssurgeon root re-exports without prelude.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -88,6 +95,12 @@ pub use stanza_pipeline::{
     ExecutionPlan, LanguageDetector, MultilingualPipeline, MultilingualPipelineOptions, Pipeline,
     PipelineInput, PipelineOptions, PipelineStream, Processor, ProcessorConfig, ProcessorContext,
     ProcessorFactory, ProcessorRegistry, ProcessorSpecEntry, Requirement,
+};
+pub use stanza_query as query;
+pub use stanza_query::{
+    GraphViewMode, SemgrexDocResult, SemgrexMatcher, SemgrexOptions, SemgrexPattern,
+    SsurgeonDocResult, SsurgeonOptions, SsurgeonPattern, SsurgeonRuleSet, SsurgeonRuleSpec,
+    TokensRegexDocResult, TokensRegexMatcher, TokensRegexOptions, TokensRegexPattern,
 };
 pub use stanza_resources as resources;
 pub use stanza_resources::{

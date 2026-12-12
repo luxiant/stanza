@@ -10,6 +10,7 @@
 // DD:DQ-75 — Extends layer-4 StanzaError with Pipeline (E301), PipelineRequirement (E302), and Processor (E303) variants.
 // DD:DQ-101 — Extends layer-5 StanzaError with Tensor (E401), Device (E402), Checkpoint (E403), Layer (E404), and Optimizer (E405) variants.
 // DD:DQ-135 — Extends layer-6 StanzaError with Model (E406) for task-model configuration, vocabulary, and decoding errors.
+// DD:DQ-171 — Extends layer-7 StanzaError with QueryParse (E501) and QueryExec (E502) variants.
 
 use std::path::PathBuf;
 
@@ -229,6 +230,26 @@ pub enum StanzaError {
         /// Explanation of the task model failure.
         message: String,
     },
+
+    /// Pattern query DSL syntax, compilation, or unsupported construct error.
+    #[error("query parse error in '{engine}'{}: {message}", format_optional_position(*position))]
+    QueryParse {
+        /// Logical name of the query engine (e.g., `"tokensregex"`, `"semgrex"`, `"ssurgeon"`).
+        engine: String,
+        /// Optional 1-indexed character position where parsing failed.
+        position: Option<usize>,
+        /// Explanation of the syntax or compilation failure.
+        message: String,
+    },
+
+    /// Pattern query matching, graph rewriting, or execution guard error.
+    #[error("query execution error in '{engine}': {message}")]
+    QueryExec {
+        /// Logical name of the query engine that reported the failure.
+        engine: String,
+        /// Explanation of the runtime query or rewrite failure.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -425,6 +446,27 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::QueryParse`] variant with an optional 1-indexed position.
+    pub fn query_parse(
+        engine: impl Into<String>,
+        position: Option<usize>,
+        message: impl Into<String>,
+    ) -> Self {
+        Self::QueryParse {
+            engine: engine.into(),
+            position,
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::QueryExec`] variant.
+    pub fn query_exec(engine: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::QueryExec {
+            engine: engine.into(),
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -452,6 +494,8 @@ impl StanzaError {
             Self::Layer { .. } => "E404",
             Self::Optimizer { .. } => "E405",
             Self::Model { .. } => "E406",
+            Self::QueryParse { .. } => "E501",
+            Self::QueryExec { .. } => "E502",
         }
     }
 }
@@ -484,6 +528,13 @@ fn format_optional_missing(missing: &[String]) -> String {
         String::new()
     } else {
         format!(" (missing: {})", missing.join(", "))
+    }
+}
+
+fn format_optional_position(position: Option<usize>) -> String {
+    match position {
+        Some(pos) => format!(" at position {pos}"),
+        None => String::new(),
     }
 }
 
@@ -544,8 +595,13 @@ mod tests {
         let layer = StanzaError::layer("dropout probability must be in [0.0, 1.0)");
         let optimizer = StanzaError::optimizer("non-finite gradient detected before step");
         let model = StanzaError::model("tokenize", "missing required config key 'hidden_dim'");
+        let query_parse_pos =
+            StanzaError::query_parse("tokensregex", Some(14), "unclosed character bracket");
+        let query_parse_none =
+            StanzaError::query_parse("semgrex", None, "lookaround assertions are not supported");
+        let query_exec = StanzaError::query_exec("ssurgeon", "max_iterations limit exceeded");
 
-        let cases: [(&StanzaError, &str, bool); 33] = [
+        let cases: [(&StanzaError, &str, bool); 36] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -579,6 +635,9 @@ mod tests {
             (&layer, "E404", false),
             (&optimizer, "E405", false),
             (&model, "E406", false),
+            (&query_parse_pos, "E501", false),
+            (&query_parse_none, "E501", false),
+            (&query_exec, "E502", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -698,6 +757,18 @@ mod tests {
         assert_eq!(
             model.to_string(),
             "model 'tokenize' error: missing required config key 'hidden_dim'"
+        );
+        assert_eq!(
+            query_parse_pos.to_string(),
+            "query parse error in 'tokensregex' at position 14: unclosed character bracket"
+        );
+        assert_eq!(
+            query_parse_none.to_string(),
+            "query parse error in 'semgrex': lookaround assertions are not supported"
+        );
+        assert_eq!(
+            query_exec.to_string(),
+            "query execution error in 'ssurgeon': max_iterations limit exceeded"
         );
     }
 }
