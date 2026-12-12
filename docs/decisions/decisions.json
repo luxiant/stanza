@@ -1447,6 +1447,211 @@
         "DQ-85",
         "rej:java-corenlp-bridge"
       ]
+    },
+    {
+      "id": "DQ-88",
+      "title": "crates/stanza-pipeline 2차 모듈 증설(8대 모듈 완결), 신규 외부 의존성 0종 유지 및 Send + Sync 계약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline은 pipeline-2에서도 내부 크레이트 가운데 1~3계층(stanza-infra, stanza-doc, stanza-resources)에만 단방향으로 의존(F-3)하며, 기존 6대 모듈(config, context, processor, requirements, registry, builtin)에 core와 multilingual 2개 모듈을 비파괴적으로 증설하여 총 8대 모듈 구조로 4계층 크레이트를 완결합니다. 워크스페이스 신규 외부 크레이트는 0종으로 한정하여 기존 승인 8종 체제를 유지하고(병렬 실행·LRU 캐시 모두 표준 라이브러리만 사용), 모든 신규 공개 API에서 외부 구체 타입을 배제하며 핵심 공개 타입 전부가 Send + Sync를 만족함을 컴파일 타임 정적 단언 테스트로 보증합니다.",
+      "rationale": "F-2, F-3, DQ-18, DQ-76 규율을 4계층 완결 시점까지 일관되게 유지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "F-3",
+        "DQ-18",
+        "DQ-74",
+        "DQ-76"
+      ]
+    },
+    {
+      "id": "DQ-89",
+      "title": "PipelineOptions 빌더 계약 및 5단계 옵션 병합 우선순위 규약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/core.rs에 DQ-18 빌더·옵션 패턴을 준수하는 #[non_exhaustive] Send + Sync 구조체 PipelineOptions를 배치합니다. PipelineOptions::new(lang) 기본값(PackageSpec::Default, ProcessorSpec::Default, DownloadMethod::DownloadResources, use_resources = true, DeviceSpec::Auto, ProcessorRegistry::with_builtins(), pretagged = false, tokenize_pretokenized = false, check_requirements = true, allow_unknown_language = false)과 with_* 수정자(with_model_dir, with_use_gpu, with_shared_context, with_processor_option, with_flat_option·with_flat_options 포함)를 제공하며, 옵션 병합 우선순위를 1) 3계층 ResolvedPipelineResources(from_resolved), 2) 평탄 옵션(split_processor_options, 미지 접두사 E005 거부), 3) 프로세서별 직접 지정 옵션(processor_options), 4) 전역 pretagged == true 보충 전파, 5) 파이프라인 레벨 고정 키(lang, mode = \"predict\") 순으로 결정론적으로 고정합니다.",
+      "rationale": "pipeline-1 STOP-0에서 실측한 원본 Pipeline.__init__ 17종 인자 및 kwargs 관례를 타입 안전하고 비파괴적으로 진화 가능한 빌더 계약으로 정련하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "DQ-49",
+        "DQ-55",
+        "DQ-79",
+        "DQ-80",
+        "DQ-81",
+        "DQ-84",
+        "DQ-87",
+        "DQ-88"
+      ]
+    },
+    {
+      "id": "DQ-90",
+      "title": "Pipeline 초기화 3단 리소스 연계·직접 조립 진입점 및 3계층 prepare_pipeline_resources 단방향 연계",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "Pipeline 초기화 진입점을 3단 리소스 연계 생성자(Pipeline::new(lang), Pipeline::with_options(options), Pipeline::with_options_and_transport(options, transport))와 직접 조립 생성자(Pipeline::from_processors(lang, processors) 및 from_processors_unchecked)로 구성합니다. 표준 초기화는 1) use_resources == true 시 registry.non_download_variants()를 3계층 ResourceRequest::with_external_variants로 단방향 전달하고 tokenize_pretokenized에 따른 maybe_add_mwt 및 변형을 반영해 prepare_pipeline_resources[_with_transport]를 호출(use_resources == false 시 레지스트리만으로 오프라인 구성), 2) registry.resolve 팩토리 선조회(E301) 및 조건부 requires·provides 산출, 3) check_requirements에 따른 plan_execution_order 검증(E302) 및 실행 순서 확정, 4) 공유 ProcessorContext로 순차 factory.build 실행 순으로 수행하여 모델 적재 전 오류 차단을 보장합니다.",
+      "rationale": "3계층 prepare_pipeline_resources와의 단방향 연계(DQ-71)와 6계층 착수 전 비신경망·커스텀 파이프라인 즉석 조립 편의성을 함께 확보하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-56",
+        "DQ-57",
+        "DQ-64",
+        "DQ-71",
+        "DQ-77",
+        "DQ-78",
+        "DQ-83",
+        "DQ-84",
+        "DQ-89"
+      ]
+    },
+    {
+      "id": "DQ-91",
+      "title": "강타입 입력 모델(PipelineInput) 및 Pipeline 메타데이터 조회 표면 계약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/core.rs에 강타입 입력 열거형 #[non_exhaustive] pub enum PipelineInput(Text(String), Document(Document), Pretokenized(Vec<Vec<String>>) 및 From<&str>·From<String>·From<Document>·From<Vec<Vec<String>>> 구현)과 Pipeline 메타데이터 조회 표면(lang, device, context, processors, processor_names, has_processor, resources, fmt::Debug, 컴파일 타임 Send + Sync 정적 단언)을 배치합니다.",
+      "rationale": "Python Pipeline.__call__의 다형적 입력 관례(F-1)를 외부 구체 타입 없이 Rust의 타입 안전 열거형과 인체공학적 From 변환으로 정련하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "DQ-22",
+        "DQ-76",
+        "DQ-85",
+        "DQ-87",
+        "DQ-90",
+        "term:pipeline-orchestrator"
+      ]
+    },
+    {
+      "id": "DQ-92",
+      "title": "Pipeline 단건·부분 실행(process, process_with_processors) 및 CoNLL-U 직접 실행(process_conllu) 계약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "Pipeline에 단건 실행(process), 부분 프로세서 실행(process_with_processors), 그리고 CoNLL-U 직접 실행(process_conllu, process_conllu_with_options)을 구현합니다. process_with_processors는 미로드 프로세서 요청 시 즉시 StanzaError::Pipeline(E301)을 반환하고, 원본 core.py 관례에 따라 \"tokenize\" 요청 시 파이프라인에 \"mwt\"가 로드되어 있으면 \"mwt\"를 자동 포함하며 파이프라인 정준 순서를 유지합니다. process_conllu는 2계층 CoNLL::conll2doc_with_options로 파싱(E102 전파)한 뒤 tokenize·mwt를 제외한 나머지 로드 프로세서(또는 지정 부분 집합)를 실행합니다.",
+      "rationale": "원본 core.py의 부분 실행·mwt 자동 연계·CoNLL-U 직접 실행 표면 관례(F-1)와 조용한 실패 금지 규율을 함께 충족하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-30",
+        "DQ-32",
+        "DQ-75",
+        "DQ-90",
+        "DQ-91",
+        "term:conllu",
+        "term:pipeline-orchestrator"
+      ]
+    },
+    {
+      "id": "DQ-93",
+      "title": "Pipeline 배치(bulk_process, process_many), std 기반 병렬 배치(bulk_process_parallel) 및 스트리밍(stream) 계약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "Pipeline에 문서 배치 실행(bulk_process, bulk_process_with_processors, process_many), 표준 라이브러리 std::thread::scope 기반 병렬 배치 실행(bulk_process_parallel), 그리고 스트리밍 처리(DEFAULT_STREAM_BATCH_SIZE = 50, stream, PipelineStream: Iterator<Item = Result<Document>>)를 구현합니다. bulk_process는 빈 입력에 Ok(Vec::new())를 반환하고 비어 있지 않은 입력에는 각 프로세서의 Processor::bulk_process(&mut docs)를 순차 호출합니다. bulk_process_parallel은 num_threads == 0 시 E005를 반환하고, 다중 스레드 실행 시 &self를 잠금 없이 공유하며 원본 입력 순서를 보존해 병합합니다. PipelineStream은 batch_size == 0 시 E005를 반환하고, batch_size 단위로 bulk_process를 실행하며 스트림 전체에 걸쳐 Sentence::index를 0부터 연속 재부여합니다.",
+      "rationale": "신규 외부 크레이트(rayon) 없이 표준 라이브러리만으로 멀티스레드 배치 처리와 대용량 코퍼스 스트리밍을 제공하면서 향후 6계층 GPU 문장 배칭 최적화 경로를 보존하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "DQ-76",
+        "DQ-78",
+        "DQ-88",
+        "DQ-91",
+        "DQ-92",
+        "term:pipeline-orchestrator"
+      ]
+    },
+    {
+      "id": "DQ-94",
+      "title": "MultilingualPipelineOptions 빌더, 허용 언어 검증 교정 및 언어 식별 추상화(LanguageDetector) 계약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-pipeline/src/multilingual.rs에 #[non_exhaustive] Send + Sync 빌더 MultilingualPipelineOptions(기본값: DownloadMethod::DownloadResources, use_resources = true, DeviceSpec::Auto, max_cache_size = DEFAULT_MULTILINGUAL_CACHE_SIZE [10], restrict = false, default_processors = None, ProcessorRegistry::with_builtins())와 언어 식별 추상 트레이트 pub trait LanguageDetector: Send + Sync(fn detect(&self, docs: &mut [Document]) -> Result<()>)를 배치합니다. max_cache_size == 0이거나 restrict == true인데 허용 언어 집합이 비어 있는 경우(원본 multilingual.py의 known_langs == 0 비교 버그 교정) 즉시 StanzaError::Config(E005)를 반환하며, 커스텀 LanguageDetector 미지정 시 registry의 \"langid\" 팩토리로 구축한 내부 Pipeline 어댑터를 사용합니다(미등록 시 DQ-77에 따라 E301).",
+      "rationale": "6계층 신경망 langid 모델 구현 전에도 다국어 파이프라인의 언어 라우팅을 오프라인으로 완결 검증하고 원본의 잘못된 경계 검사를 교정하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "DQ-49",
+        "DQ-77",
+        "DQ-84",
+        "DQ-88",
+        "DQ-89",
+        "term:multilingual-lru-cache"
+      ]
+    },
+    {
+      "id": "DQ-95",
+      "title": "표준 라이브러리 기반 스레드 안전 LRU 언어 파이프라인 캐시 및 공유 컨텍스트 상속 계약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "외부 캐시 크레이트 없이 표준 라이브러리(Mutex, BTreeMap, VecDeque, Arc)만으로 Send + Sync LRU 언어 파이프라인 캐시를 multilingual.rs 내부에 구현합니다. 캐시 엔트리를 Arc<Pipeline>으로 보관해 락 점유를 조회·순위 갱신·축출로 한정하고 실제 문서 추론은 락 외부에서 수행하며(Mutex 포이즈닝 시 E301), 지연 로딩 시 lang_configs 우선 적용·공통 설정 상속·default_processors 매니페스트 지원 교집합 필터링·단일 shared_context 공유를 적용합니다. 공개 관리 메서드 max_cache_size, cached_languages, clear_cache, get_or_load_pipeline을 제공합니다.",
+      "rationale": "DQ-88 표준 라이브러리 우선 원칙을 지키면서도 멀티스레드 환경에서 안전한 캐시 수명 관리와 5계층 FoundationCache 공유를 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-52",
+        "DQ-75",
+        "DQ-79",
+        "DQ-88",
+        "DQ-90",
+        "DQ-94",
+        "term:multilingual-lru-cache"
+      ]
+    },
+    {
+      "id": "DQ-96",
+      "title": "MultilingualPipeline 3단 생성자(지연 로딩 전송기 보관) 및 원본 순서 보존 배치 라우팅 계약",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "MultilingualPipeline에 3단 생성자(new, with_options, 지연 로딩 대응 Arc<dyn ResourceTransport>를 보관하는 with_options_and_transport)와 실행 진입점(process, bulk_process, process_many)을 구현합니다. 배치 라우팅은 빈 입력 즉시 반환, LanguageDetector::detect 일괄 실행(언어 누락 시 E301), restrict 허용 언어 검증(E301), 정준 언어 코드별 BTreeMap 그룹화 및 get_or_load_pipeline 배치 실행, 원본 입력 인덱스 순서 보존 재조립 순으로 수행합니다.",
+      "rationale": "원본 multilingual.py의 다국어 배치 라우팅 및 순서 보존 관례(F-1)와 지연 로딩 시 오프라인 목 전송기 주입 경계를 함께 완결하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-64",
+        "DQ-75",
+        "DQ-91",
+        "DQ-93",
+        "DQ-94",
+        "DQ-95",
+        "term:resource-transport",
+        "term:multilingual-lru-cache"
+      ]
+    },
+    {
+      "id": "DQ-97",
+      "title": "최상위 stanza 파사드 4계층 완결 개통(2차 재노출), 오프라인 E2E 통합 테스트 및 도메인 용어집 2종 보강",
+      "phase": "pipeline-2",
+      "date": "2026-12-12",
+      "summary": "최상위 stanza 파사드(src/lib.rs)에 stanza::prelude를 신설하지 않고 pipeline-2 핵심 공개 기호 9종(Pipeline, PipelineOptions, PipelineInput, PipelineStream, DEFAULT_STREAM_BATCH_SIZE, MultilingualPipeline, MultilingualPipelineOptions, LanguageDetector, DEFAULT_MULTILINGUAL_CACHE_SIZE)을 루트 네임스페이스에서 직접 재노출하여 4계층 8대 모듈 표면을 완결합니다(5계층 이상 기호는 미선노출 유지). 최상위 파사드 경로 기반 오프라인 E2E 통합 테스트(tests/pipeline_facade.rs)를 작성하고 docs/decisions/glossary.json에 도메인 용어 2종(term:pipeline-orchestrator, term:multilingual-lru-cache)을 추가 등재합니다.",
+      "rationale": "DQ-5와 DQ-86 순차 개통 원칙에 따라 stanza::Pipeline과 stanza::MultilingualPipeline 최상위 진입점을 개통하여 4계층 pipeline 아크를 완결하고 오케스트레이터·다국어 LRU 캐시 어휘를 결정 원장에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-5",
+        "DQ-86",
+        "DQ-88",
+        "DQ-89",
+        "DQ-90",
+        "DQ-91",
+        "DQ-92",
+        "DQ-93",
+        "DQ-94",
+        "DQ-95",
+        "DQ-96",
+        "term:pipeline-orchestrator",
+        "term:multilingual-lru-cache"
+      ]
     }
   ]
 }

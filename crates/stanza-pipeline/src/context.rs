@@ -150,6 +150,12 @@ impl ProcessorContext {
         }
     }
 
+    /// Sets the pipeline language identifier while preserving the shared extension store.
+    pub fn with_lang(mut self, lang: impl Into<String>) -> Self {
+        self.lang = lang.into();
+        self
+    }
+
     /// Sets the target [`DeviceSpec`].
     pub fn with_device(mut self, device: DeviceSpec) -> Self {
         self.device = device;
@@ -162,9 +168,21 @@ impl ProcessorContext {
         self
     }
 
+    /// Replaces or clears resolved layer-3 pipeline resources on this context.
+    pub fn with_optional_resources(mut self, resources: Option<ResolvedPipelineResources>) -> Self {
+        self.resources = resources;
+        self
+    }
+
     /// Sets the local model directory associated with this pipeline.
     pub fn with_model_dir(mut self, model_dir: impl Into<PathBuf>) -> Self {
         self.model_dir = Some(model_dir.into());
+        self
+    }
+
+    /// Replaces or clears the local model directory associated with this pipeline.
+    pub fn with_optional_model_dir(mut self, model_dir: Option<PathBuf>) -> Self {
+        self.model_dir = model_dir;
         self
     }
 
