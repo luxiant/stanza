@@ -32,13 +32,16 @@
 //! `DepparseProcessor`, `HfSubwordTokenizer`, `LemmaClassifierModel`, `NerModel`,
 //! `SentimentModel`, `LangIdModel`, `MorphSegModel`, `NerProcessor`, `SentimentProcessor`,
 //! `LangIdProcessor`, `MorphSegProcessor`, `ConstituencyModel`, `ConstituencyProcessor`,
-//! `TreeEmbedding`, `CorefModel`, and `CorefProcessor`), and the stage-1 layer-7 query and
-//! rewriting surface (`query` exposing all 5 stage-1 modules `attr`, `matcher`, `tokensregex`,
-//! `semgrex`, and `ssurgeon`, plus 14 root re-exports: `TokensRegexPattern`,
-//! `TokensRegexMatcher`, `TokensRegexOptions`, `TokensRegexDocResult`, `GraphViewMode`,
-//! `SemgrexPattern`, `SemgrexMatcher`, `SemgrexOptions`, `SemgrexDocResult`,
-//! `SsurgeonPattern`, `SsurgeonRuleSet`, `SsurgeonRuleSpec`, `SsurgeonOptions`, and
-//! `SsurgeonDocResult`).
+//! `TreeEmbedding`, `CorefModel`, and `CorefProcessor`), and the complete layer-7 query,
+//! rewriting, and UD enhancement surface (`query` exposing all 7 modules `attr`, `enhancer`,
+//! `matcher`, `tokensregex`, `semgrex`, `ssurgeon`, and `tsurgeon`, plus 27 root re-exports:
+//! `TokensRegexPattern`, `TokensRegexMatcher`, `TokensRegexOptions`, `TokensRegexDocResult`,
+//! `GraphViewMode`, `SemgrexPattern`, `SemgrexMatcher`, `SemgrexOptions`, `SemgrexDocResult`,
+//! `SsurgeonPattern`, `SsurgeonRuleSet`, `SsurgeonRuleSpec`, `SsurgeonOptions`,
+//! `SsurgeonDocResult`, `TregexPattern`, `TregexMatcher`, `TregexOptions`, `TregexMatch`,
+//! `TsurgeonPattern`, `TsurgeonScript`, `TsurgeonRuleSpec`, `TsurgeonOptions`,
+//! `TsurgeonDocResult`, `UdEnhancer`, `UdEnhancerOptions`, `EnhancerLanguageRules`, and
+//! `UdEnhancerDocResult`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -57,6 +60,7 @@
 // DD:DQ-157 — Open layer-6 stage-2 facade with 13-module models surface and 10 applied root re-exports (24 total) without prelude.
 // DD:DQ-167 — Complete layer-6 facade with 15-module models surface and 5 structure/document root re-exports (29 total) without prelude.
 // DD:DQ-183 — Open layer-7 stage-1 facade with query module and 14 TokensRegex/Semgrex/Ssurgeon root re-exports without prelude.
+// DD:DQ-195 — Complete layer-7 facade with 7-module query surface and 13 Tregex/Tsurgeon/UD Enhancer root re-exports (27 total) without prelude.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -98,9 +102,12 @@ pub use stanza_pipeline::{
 };
 pub use stanza_query as query;
 pub use stanza_query::{
-    GraphViewMode, SemgrexDocResult, SemgrexMatcher, SemgrexOptions, SemgrexPattern,
-    SsurgeonDocResult, SsurgeonOptions, SsurgeonPattern, SsurgeonRuleSet, SsurgeonRuleSpec,
-    TokensRegexDocResult, TokensRegexMatcher, TokensRegexOptions, TokensRegexPattern,
+    EnhancerLanguageRules, GraphViewMode, SemgrexDocResult, SemgrexMatcher, SemgrexOptions,
+    SemgrexPattern, SsurgeonDocResult, SsurgeonOptions, SsurgeonPattern, SsurgeonRuleSet,
+    SsurgeonRuleSpec, TokensRegexDocResult, TokensRegexMatcher, TokensRegexOptions,
+    TokensRegexPattern, TregexMatch, TregexMatcher, TregexOptions, TregexPattern,
+    TsurgeonDocResult, TsurgeonOptions, TsurgeonPattern, TsurgeonRuleSpec, TsurgeonScript,
+    UdEnhancer, UdEnhancerDocResult, UdEnhancerOptions,
 };
 pub use stanza_resources as resources;
 pub use stanza_resources::{

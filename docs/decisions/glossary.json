@@ -570,6 +570,47 @@
         "SsurgeonEdit",
         "dependency graph surgery"
       ]
+    },
+    {
+      "id": "term:tregex",
+      "title": "구문 트리 패턴 질의 엔진 (Tregex)",
+      "phase": "query-2",
+      "date": "2026-12-13",
+      "summary": "구문 트리(Tree) 노드의 레이블 술어와 지배·형제·선형 순서 관계 연산자를 조합해 부분 트리 패턴을 검색하는 질의 언어 및 매칭 엔진입니다.",
+      "definition": "Stanford CoreNLP Tregex 규격을 순수 Rust로 재구현한 구문 트리 패턴 검색 체계로, 2계층 Tree를 전위 순회 인덱스 뷰로 투영하여 노드 레이블 리터럴·정규식 술어, 직계·이행 지배, 형제, 선형 단말 순서 관계 및 명명 노드 캡처를 백트래킹으로 탐색합니다.",
+      "aliases": [
+        "Tregex",
+        "TregexPattern",
+        "tree regex"
+      ]
+    },
+    {
+      "id": "term:tsurgeon",
+      "title": "구문 트리 재작성 엔진 (Tsurgeon)",
+      "phase": "query-2",
+      "date": "2026-12-13",
+      "summary": "Tregex 패턴 매칭으로 포착한 명명 노드 바인딩에 삭제·가지치기·이동·삽입·접합·레이블 변경 등의 트리 편집 연산을 반복 적용해 구문 트리를 재작성하는 규칙 엔진입니다.",
+      "definition": "Stanford CoreNLP Tsurgeon 규격을 순수 Rust로 재구현한 구문 트리 변환 체계로, Tregex 패턴과 편집 연산 스크립트를 트랜잭션 안전하게 반복 수렴 적용하여 2계층 Tree 및 Sentence의 # constituency 주석을 갱신합니다.",
+      "aliases": [
+        "Tsurgeon",
+        "TsurgeonPattern",
+        "TsurgeonScript",
+        "tree surgery"
+      ]
+    },
+    {
+      "id": "term:ud-enhancer",
+      "title": "UD 확장 의존성 변환기 (UD Enhancer)",
+      "phase": "query-2",
+      "date": "2026-12-13",
+      "summary": "기본 Universal Dependencies 의존 트리로부터 등위 접속 전파, 제어·상승 주어 공유, 관계절 역참조, 생략 구문 Empty Node, 어휘화 관계명 보강을 수행하여 Enhanced UD 그래프를 생성하는 변환기입니다.",
+      "definition": "기본 UD의 단일 지배소 트리(head, deprel)에 표준 Enhanced Universal Dependencies 규칙과 언어별 프로파일(EnhancerLanguageRules)을 적용하여 다중 간선(Word::deps)과 생략 가상 노드(Sentence::empty_words)를 결정론적으로 구축하는 순수 Rust 변환기입니다.",
+      "aliases": [
+        "UD Enhancer",
+        "UniversalEnhancer",
+        "Enhanced UD converter",
+        "ud_enhancer"
+      ]
     }
   ]
 }

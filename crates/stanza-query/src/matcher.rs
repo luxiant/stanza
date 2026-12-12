@@ -249,6 +249,19 @@ impl StringMatcher {
             _ => None,
         }
     }
+
+    /// Replaces all non-overlapping matches of a compiled regex in `text` using
+    /// `replacement` (supporting `$0`, `$1`, `${1}`, and `$$` escapes).
+    ///
+    /// Returns `None` if this matcher is not a compiled regular expression.
+    pub fn replace_all(&self, text: &str, replacement: &str) -> Option<String> {
+        match &self.kind {
+            MatcherKind::Regex { compiled, .. } => {
+                Some(compiled.replace_all(text, replacement).into_owned())
+            }
+            _ => None,
+        }
+    }
 }
 
 fn translate_regex_error(
