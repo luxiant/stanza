@@ -6,6 +6,7 @@ members = [
     "crates/stanza-doc",
     "crates/stanza-resources",
     "crates/stanza-pipeline",
+    "crates/stanza-nn",
     "xtask",
 ]
 
@@ -32,10 +33,14 @@ directories = "6"
 tracing = "0.1"
 ureq = { version = "3", default-features = false, features = ["rustls", "socks-proxy"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
+candle-core = { version = "0.11", default-features = false }
+candle-nn = { version = "0.11", default-features = false }
+safetensors = "0.8"
 stanza-infra = { path = "crates/stanza-infra" }
 stanza-doc = { path = "crates/stanza-doc" }
 stanza-resources = { path = "crates/stanza-resources" }
 stanza-pipeline = { path = "crates/stanza-pipeline" }
+stanza-nn = { path = "crates/stanza-nn" }
 
 [package]
 name = "stanza"
@@ -46,8 +51,14 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+cuda = ["stanza-nn/cuda"]
+metal = ["stanza-nn/metal"]
+
 [dependencies]
 stanza-infra.workspace = true
 stanza-doc.workspace = true
 stanza-resources.workspace = true
 stanza-pipeline.workspace = true
+stanza-nn.workspace = true

@@ -21,7 +21,9 @@
 //! `Requirement`, `ProcessorSpecEntry`, `ExecutionPlan`, `ProcessorRegistry`, `Pipeline`,
 //! `PipelineOptions`, `PipelineInput`, `PipelineStream`, `DEFAULT_STREAM_BATCH_SIZE`,
 //! `MultilingualPipeline`, `MultilingualPipelineOptions`, `LanguageDetector`, and
-//! `DEFAULT_MULTILINGUAL_CACHE_SIZE`).
+//! `DEFAULT_MULTILINGUAL_CACHE_SIZE`), and stage-1 layer-5 neural network foundation primitives
+//! (`nn`, `ComputeDevice`, `DeviceRequest`, `DType`, `Tensor`, `ParamStore`, `Checkpoint`,
+//! `CheckpointFormat`, and `CheckpointLoadOptions`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -34,6 +36,7 @@
 // DD:DQ-72 — Complete layer-3 root re-exports with download, pipeline prep, transport, and archive symbols.
 // DD:DQ-86 — Re-export layer-4 pipeline module and ten core pipeline-1 symbols at the crate root.
 // DD:DQ-97 — Complete layer-4 root re-exports with Pipeline, MultilingualPipeline, and streaming/detector symbols.
+// DD:DQ-115 — Open layer-5 stage-1 facade with nn module and eight foundational root re-exports.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -52,6 +55,11 @@ pub use stanza_infra::paths::{
     self, ENV_RESOURCES_DIR, default_resources_dir, resolve_resources_dir,
 };
 pub use stanza_infra::{diag, serde};
+pub use stanza_nn as nn;
+pub use stanza_nn::{
+    Checkpoint, CheckpointFormat, CheckpointLoadOptions, ComputeDevice, DType, DeviceRequest,
+    ParamStore, Tensor,
+};
 pub use stanza_pipeline as pipeline;
 pub use stanza_pipeline::{
     ConfigValue, DEFAULT_MULTILINGUAL_CACHE_SIZE, DEFAULT_STREAM_BATCH_SIZE, DeviceSpec,

@@ -20,7 +20,7 @@
 2. **`Semgrex`와 코어(`conll`/`doc`) 간 순환 결합**: 기존에는 패턴 쿼리 엔진과 코어 문서·CoNLL 모듈이 서로를 참조했습니다. 본 프로젝트에서는 2계층 `stanza-doc`이 순수 문서·트리·CoNLL-U 코덱만 소유하고, 7계층 `stanza-query`가 `stanza-doc`을 단방향으로만 참조하도록 경계를 고정합니다.
 3. **Java CoreNLP 런타임 종속성**: 기존 `install_corenlp`, `download_corenlp_models`, `CoreNLPClient` 경로가 요구하던 JVM 런타임과 GPL-3.0 라이선스 충돌 위험을 제거하고, `Semgrex`, `Ssurgeon`, `Tsurgeon`, `TokensRegex`, UD Enhancer를 순수 Rust로 재구현합니다(`rej:java-corenlp-bridge`).
 4. **리소스(`stanza.resources`)와 파이프라인(`stanza.pipeline`) 간 상수 상호 참조**: 기존에는 `stanza.resources.common`이 `stanza.pipeline._constants`를 가져오고 파이프라인이 다시 리소스 유틸리티를 참조하는 상호 결합이 존재했습니다. 본 프로젝트에서는 표준 프로세서 상수와 `ProcessorName` 열거형, 버전 상수, 언어 코드 정규화를 1계층 `stanza-infra`로 분리하여 양쪽 상위 계층이 모두 1계층만 단방향으로 참조하도록 정렬합니다(`DQ-13`).
-5. **학습-추론 단절 및 Python Pickle 의존**: 기존 체크포인트(`.pt`) 로드 경로가 임의 코드 실행 위험을 수반하는 Python Pickle 바이트코드 해석에 의존했습니다. 본 프로젝트에서는 Pickle 실행 경로를 전면 기각하고(`rej:pickle-execution`), 후속 `nn` 및 `training` 아크에서 ZIP 텐서 스토리지 메타데이터만 안전하게 파싱하는 제한적 리더와 `safetensors` 변환 경로를 통해 학습과 추론이 동일한 텐서 포맷을 공유하도록 설계합니다.
+5. **학습-추론 단절 및 Python Pickle 의존**: 기존 체크포인트(`.pt`) 로드 경로가 임의 코드 실행 위험을 수반하는 Python Pickle 바이트코드 해석에 의존했습니다. 본 프로젝트에서는 Pickle 실행 경로를 전면 기각하고(`rej:pickle-execution`), 5계층 `stanza-nn`의 안전 가중치 로더(`weights`)에서 정본 `safetensors` 단일 파일·번들 디렉토리 포맷과 비실행 화이트리스트 기반 PyTorch `.pt` ZIP 리더·변환 경로를 제공하여 학습과 추론이 동일한 텐서 포맷을 공유하도록 정렬했습니다(`DQ-107`~`DQ-109`).
 
 ---
 
@@ -62,40 +62,43 @@
 [1계층] stanza-infra     (StanzaError, 버전·프로세서 상수, 기본 경로 해석, 결정론적 JSON/TOML, 진단 파사드)
 ```
 
-| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`pipeline-2` 기준) | 주요 책임 |
+| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`nn-1` 기준) | 주요 책임 |
 |---|---|---|---|---|
-| 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1·2·3·4계층 완결 재노출) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출) |
-| 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1`~`pipeline-1` 에러 확장) | 통합 에러(`E001`~`E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
+| 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1·2·3·4계층 완결, 5계층 1차 개통) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출, `cuda`/`metal` 선택 피처 전달) |
+| 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1`~`nn-1` 에러 확장) | 통합 에러(`E001`~`E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`, `E401`~`E405`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
 | 2계층 | `crates/stanza-doc` | `doc` | 구축 완료 (`doc-1`·`doc-2` 완결) | UD 핵심 문서 모델, 개체명·상호참조 모델, `to_dict`/`from_dict`, CoNLL-U 코덱, 구문 트리(`Tree`)·PTB 코덱, 어휘 사전 계층(`Vocab`·`MultiVocab`), CoNLL-U Level 1·2 구조 검증기 |
 | 3계층 | `crates/stanza-resources` | `resources` | 구축 완료 (`resources-1`·`resources-2` 9대 모듈 완결) | `DownloadMethod` 정본, 호스팅·환경 설정(`ResourceConfig`), 전체 언어 카탈로그(`LanguageCatalog`), 강타입 매니페스트(`ResourceManifest`), 로컬 캐시·인벤토리(`ResourceCache`), 순수 해석 엔진(`DownloadPlan`·`ResolvedPipelineResources`), 순수 Rust MD5 검증(`checksum`), 2단계 안전 ZIP 추출(`archive`), 동기 HTTP 전송 어댑터(`transport`), 원자적 다운로더·4계층 리소스 준비기(`download`) |
 | 4계층 | `crates/stanza-pipeline` | `pipeline` | 구축 완료 (`pipeline-1`·`pipeline-2` 8대 모듈 완결) | 강타입 설정(`config`), 백엔드 중립 컨텍스트(`context`), 객체 안전·`Send + Sync` 실행 계약(`processor`), 요구사항 검증·정렬 엔진(`requirements`), 명시적 레지스트리(`registry`), 비신경망 내장 프로세서 2종(`builtin`), 단일 언어 오케스트레이터(`core`), 다국어 라우터 및 `std` 기반 LRU 캐시(`multilingual`) |
-| 5계층 | `crates/stanza-nn` | `nn` | 예정 | 텐서 연산, 신경망 레이어, 안전한 체크포인트·`safetensors` 로더 |
+| 5계층 | `crates/stanza-nn` | `nn` | 1차 구축 완료 (`nn-1` 7대 기반 모듈, `nn-2` 시퀀스·어텐션 예정) | `Candle` 주력 어댑터 및 `Burn` 학습 설계 참고 기반 장치·텐서·자동미분(`device`, `tensor`), 결정론적 파라미터 저장소(`params`), `safetensors` 정본·비실행 `.pt` ZIP 안전 로더(`weights`), 기초 레이어·Stanza 드롭아웃(`layers`), 순수 Rust 옵티마이저 6종·클리핑·스케줄러(`optim`), PyTorch 골든 텐서 패리티 하네스(`parity`) |
 | 6계층 | `crates/stanza-models` | `models` | 예정 | 11종 표준 프로세서 추론 모델 구현(구문 전이·이진화 포함) |
 | 7계층 | `crates/stanza-query` | `query` | 예정 | 순수 Rust 패턴 매칭·변환 엔진(`Semgrex`, `Ssurgeon`, `Tsurgeon`, `TokensRegex`) 및 UD Enhancer |
 | 8계층 | `crates/stanza-training` | `training` | 예정 | 학습 파이프라인, 데이터셋 전처리 경로(`default_paths.py` 위임분), `Evalb` 및 혼동 행렬 평가 유틸(`confusion.py` 이관분) |
 | CLI | `crates/stanza-cli` | `cli` | 예정 | 명령줄 인터페이스 바이너리 |
 | 거버넌스 | `xtask` | `infra` | 구축 완료 (`infra-1`) | 원장·`DD:`·금지 패턴·`unsafe` 검증 및 5단계 CI 실행기 |
 
-### 영구 기각 항목 (원장 `rejected.json`)
+### 영구 기각 항목 (원장 `rejected.json`, 총 4종)
 
 - **`rej:java-corenlp-bridge`**: 로컬 JVM 기동·설치 헬퍼(`install_corenlp`, `download_corenlp_models`)와 원격 HTTP·Protobuf 브릿지(`CoreNLPClient`, `CoreNLP_pb2`)는 구현하지 않으며, 필요한 언어 분석 기능은 `stanza-query`에서 순수 Rust로 직접 대체합니다.
 - **`rej:pickle-execution`**: PyTorch `.pt` 파일 로드 시 Python Pickle 바이트코드를 실행하거나 임의 객체를 복원하는 경로는 구현하지 않으며, 안전한 ZIP 텐서 메타데이터 리더 또는 `safetensors` 변환 도구를 통해 사전학습 모델과 호환성을 확보합니다.
+- **`rej:libtorch-ffi`**: `tch-rs`나 C++ `libtorch` FFI 바인딩에 의존하는 방안은 순수 Rust 재작성 목표, 배포 단순성, 그리고 `#![deny(unsafe_code)]` 규율과 충돌하기 때문에 영구 기각합니다.
+- **`rej:onnx-primary-backend`**: ONNX Runtime(`ort`)을 주력 5계층 백엔드로 채택하는 방안은 추론 전용 구조로 인해 8계층 `stanza-training` 학습·역전파를 통합 지원할 수 없으므로 영구 기각합니다.
 
 ---
 
-## 3. 현재 구축된 크레이트 및 모듈 경계 (`pipeline-2` 기준)
+## 3. 현재 구축된 크레이트 및 모듈 경계 (`nn-1` 기준)
 
-`infra-1`, `doc-1`, `doc-2`, `resources-1`, `resources-2`, `pipeline-1`, `pipeline-2` 페이즈를 거쳐 6종 멤버 워크스페이스(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `crates/stanza-pipeline`, `xtask`)와 1·2·3·4계층 완결 라이브러리, 최상위 파사드의 1·2·3·4계층 완결 재노출, 그리고 거버넌스 도구 `xtask`를 구축했습니다. 승인 외부 크레이트는 신규 추가 0종으로 기존 8종(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`) 체제를 유지합니다.
+`infra-1`, `doc-1`, `doc-2`, `resources-1`, `resources-2`, `pipeline-1`, `pipeline-2`, 그리고 `nn-1` 페이즈를 거쳐 7종 멤버 워크스페이스(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `crates/stanza-pipeline`, `crates/stanza-nn`, `xtask`)와 1·2·3·4계층 완결 라이브러리, 5계층 `crates/stanza-nn` 1차 7대 기반 모듈, 최상위 파사드의 5계층 1차 개통, 그리고 거버넌스 도구 `xtask`를 구축했습니다. 승인 외부 크레이트는 `nn-1`에서 `candle-core` (`0.11`, `default-features = false`), `candle-nn` (`0.11`, `default-features = false`), `safetensors` (`0.8`) 3종을 편입하여 총 11종(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`, `candle-core`, `candle-nn`, `safetensors`) 체제를 유지합니다(`DQ-102`).
 
 ### 3.1 최상위 파사드 크레이트: `stanza` (`src/lib.rs`)
 
-- `DQ-5`, `DQ-29`, `DQ-32`, `DQ-43`, `DQ-58`, `DQ-72`, `DQ-86`, `DQ-97`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출합니다.
-- `pipeline-2` 기준 공개 재노출 기호:
+- `DQ-5`, `DQ-29`, `DQ-32`, `DQ-43`, `DQ-58`, `DQ-72`, `DQ-86`, `DQ-97`, `DQ-115`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출하며, 기본 CPU 경로(`default = []`)와 선택 가속 피처(`cuda = ["stanza-nn/cuda"]`, `metal = ["stanza-nn/metal"]`)를 전달합니다.
+- `nn-1` 기준 공개 재노출 기호:
   - 1계층 에러·상수·경로·직렬화·진단: `StanzaError`, `Result`, `constants`, `CRATE_VERSION`, `STANZA_BASELINE_VERSION`, `RESOURCES_VERSION`, `ProcessorName`, `normalize_lang_code`, `paths`, `ENV_RESOURCES_DIR`, `resolve_resources_dir`, `default_resources_dir`, `serde`, `diag`
   - 2계층 문서·코덱·구문 트리·어휘 사전·구조 검증기 (`doc-1`·`doc-2` 완결 개통, 모듈 5종 및 타입·함수 31종): `doc`, `conll`, `tree`, `vocab`, `validate`, `Document`, `Sentence`, `Token`, `Word`, `Span`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenId`, `WordId`, `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`, `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, `ValidationLevel`, `ValidationOptions`, `ValidationIssue`, `ValidationReport`, `validate_conllu_str`, `validate_conllu_str_with_options`, `validate_conllu_file`, `validate_conllu_file_with_options`, `validate_document`, `validate_sentence`
   - 3계층 리소스 관리·원격 전송·다운로더 (`resources-1`·`resources-2` 완결 개통, 모듈 1종 및 핵심 타입·함수 19종): `resources` (`pub use stanza_resources as resources`), `DownloadMethod`, `ResourceConfig`, `ResourceManifest`, `ResourceCache`, `InstalledInventory`, `ResourceRequest`, `PackageSpec`, `ProcessorSpec`, `DownloadPlan`, `ResolvedPipelineResources`, `download`, `download_with_options`, `prepare_pipeline_resources`, `DownloadOptions`, `DownloadReport`, `ProxyConfig`, `TransportConfig`, `ExtractOptions`, `ExtractReport`
   - 4계층 파이프라인 핵심 실행 계약 및 단일·다국어 오케스트레이터 (`pipeline-1`·`pipeline-2` 완결 개통, 모듈 1종 및 핵심 기호 19종): `pipeline` (`pub use stanza_pipeline as pipeline`), `Processor`, `ProcessorFactory`, `ProcessorContext`, `DeviceSpec`, `ProcessorConfig`, `ConfigValue`, `Requirement`, `ProcessorSpecEntry`, `ExecutionPlan`, `ProcessorRegistry`, `Pipeline`, `PipelineOptions`, `PipelineInput`, `PipelineStream`, `DEFAULT_STREAM_BATCH_SIZE`, `MultilingualPipeline`, `MultilingualPipelineOptions`, `LanguageDetector`, `DEFAULT_MULTILINGUAL_CACHE_SIZE`
-- 아직 구현되지 않은 5계층 이상 상위 기호는 미구현 스텁으로 선노출하지 않고 각 담당 페이즈에서 순차적으로 개통합니다.
+  - 5계층 신경망 기반 엔진 (`nn-1` 1차 개통, 모듈 1종 및 대표 기호 8종): `nn` (`pub use stanza_nn as nn`), `ComputeDevice`, `DeviceRequest`, `DType`, `Tensor`, `ParamStore`, `Checkpoint`, `CheckpointFormat`, `CheckpointLoadOptions`
+- 아직 구현되지 않은 `nn-2` 시퀀스·어텐션 기호와 6계층 이상 상위 기호는 미구현 스텁으로 선노출하지 않고 각 담당 페이즈에서 순차적으로 개통합니다.
 
 ### 3.2 1계층 라이브러리: `crates/stanza-infra`
 
@@ -103,7 +106,7 @@
 
 | 모듈 | 주요 공개 인터페이스 | 책임 및 확정 기준 |
 |---|---|---|
-| `error` | `StanzaError`, `Result<T>`, 편의 생성자 18종, `StanzaError::code` | 전 계층 공용 `#[non_exhaustive]` 에러 타입과 코드(`E001`~`E005`, `E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`) 제공 |
+| `error` | `StanzaError`, `Result<T>`, 편의 생성자 23종, `StanzaError::code` | 전 계층 공용 `#[non_exhaustive]` 에러 타입과 코드(`E001`~`E005`, `E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`, `E401`~`E405`) 제공 |
 | `constants` | `CRATE_VERSION`, `STANZA_BASELINE_VERSION` (`"1.15.1"`), `RESOURCES_VERSION` (`"1.15.0"`), 프로세서 문자열 상수 11종, `ProcessorName`, `normalize_lang_code` | 원본 `v1.15.1` 실측과 일치하는 버전 및 표준 프로세서 11종(`langid`, `tokenize`, `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `constituency`, `coref`, `morphseg`) 정의 |
 | `paths` | `ENV_RESOURCES_DIR` (`"STANZA_RESOURCES_DIR"`), `resolve_resources_dir`, `default_resources_dir` | 환경 조회 클로저와 플랫폼 캐시 디렉토리(`default_cache_dir`)를 주입받는 순수 함수와 `directories::BaseDirs::cache_dir()` 연결 편의 함수를 분리합니다. 미설정 시 비-Windows에서는 `<cache_dir>/stanza/1.15.0/resources`, Windows에서는 `<cache_dir>/StanfordNLP/stanza/Cache/1.15.0/resources`를 반환하며, `STANZA_RESOURCES_DIR`이 빈 문자열이거나 공백만 포함하면 `StanzaError::Environment`(`E004`)를 반환합니다. |
 | `serde` | `from_json_str`, `to_json_string_pretty`, `read_json`, `write_json_pretty`, `from_toml_str`, `read_toml` | `BTreeMap` 기반 결정론적 직렬화를 지원하며 `serde_json` 및 `toml` 에러를 `StanzaError::Serialization`(`E002`), 파일 I/O 에러를 `StanzaError::Io`(`E001`)로 격리합니다. |
@@ -165,7 +168,23 @@
 
 - **순수 레지스트리 경계 및 외부 바인딩 배제 (`DQ-77`)**: 미등록 신경망 프로세서 요청은 4계층 하드코딩이나 신규 이연 항목 없이 `StanzaError::Pipeline(E301)`로 일관 반환하며, CoreNLP 변형은 `rej:java-corenlp-bridge`로 영구 배제하고 외부 Python 토크나이저 바인딩(`jieba`, `spacy`, `sudachipy`, `pythainlp`)은 내장 구현 대신 커스텀 `ProcessorFactory` 등록 경계만 개방합니다. 본 8대 모듈과 최상위 `stanza` 파사드 4계층 개통으로 `pipeline` 아크가 완결되며, 후속 5계층 `stanza-nn`과 6계층 `stanza-models`는 본 트레이트와 `ProcessorContext` 확장 저장소 위로 단방향 연결됩니다.
 
-### 3.6 거버넌스 및 CI 도구: `xtask`
+### 3.6 5계층 라이브러리: `crates/stanza-nn` (`nn-1` 1차 7대 모듈 구축 완료)
+
+`crates/stanza-nn`은 내부 크레이트 가운데 오직 1계층 `stanza-infra`와 2계층 `stanza-doc` 두 종에만 단방향으로 의존하며 3계층 `stanza-resources`와 4계층 `stanza-pipeline`은 참조하지 않습니다(`F-3`, `DQ-100`). 외부 의존성은 `candle-core`, `candle-nn`, `safetensors`, `zip`, `serde` 5종을 루트 워크스페이스에서 상속하되 모든 외부 구체 타입(`candle_core::*`, `candle_nn::*`, `safetensors::*`, `zip::*`, `serde_json::Value`)을 내부 어댑터 뒤로 완전히 격리했습니다(`DQ-99`, `DQ-102`). 주력 텐서 실행 백엔드는 `Candle`을 채택하되 옵티마이저 상태 레코드, 저정밀(`F16`/`BF16`) 노름 승격 클리핑, 직렬화 가능한 스케줄러 상태 등 학습 추상화는 `Burn` 설계 패턴을 참고하여 순수 Rust로 자체 구현했습니다(`DQ-99`). 기본 피처는 `default = []`(순수 Rust CPU)로 고정하고 선택 가속 피처(`cuda`, `metal`)를 제공합니다.
+
+| 모듈 | 주요 공개 인터페이스 | 책임 및 확정 계약 |
+|---|---|---|
+| `device` | `DeviceRequest`, `DeviceKind`, `ComputeDevice`, `DType` | 백엔드 중립 실행 장치(`Auto`, `Cpu`, `Cuda(usize)`, `Metal(usize)`)와 자료형(`F32`, `F64`, `F16`, `BF16`, `I64`, `U32`, `U8`) 정의. 명시적 가속기 요청(`Cuda(n)`, `Metal(n)`) 실패 시 CPU로 조용히 폴백하지 않고 즉시 `StanzaError::Device`(`E402`)를 반환합니다(`DQ-103`). |
+| `tensor` | `Shape`, `Tensor`, `TensorId`, `GradStore`, `ExecutionMode`, `RngSeed`, `DeterministicRng` | `candle_core::Tensor`를 비공개 필드로 감싸는 `Send + Sync` 텐서 어댑터, 인덱스 자료형 `U32`/`I64`/`U8` 수용 및 음수·범위 초과 선행 검증(`E401`), 비-스칼라·비-부동소수점·분리 텐서 역전파 선행 차단(`E401`), 결정론적 삽입·위상 순서 `GradStore`, 그리고 `#![deny(unsafe_code)]` 표준 라이브러리 기반 결정론적 PRNG(`DeterministicRng`)를 제공합니다(`DQ-104`, `DQ-106`). |
+| `params` | `ParamId`, `Param`, `LoadReport`, `ParamStore`, `ParamScope` | `Arc<RwLock<BTreeMap<String, Param>>>` 기반 결정론적 파라미터 저장소, 점(`.`) 구분 계층 스코프, 학습 가능·동결(`freeze`/`unfreeze`) 전환, 형상·자료형·장치 사전 검증 후 원자적 갱신 및 엄격 적재(`load_tensors`)를 제공합니다(`DQ-105`). |
+| `weights` | `CheckpointValue`, `CheckpointMetadata`, `CheckpointFormat`, `TensorInfo`, `CheckpointInspection`, `Checkpoint`, `CheckpointLoadOptions`, `TensorKeyMapper`, `detect_checkpoint_format`, `inspect_checkpoint`, `load_checkpoint`, `save_safetensors`, `save_checkpoint`, `load_pytorch_checkpoint`, `convert_pytorch_to_safetensors` | 정본 `safetensors` 단일 파일 및 번들 디렉토리(`model.safetensors`, `metadata.json`, 선택 `vocab.json`)의 동일 디렉토리 임시 파일·`Drop` 정리 가드·`sync_data`·원자적 `rename` 저장과, `zip = "9"` 기반 자체 비실행 화이트리스트 PyTorch `.pt` ZIP 안전 리더(Pickle Protocol 2~5, Zip Slip·심볼릭 링크·자원 상한 가드, 비허용 전역 심볼 및 레거시 비-ZIP 순차 컨테이너·raw pickle 즉시 `E403`)를 제공합니다(`DQ-107`~`DQ-109`, `rej:pickle-execution`). |
+| `layers` | `InitStrategy`, `Linear`, `Embedding`, `LayerNorm`, `Activation`, `Dropout`, `LockedDropout`, `WordDropout` | 결정론적 초기화 10종(순수 Rust Householder QR `Orthogonal` 포함), PyTorch `[out_features, in_features]` 규약 `Linear`(2D·3D+ 선행 배치 지원), `padding_idx` 0 초기화·기울기 마스킹 및 `from_pretrained(..., freeze)` 동결을 지원하는 `Embedding`, `eps <= 0.0` 거부 `LayerNorm`, 7종 `Activation`, 그리고 무상태 `ExecutionMode`·`DeterministicRng` 기반 드롭아웃 3종(`Dropout`, `batch_first = true`·3D 전용·역스케일링 `LockedDropout`, 역스케일링 미적용·2D+·`forward_with_replacement` 지원 `WordDropout`)을 제공합니다(`DQ-110`, `DQ-111`). |
+| `optim` | `Optimizer`, `ParamGroupRule`, `StepStats`, `ParamOptimState`, `OptimizerState`, `Sgd`, `Adam`, `AdamW`, `AdaGrad`, `AdaDelta`, `RmsProp`, `OptimizerConfig`, `build_optimizer`, `GradClip`, `clip_gradients`, `GradAccumulator`, `LrScheduler`, `SchedulerState`, `ConstantLr`, `StepLr`, `LinearWarmupCosineLr`, `PlateauMode`, `ReduceOnPlateauLr` | 순수 Rust 6종 옵티마이저(`Adam`/`AdamW`의 선택 `amsgrad` 및 `safetensors`+JSON 체크포인트 상태 왕복 포함), 6종+`amsgrad`/`amsgradw` 별칭 `build_optimizer` 팩토리, 파라미터 부분 갱신 전 전체 기울기·결과 유한성 검증(`E405`), 저정밀 `F16`/`BF16`→`F32` 노름 승격 `clip_gradients`, `GradAccumulator`, 그리고 메트릭 필수 검증(`ReduceOnPlateauLr`)과 직렬화 상태 왕복을 지원하는 통합 `LrScheduler` 4종을 제공합니다(`DQ-99`, `DQ-112`, `DQ-113`). |
+| `parity` | `Tolerance`, `ParityDiff`, `ParityReport`, `GoldenCase`, `compare_tensor`, `compare_tensor_maps`, `verify_golden_case` | `F32` 순방향(`1e-5`/`1e-4`)·역방향(`1e-4`/`1e-3`) 허용 오차, 형상·자료형·원소별 최대 절대/상대/평균 오차 진단 리포트, 그리고 PyTorch 기준선과의 오프라인 골든 텐서 패리티 검증 하네스를 제공합니다(`DQ-114`). |
+
+- **후속 페이즈 경계**: RNN·BiLSTM·Highway·CRF·Biaffine·Multi-Head Attention·사전학습 단어/문자 임베딩 및 `CharLM`·Transformer 인코더 구성 요소는 차기 `nn-2` 페이즈에서 `crates/stanza-nn` 위로 확장합니다.
+
+### 3.7 거버넌스 및 CI 도구: `xtask`
 
 - `DQ-9`에 따라 외부 의존성을 `serde`와 `serde_json` 두 종으로만 제한하고, 순수 Rust 렉서(`xtask/src/lexer.rs`)와 정적 스캐너(`xtask/src/scanner.rs`)를 통해 원장·소스 무결성을 검증합니다.
 - `doc-1`에서 `DQ-18`에 따라 프로덕션 정적 스캔에 `#[allow(deprecated)]`(공백·복합 인자·내부 속성 변형 포함)와 `#![feature(` 탐지를 편입했습니다.
@@ -199,12 +218,17 @@
 | `StanzaError::Pipeline` | `E301` | 4계층 파이프라인 오케스트레이션 일반 오류, 미등록·중복 레지스트리 항목, 컨텍스트 확장 저장소 락 포이즈닝 | `None` |
 | `StanzaError::PipelineRequirement` | `E302` | 4계층 프로세서 선행 요구사항 미충족(사전순 `missing`), 중복 프로세서, 자기 의존 및 순환 의존 그래프 오류 | `None` |
 | `StanzaError::Processor` | `E303` | 4계층 개별 프로세서 실행 도중 발생한 도메인 처리 오류 (`processor` 이름 포함) | `None` |
+| `StanzaError::Tensor` | `E401` | 5계층 텐서 형상·자료형·인덱스 범위·스칼라 역전파·패리티 검증 실패 및 파라미터 저장소 락 포이즈닝 | `None` (외부 `candle` 에러 격리) |
+| `StanzaError::Device` | `E402` | 5계층 실행 장치 해석 실패, 미지원·미활성 가속기 요청(`cuda`/`metal`) 및 장치 불일치 | `None` |
+| `StanzaError::Checkpoint` | `E403` | 5계층 체크포인트 손상, 비허용 Pickle 전역 심볼, Zip Slip·심볼릭 링크·자원 상한 초과, 레거시 비-ZIP `.pt` 및 `NaN`/`Inf` 가중치 차단 | `None` (외부 `safetensors`·`zip` 에러 격리) |
+| `StanzaError::Layer` | `E404` | 5계층 레이어 구성 오류(잘못된 차원·`eps`·드롭아웃 `p`·초기화 범위) 및 입력 랭크·인덱스 제약 위반 | `None` |
+| `StanzaError::Optimizer` | `E405` | 5계층 옵티마이저·클리핑·누적기·스케줄러 하이퍼파라미터 오류, 미지원 옵티마이저 이름, 비유한 기울기 및 상태 스키마 불일치 | `None` |
 
-- **계층별 에러 코드 대역 (`DQ-20`, `DQ-42`, `DQ-46`, `DQ-62`, `DQ-75`)**: `E001`~`E099`(`infra`), `E100`~`E199`(`doc`: `E101`~`E104`), `E200`~`E299`(`resources`: `E201`~`E205` 완결), `E300`~`E399`(`pipeline`: `E301`~`E303`), `E400`~`E499`(`nn`·`models`), `E500`~`E599`(`query`·`training`). 2계층 CoNLL-U 구조 검증기가 산출하는 다중 진단 리포트(`ValidationReport`)는 `stanza-doc` 전용 구조체로 유지하여 1계층 역류를 차단합니다(`DQ-39`).
+- **계층별 에러 코드 대역 (`DQ-20`, `DQ-42`, `DQ-46`, `DQ-62`, `DQ-75`, `DQ-101`)**: `E001`~`E099`(`infra`), `E100`~`E199`(`doc`: `E101`~`E104`), `E200`~`E299`(`resources`: `E201`~`E205` 완결), `E300`~`E399`(`pipeline`: `E301`~`E303` 완결), `E400`~`E499`(`nn`·`models`: `E401`~`E405` 개통), `E500`~`E599`(`query`·`training`). 2계층 CoNLL-U 구조 검증기가 산출하는 다중 진단 리포트(`ValidationReport`)는 `stanza-doc` 전용 구조체로 유지하여 1계층 역류를 차단합니다(`DQ-39`).
 
 ### 4.2 `F-2`·`DQ-18` 시점 중립성 및 외부 의존성 격리 원칙
 
-- 공개 함수와 메서드의 반환 타입은 항상 `stanza_infra::Result<T>`를 사용하며, `serde_json::Value`, `serde_json::Error`, `toml::de::Error`, `ureq::Error`, `zip::result::ZipError` 같은 외부 크레이트의 구체 타입과 에러를 공개 시그니처나 `StanzaError` 공개 필드에 직접 노출하지 않습니다(`DQ-11`, `DQ-21`, `DQ-61`, `DQ-62`, `DQ-64`).
+- 공개 함수와 메서드의 반환 타입은 항상 `stanza_infra::Result<T>`를 사용하며, `serde_json::Value`, `serde_json::Error`, `toml::de::Error`, `ureq::Error`, `zip::result::ZipError`, `candle_core::Error`, `candle_core::Tensor`, `safetensors::SafeTensorError` 같은 외부 크레이트의 구체 타입과 에러를 공개 시그니처나 `StanzaError` 공개 필드에 직접 노출하지 않습니다(`DQ-11`, `DQ-21`, `DQ-61`, `DQ-62`, `DQ-64`, `DQ-101`, `DQ-102`).
 - 표준 라이브러리 타입인 `std::io::Error`만 `StanzaError::Io`의 `#[source]` 필드로 예외 허용합니다.
 - 모든 외부 의존성은 워크스페이스 루트 `Cargo.toml`의 `[workspace.dependencies]` 한 곳에서만 선언하며, `[workspace.lints.rust]`에서 `unsafe_code = "deny"`, `missing_docs = "warn"`, `deprecated = "deny"`, `future_incompatible = { level = "deny", priority = -1 }`을 워크스페이스 전역에 상속합니다(`DQ-3`, `DQ-4`, `DQ-18`).
 - 표준 라이브러리(`std`)로 해결할 수 있는 기능은 신규 외부 크레이트 없이 직접 구현하며, 확장 가능한 공개 열거형과 옵션 구조체(`ConllReadOptions`, `ConllWriteOptions` 등)에는 `#[non_exhaustive]`를 기본 적용합니다(`DQ-18`).

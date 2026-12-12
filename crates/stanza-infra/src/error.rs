@@ -8,6 +8,7 @@
 // DD:DQ-46 — Extends layer-3 StanzaError with Resource (E201) and Manifest (E202) variants.
 // DD:DQ-62 — Extends layer-3 StanzaError with Network (E203), Checksum (E204), and Archive (E205) variants.
 // DD:DQ-75 — Extends layer-4 StanzaError with Pipeline (E301), PipelineRequirement (E302), and Processor (E303) variants.
+// DD:DQ-101 — Extends layer-5 StanzaError with Tensor (E401), Device (E402), Checkpoint (E403), Layer (E404), and Optimizer (E405) variants.
 
 use std::path::PathBuf;
 
@@ -183,6 +184,41 @@ pub enum StanzaError {
         /// Explanation of the processor execution failure.
         message: String,
     },
+
+    /// Neural tensor shape, dtype, indexing, or autograd error.
+    #[error("tensor error: {message}")]
+    Tensor {
+        /// Explanation of the tensor operation failure.
+        message: String,
+    },
+
+    /// Compute device selection, availability, or mismatch error.
+    #[error("device error: {message}")]
+    Device {
+        /// Explanation of the compute device failure.
+        message: String,
+    },
+
+    /// Model weight checkpoint format, security, or integrity error.
+    #[error("checkpoint error: {message}")]
+    Checkpoint {
+        /// Explanation of the checkpoint loading or saving failure.
+        message: String,
+    },
+
+    /// Neural network layer configuration or forward execution error.
+    #[error("layer error: {message}")]
+    Layer {
+        /// Explanation of the neural layer failure.
+        message: String,
+    },
+
+    /// Optimizer, gradient clipping, accumulation, or scheduler error.
+    #[error("optimizer error: {message}")]
+    Optimizer {
+        /// Explanation of the optimizer or scheduler failure.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -336,6 +372,41 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Tensor`] variant.
+    pub fn tensor(message: impl Into<String>) -> Self {
+        Self::Tensor {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Device`] variant.
+    pub fn device(message: impl Into<String>) -> Self {
+        Self::Device {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Checkpoint`] variant.
+    pub fn checkpoint(message: impl Into<String>) -> Self {
+        Self::Checkpoint {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Layer`] variant.
+    pub fn layer(message: impl Into<String>) -> Self {
+        Self::Layer {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Optimizer`] variant.
+    pub fn optimizer(message: impl Into<String>) -> Self {
+        Self::Optimizer {
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -357,6 +428,11 @@ impl StanzaError {
             Self::Pipeline { .. } => "E301",
             Self::PipelineRequirement { .. } => "E302",
             Self::Processor { .. } => "E303",
+            Self::Tensor { .. } => "E401",
+            Self::Device { .. } => "E402",
+            Self::Checkpoint { .. } => "E403",
+            Self::Layer { .. } => "E404",
+            Self::Optimizer { .. } => "E405",
         }
     }
 }
@@ -443,8 +519,13 @@ mod tests {
         let pipeline_req_cycle =
             StanzaError::pipeline_requirement("custom_a", Vec::new(), "cyclic dependency detected");
         let processor = StanzaError::processor("tokenize", "invalid pretokenized payload");
+        let tensor = StanzaError::tensor("backward requires a scalar float tensor");
+        let device = StanzaError::device("CUDA device 0 is unavailable");
+        let checkpoint = StanzaError::checkpoint("disallowed pickle global symbol os.system");
+        let layer = StanzaError::layer("dropout probability must be in [0.0, 1.0)");
+        let optimizer = StanzaError::optimizer("non-finite gradient detected before step");
 
-        let cases: [(&StanzaError, &str, bool); 27] = [
+        let cases: [(&StanzaError, &str, bool); 32] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -472,6 +553,11 @@ mod tests {
             (&pipeline_req_missing, "E302", false),
             (&pipeline_req_cycle, "E302", false),
             (&processor, "E303", false),
+            (&tensor, "E401", false),
+            (&device, "E402", false),
+            (&checkpoint, "E403", false),
+            (&layer, "E404", false),
+            (&optimizer, "E405", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -567,6 +653,26 @@ mod tests {
         assert_eq!(
             processor.to_string(),
             "processor 'tokenize' error: invalid pretokenized payload"
+        );
+        assert_eq!(
+            tensor.to_string(),
+            "tensor error: backward requires a scalar float tensor"
+        );
+        assert_eq!(
+            device.to_string(),
+            "device error: CUDA device 0 is unavailable"
+        );
+        assert_eq!(
+            checkpoint.to_string(),
+            "checkpoint error: disallowed pickle global symbol os.system"
+        );
+        assert_eq!(
+            layer.to_string(),
+            "layer error: dropout probability must be in [0.0, 1.0)"
+        );
+        assert_eq!(
+            optimizer.to_string(),
+            "optimizer error: non-finite gradient detected before step"
         );
     }
 }

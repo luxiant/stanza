@@ -243,6 +243,58 @@
         "LRU pipeline cache",
         "multilingual routing cache"
       ]
+    },
+    {
+      "id": "term:safe-checkpoint",
+      "title": "안전 체크포인트 규약 (Safe Checkpoint)",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "rej:pickle-execution을 준수하여 Python Pickle 바이트코드를 실행하지 않고 safetensors 정본 포맷과 비실행 화이트리스트 PyTorch ZIP 리더로 가중치를 검증·적재·변환하는 5계층 체크포인트 규약입니다.",
+      "definition": "임의 코드 실행 취약점이 있는 Pickle 역직렬화를 원천 배제하고, 개방형 정본 포맷(safetensors 단일 파일 및 번들 디렉토리)의 원자적 입출력과 허용된 텐서·메타데이터 심볼만 해석하는 비실행 .pt ZIP 안전 리더(Zip Slip 및 자원 상한 가드 포함)를 통해 가중치 무결성을 보증하는 5계층 저장·적재 체계입니다.",
+      "aliases": [
+        "Safe Checkpoint",
+        "safetensors checkpoint",
+        "non-executing PyTorch ZIP loader"
+      ]
+    },
+    {
+      "id": "term:param-store",
+      "title": "파라미터 저장소 (ParamStore)",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "PyTorch state_dict의 점(.) 구분 계층 키와 Burn의 명시적 파라미터 레코드 개념을 결합하여 학습 가능·동결 파라미터를 BTreeMap 결정론적 순서로 관리하는 스레드 안전 저장소입니다.",
+      "definition": "crates/stanza-nn/src/params.rs에 정의된 ParamStore, Param, ParamScope 체계로, 외부 ML 백엔드의 변수 컨테이너를 은닉하면서 학습 가능 상태와 동결 상태(requires_grad) 전환, 계층 경로 자동 조합, 그리고 엄격 검증 기반 체크포인트 내보내기·적재를 제공하는 5계층 파라미터 관리 계약입니다.",
+      "aliases": [
+        "ParamStore",
+        "ParamScope",
+        "state_dict parameter store"
+      ]
+    },
+    {
+      "id": "term:locked-dropout",
+      "title": "잠금 드롭아웃 (LockedDropout)",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "순환 신경망(RNN)의 시퀀스 시간축 전체에 동일한 단일 드롭아웃 마스크를 브로드캐스트하여 시간 단계 간 표현의 일관성을 유지하는 변분 드롭아웃 정규화 계층입니다.",
+      "definition": "시퀀스 텐서([batch, seq_len, hidden] 또는 [seq_len, batch, hidden])에 대해 각 시간 단계마다 독립 마스크를 뽑지 않고 시퀀스 길이 차원 1의 단일 마스크를 생성해 전 시간 단계에 공유 적용하는 Stanza 태거·파서 핵심 정규화 기법입니다.",
+      "aliases": [
+        "LockedDropout",
+        "variational dropout",
+        "time-locked dropout"
+      ]
+    },
+    {
+      "id": "term:golden-tensor-parity",
+      "title": "골든 텐서 패리티 검증 (Golden Tensor Parity)",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "원본 PyTorch 모델의 순방향 활성값, 손실, 역전파 기울기를 기준 텐서로 삼아 Rust 신경망 구현의 수치 동등성을 절대·상대 허용 오차 내에서 자동 검증하는 테스트 규약입니다.",
+      "definition": "Python 런타임 없이도 오프라인 CI에서 crates/stanza-nn 레이어와 옵티마이저의 출력 및 기울기를 기준 골든 텐서와 원소별 allclose 판정(|a - b| <= atol + rtol * |b|)으로 대조하고 구조화된 오차 리포트(ParityReport)를 산출하는 수치 동등성 보증 체계입니다.",
+      "aliases": [
+        "Golden Tensor Parity",
+        "PyTorch parity harness",
+        "allclose parity test"
+      ]
     }
   ]
 }

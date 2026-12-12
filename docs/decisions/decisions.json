@@ -1678,6 +1678,306 @@
         "DQ-95",
         "DQ-96"
       ]
+    },
+    {
+      "id": "DQ-99",
+      "title": "Candle 주력 신경망 백엔드 채택 및 Burn 학습 설계 패턴 참고 원칙",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "5계층 신경망 연산의 주력 백엔드로 Hugging Face의 순수 Rust 프레임워크인 Candle(candle-core, candle-nn)을 채택합니다. 추론 중심으로 설계된 Candle에서 보강이 필요한 학습 공통 기능(옵티마이저 상태 분리 및 직렬화, 그래디언트 클리핑·누적, 학습률 스케줄러 등)은 Burn의 모듈 설계 패턴을 참고하여 crates/stanza-nn 내부에 순수 Rust로 직접 구현하며, burn과 cubecl 크레이트는 워크스페이스 의존성에 편입하지 않고 로컬 참고 저장소로만 활용합니다.",
+      "rationale": "Hugging Face 모델·safetensors 생태계와의 일관성 및 PyTorch 텐서 레이아웃 정합성을 확보하면서도, 순수 Rust 기반의 추론·학습 단일 모델 아키텍처를 경량으로 확립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "rej:libtorch-ffi",
+        "rej:onnx-primary-backend"
+      ]
+    },
+    {
+      "id": "DQ-100",
+      "title": "5계층 crates/stanza-nn 워크스페이스 편입 및 1·2계층 단방향 의존 경계",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "루트 Cargo.toml의 [workspace.members]에 crates/stanza-nn을 추가하여 워크스페이스를 7종 멤버(루트, crates/stanza-infra, crates/stanza-doc, crates/stanza-resources, crates/stanza-pipeline, crates/stanza-nn, xtask)로 확장합니다. F-3에 따라 crates/stanza-nn은 내부 크레이트 가운데 오직 1계층 stanza-infra와 2계층 stanza-doc에만 단방향으로 의존하며(3계층 stanza-resources와 4계층 stanza-pipeline 미의존), 워크스페이스 메타데이터·린트 상속과 #![deny(unsafe_code)]를 적용합니다. nn-1에서는 기반 7대 모듈(device, tensor, params, weights, layers, optim, parity)을 구성하고 nn-2에서 복합 신경망·공유 캐시·어댑터 모듈을 비파괴적으로 증설합니다.",
+      "rationale": "5계층 신경망 공통 엔진을 네트워크 및 오케스트레이션 계층과 분리하여 순수 ML 라이브러리로 유지하고, 4계층 ProcessorContext·DeviceSpec과의 연결은 6계층 stanza-models가 단방향으로 수행하도록 계층 경계를 정렬하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-3",
+        "DQ-2",
+        "DQ-3",
+        "DQ-4",
+        "DQ-18",
+        "DQ-99"
+      ]
+    },
+    {
+      "id": "DQ-101",
+      "title": "StanzaError 5계층 도메인 대역(E401~E405) 확장 및 외부 ML 에러 격리",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "stanza_infra::error::StanzaError의 5·6계층 대역(E400~E499)에 5계층 도메인 변형 5종(Tensor { message: String } [E401], Device { message: String } [E402], Checkpoint { message: String } [E403], Layer { message: String } [E404], Optimizer { message: String } [E405])과 편의 생성자(StanzaError::tensor, device, checkpoint, layer, optimizer)를 비파괴적으로 증설합니다. candle_core::Error와 safetensors::SafeTensorError 등 외부 크레이트 에러 타입은 공개 필드에 노출하지 않고 내부 변환 헬퍼로 격리하며, DD: 표지를 배제한 간결한 영어 Display 문면을 적용합니다.",
+      "rationale": "텐서 연산, 가속 장치, 가중치 체크포인트, 레이어 구성, 옵티마이저 갱신 오류를 안정적인 코드 대역으로 분리 진단하면서도 F-2 외부 에러 격리 불변식을 준수하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-10",
+        "DQ-11",
+        "DQ-20",
+        "DQ-100"
+      ]
+    },
+    {
+      "id": "DQ-102",
+      "title": "nn-1 신규 외부 크레이트 3종 한정, 기본 CPU + 선택 가속 피처 및 Send + Sync 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "DQ-18 외부 크레이트 4대 채택 기준에 따라 nn-1에서 루트 [workspace.dependencies]에 신규 편입할 외부 크레이트를 candle-core, candle-nn, safetensors 3종으로 한정하며, .pt 안전 리더의 ZIP 해제는 기존 승인된 zip = \"9\"를 재사용합니다. crates/stanza-nn의 기본 피처(default = [])는 순수 Rust CPU 실행 경로로 고정하고 GPU 가속은 선택 피처(cuda, metal)로만 분리 노출하며, 정확한 버전·최소 피처·edition = \"2024\" 빌드 및 경고 0건 여부는 nn-1 STOP-0 실측으로 확정합니다. 모든 공개 API 시그니처와 공개 구조체 필드에서 외부 ML 크레이트의 구체 타입을 배제하고 핵심 공개 타입이 Send + Sync를 만족함을 컴파일 타임 정적 단언 테스트로 보증합니다.",
+      "rationale": "GPU SDK가 없는 환경에서도 CI가 결정론적으로 통과하도록 기본 CPU 경로를 보장하고, DQ-18의 최소 피처·내부 어댑터 교체 가능성 원칙과 멀티스레드 추론 안전성을 확보하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-61",
+        "DQ-73",
+        "DQ-99",
+        "DQ-100"
+      ]
+    },
+    {
+      "id": "DQ-103",
+      "title": "백엔드 격리 장치 명세(DeviceRequest), 불투명 활성 핸들(ComputeDevice) 및 자료형(DType) 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/device.rs에 백엔드 격리 장치 명세 #[non_exhaustive] pub enum DeviceRequest(Auto, Cpu, Cuda(usize), Metal(usize) 및 Default·Display·FromStr<Err = StanzaError>·Serialize·Deserialize), 불투명 활성 장치 핸들 pub struct ComputeDevice(Clone + Debug + Send + Sync, cpu, resolve, kind, is_cpu, is_accelerated, same_device, available_backends), 그리고 자료형 열거형 #[non_exhaustive] pub enum DType(F32, F64, F16, BF16, I64, U32, U8 및 size_in_bytes, is_float, is_integer, as_str)를 배치합니다. DeviceRequest::Auto만 가용 가속기에서 CPU로 순차 선택하고 명시적 가속 장치 요청 실패 시 CPU로 몰래 폴백하지 않고 즉시 StanzaError::Device(E402)를 반환하며, 기본 부동소수점 자료형은 DType::F32로 고정합니다.",
+      "rationale": "candle_core::Device와 candle_core::DType을 공개 시그니처에서 완전히 은닉하고 명시적 가속 장치 실패 시의 조용한 폴백을 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-101",
+        "DQ-102"
+      ]
+    },
+    {
+      "id": "DQ-104",
+      "title": "프로젝트 소유 Shape·Tensor 어댑터 래퍼 및 핵심 텐서 연산 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/tensor.rs에 candle_core::Tensor를 비공개 필드로 격리하는 pub struct Shape와 pub struct Tensor(Clone + Debug + Send + Sync)를 정의하고, 생성·추출·전환(zeros, ones, full, from_slice_*, arange, to_dtype, to_device, to_vec_*, to_scalar_f32, detach, is_all_finite), 형상·인덱싱(reshape, transpose, permute, squeeze, unsqueeze, narrow, cat, stack, chunk, index_select, gather, broadcast_as, contiguous), 그리고 수치·선형대수·활성화·축소·마스킹·손실 기초 연산(cross_entropy, nll_loss, mse_loss 포함) 표면을 제공합니다. 모든 외부 백엔드 연산 오류는 StanzaError::Tensor(E401) 또는 장치 불일치 시 StanzaError::Device(E402)로 격리합니다.",
+      "rationale": "F-2 외부 구체 타입 비노출 및 DQ-18 내부 어댑터 교체 가능성 원칙을 준수하면서 nn-2 복합 신경망 블록과 6·8계층에 일관된 텐서 연산 계약을 제공하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-101",
+        "DQ-102",
+        "DQ-103"
+      ]
+    },
+    {
+      "id": "DQ-105",
+      "title": "결정론적 파라미터 저장소(ParamStore), 학습 가능·동결 변수(Param) 및 계층 빌더(ParamScope) 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/params.rs에 점(.) 구분 PyTorch state_dict 키 규약과 Burn의 명시적 파라미터 레코드 개념을 결합한 ParamId, Param(requires_grad 학습 가능·동결 전환, as_tensor, as_eval_tensor, 형상·자료형·장치 검증 포함 set), ParamStore(Arc<RwLock<BTreeMap<String, Param>>>, RwLock 포이즈닝 시 E401, export_tensors, load_tensors 및 LoadReport), 그리고 계층 경로 빌더 ParamScope를 배치합니다.",
+      "rationale": "candle_nn::VarMap과 VarBuilder를 내부로 격리하면서도 동결 사전학습 임베딩, LoRA 어댑터 학습, 그리고 결정론적 체크포인트 입출력을 단일 파라미터 저장소로 통합하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-99",
+        "DQ-104",
+        "term:param-store"
+      ]
+    },
+    {
+      "id": "DQ-106",
+      "title": "자동미분 경계(GradStore), 무상태 실행 모드(ExecutionMode) 및 표준 라이브러리 기반 DeterministicRng 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "스칼라 손실의 역전파 진입점 Tensor::backward와 프로젝트 소유 GradStore(Clone + Debug + Send + Sync, get, insert, remove, accumulate, scale, has_non_finite)를 정의하며, 비-스칼라 또는 미분 불가 텐서에 대한 역전파 호출은 StanzaError::Tensor(E401)로 거부합니다. 모든 신경망 레이어는 가변 내부 상태 대신 순방향 호출 시 ExecutionMode(Eval, Train)를 명시적으로 전달받아 &self 기반 무락 멀티스레드 추론을 보장합니다. 또한 외부 난수 크레이트 없이 표준 라이브러리만으로 구현한 #![deny(unsafe_code)] 결정론적 PRNG(DeterministicRng, RngSeed)를 제공하여 초기화와 드롭아웃 마스크의 재현성을 확보합니다.",
+      "rationale": "추론과 학습의 실행 경계를 스레드 안전하게 분리하고 추가 외부 의존성 없이 결정론적 난수 생성과 그래디언트 누적 기반을 마련하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-4",
+        "DQ-18",
+        "DQ-104",
+        "DQ-105"
+      ]
+    },
+    {
+      "id": "DQ-107",
+      "title": "개방형 정본 체크포인트 포맷(safetensors 단일 파일·번들), 자체 메타데이터 타입 및 원자적 저장 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "DQ-18의 개방형 중립 포맷 우선 원칙과 rej:pickle-execution에 따라 crates/stanza-nn/src/weights.rs의 1급 정본 체크포인트 포맷을 safetensors 단일 파일(헤더 __metadata__ 내 stanza_schema_version, model_kind, 결정론적 JSON 설정 포함)과 번들 디렉토리(model.safetensors + metadata.json + 선택적 vocab.json) 2종으로 확정합니다. 외부 구체 타입을 배제한 자체 소유 값 타입 CheckpointValue와 CheckpointMetadata(#[non_exhaustive], Send + Sync)를 정의하고, BTreeMap 사전순 정렬 기반 결정론적 직렬화와 동일 디렉토리 임시 파일·Drop 정리 가드·sync_data·원자적 rename 교체 규약을 적용합니다.",
+      "rationale": "특정 런타임에 종속되지 않는 개방형 중립 가중치 포맷으로 장기 보존성을 확보하고 쓰기 도중 중단 시 기존 체크포인트가 손상되는 현상을 원천 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-18",
+        "DQ-38",
+        "DQ-68",
+        "DQ-101",
+        "DQ-102",
+        "rej:pickle-execution",
+        "term:safe-checkpoint"
+      ]
+    },
+    {
+      "id": "DQ-108",
+      "title": "rej:pickle-execution 준수 비실행 화이트리스트 기반 PyTorch .pt ZIP 안전 리더 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "공식 Stanza 사전학습 .pt 체크포인트를 Python 런타임이나 임의 코드 실행 없이 안전하게 읽기 위해 weights 모듈 내부에 비실행 화이트리스트 기반 PyTorch ZIP 안전 리더(load_pytorch_checkpoint)를 배치합니다. 순수 데이터 리터럴과 명시적으로 허용된 PyTorch 텐서 재구성·무해 메타데이터 심볼 화이트리스트만 해석하며 미허용 전역 심볼 출현 시 즉시 StanzaError::Checkpoint(E403)를 반환합니다. ZIP 해제는 기존 승인 크레이트 zip = \"9\"를 내부 격리하고 DQ-69와 동일한 경로 탈출·심볼릭 링크 차단과 자원 상한(max_entries, max_pickle_bytes, max_total_tensor_bytes, max_nesting_depth)을 집행하며 레거시 raw pickle/tar 형식은 E403으로 거부합니다.",
+      "rationale": "rej:pickle-execution 보안 불변식을 엄격하게 집행하면서도 기존 60여 언어의 공식 Stanza .pt 체크포인트 호환 경로를 안전하게 확보하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-61",
+        "DQ-69",
+        "DQ-73",
+        "DQ-101",
+        "DQ-107",
+        "rej:pickle-execution",
+        "term:zip-slip-guard",
+        "term:safe-checkpoint"
+      ]
+    },
+    {
+      "id": "DQ-109",
+      "title": "포맷 중립 통합 체크포인트 인터페이스(Checkpoint) 및 .pt→safetensors 변환 진입점 계약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "파일 형식에 중립적인 통합 체크포인트 인터페이스(CheckpointFormat, 경량 사전 조회 TensorInfo·inspect_checkpoint, Checkpoint, 빌더 기반 CheckpointLoadOptions[check_finite 기본 true, strict 기본 true 포함], TensorKeyMapper, load_checkpoint)와 .pt에서 정본 safetensors로 변환하는 convert_pytorch_to_safetensors 진입점을 5계층에 배치합니다. strict == true 적재 시 누락 키, 잉여 키, 형상·자료형 불일치, 비유한(NaN/Inf) 값 유입을 조용히 넘기지 않고 StanzaError::Checkpoint(E403)를 반환합니다.",
+      "rationale": "6계층 stanza-models와 8계층 stanza-training·stanza-cli가 파일 포맷 차이에 결합되지 않고 단일 경로로 가중치를 적재·검증·변환할 수 있게 하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "DQ-105",
+        "DQ-107",
+        "DQ-108",
+        "term:safe-checkpoint"
+      ]
+    },
+    {
+      "id": "DQ-110",
+      "title": "결정론적 가중치 초기화(InitStrategy) 및 기초 신경망 레이어(Linear, Embedding, LayerNorm, Activation) 규약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/layers/ 아래에 DeterministicRng 기반 결정론적 가중치 초기화 전략 #[non_exhaustive] pub enum InitStrategy(Zeros, Ones, Constant, Uniform, Normal, XavierUniform, XavierNormal, KaimingUniform, KaimingNormal, Orthogonal)와 기초 신경망 레이어 Linear(PyTorch 규약 [out_features, in_features] 가중치 및 임의 선행 배치 차원 지원), Embedding(padding_idx 지원, from_pretrained 동결 생성자 포함, 인덱스 범위 초과 거부), LayerNorm(normalized_shape, eps, elementwise_affine), 그리고 #[non_exhaustive] pub enum Activation(Relu, Gelu, GeluApprox, Tanh, Sigmoid, Silu, LeakyRelu)을 배치합니다. 모든 구성 인자 위반은 StanzaError::Layer(E404)로 거부합니다.",
+      "rationale": "5·6계층 모델군이 공유하는 기초 신경망 레이어를 PyTorch 파라미터 이름·형상 규약과 일치시키고 결정론적 초기화와 스레드 안전을 보장하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-101",
+        "DQ-104",
+        "DQ-105",
+        "DQ-106",
+        "term:param-store"
+      ]
+    },
+    {
+      "id": "DQ-111",
+      "title": "무상태 Stanza 특화 정규화 드롭아웃(Dropout, LockedDropout, WordDropout) 규약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/layers/ 아래에 Stanza 고유 정규화 계층인 Dropout, LockedDropout(시퀀스 시간축 공유 변분 마스크, batch_first 지원), WordDropout(토큰 임베딩 단위 마스킹)을 무상태(ExecutionMode 및 Option<&mut DeterministicRng> 명시 전달) 계약으로 구현합니다. p가 0.0 <= p < 1.0 범위를 벗어나거나 ExecutionMode::Train에서 p > 0.0인데 rng가 None이면 StanzaError::Layer(E404)를 반환하며, 세부 역스케일링 및 2D·batch_first 경계 동작은 nn-1 STOP-0 원본 dropout.py 실측에 정합화합니다.",
+      "rationale": "가변 내부 상태 없는 &self 무락 멀티스레드 추론을 유지하면서도 Stanza 태거·파서 모델의 핵심 정규화 동작을 정확하게 재현하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-101",
+        "DQ-106",
+        "DQ-110",
+        "term:locked-dropout"
+      ]
+    },
+    {
+      "id": "DQ-112",
+      "title": "Burn 설계 패턴 참고 순수 Rust 옵티마이저 트레이트(Optimizer), 6종 구현 및 상태 직렬화(OptimizerState) 규약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/optim/ 아래에 Burn의 하이퍼파라미터·모멘트 상태 분리 패턴을 참고하여 pub trait Optimizer: Send + Sync(step, export_state, load_state, clear_state), 파라미터 그룹 규칙(ParamGroupRule), 결정론적 직렬화 가능 상태(OptimizerState), 그리고 순수 Rust 6종 옵티마이저(Sgd, Adam, AdamW, AdaGrad, AdaDelta, RmsProp)를 Tensor 어댑터 기반으로 구현합니다. 비유한 기울기나 잘못된 하이퍼파라미터 감지 시 파라미터 부분 갱신 전에 즉시 StanzaError::Optimizer(E405)를 반환하며, OptimizerState는 정본 safetensors + JSON 체크포인트로 무손실 왕복합니다.",
+      "rationale": "candle_nn::Optimizer 외부 타입을 공개 API에서 배제하고 Stanza 전 모델군 학습에 필요한 옵티마이저와 상태 체크포인트 왕복 계약을 순수 Rust로 확보하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-99",
+        "DQ-101",
+        "DQ-105",
+        "DQ-106",
+        "DQ-107",
+        "term:param-store"
+      ]
+    },
+    {
+      "id": "DQ-113",
+      "title": "그래디언트 클리핑(GradClip), 마이크로배치 누적기(GradAccumulator) 및 상태 기반 학습률 스케줄러(LrScheduler) 규약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/optim/ 아래에 전역 Lp 노름 및 값 기준 그래디언트 클리핑(GradClip, clip_gradients), 마이크로배치 누적기(GradAccumulator, 0스텝 finish 시 E405), 그리고 Burn의 상태 기반 인터페이스를 참고한 직렬화 가능 pub trait LrScheduler: Send + Sync(ConstantLr, StepLr, LinearWarmupCosineLr, ReduceOnPlateauLr)를 구현합니다.",
+      "rationale": "BiLSTM과 HighwayLSTM 학습 안정화에 필수적인 그래디언트 제어와 학습률 스케줄링 계약을 추론·학습 공통 5계층 엔진에 일원화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-99",
+        "DQ-101",
+        "DQ-106",
+        "DQ-112"
+      ]
+    },
+    {
+      "id": "DQ-114",
+      "title": "PyTorch 골든 텐서 패리티 검증 하네스(Tolerance, ParityDiff, ParityReport, GoldenCase) 규약",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/parity.rs에 순방향 출력뿐만 아니라 역전파 손실·기울기까지 기준 텐서와 대조하는 PyTorch 골든 텐서 패리티 검증 하네스를 구현합니다. #[non_exhaustive] pub struct Tolerance(atol, rtol, 음수·비유한 값 E401 거부, forward_f32 [1e-5, 1e-4] 및 backward_f32 [1e-4, 1e-3] 프리셋, |a - b| <= atol + rtol * |b| 판정), ParityDiff, BTreeMap 기반 ParityReport(all_passed, format_summary, ensure_passed), GoldenCase, 그리고 비교 함수(compare_tensor, compare_tensor_maps, verify_golden_case)를 제공합니다.",
+      "rationale": "F-1 동작 동등성 불변식을 Python 런타임이 없는 오프라인 CI 환경에서도 수치 수준으로 자동 검증할 수 있게 하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-101",
+        "DQ-104",
+        "DQ-107",
+        "DQ-110",
+        "DQ-111",
+        "DQ-112",
+        "term:golden-tensor-parity"
+      ]
+    },
+    {
+      "id": "DQ-115",
+      "title": "최상위 stanza 파사드 5계층 1차 개통, 선택 가속 피처 전달, 통합 테스트 및 도메인 용어집 4종 보강",
+      "phase": "nn-1",
+      "date": "2026-12-12",
+      "summary": "루트 Cargo.toml에 stanza-nn.workspace = true와 선택 가속 피처(cuda = [\"stanza-nn/cuda\"], metal = [\"stanza-nn/metal\"])를 연결하고, 최상위 stanza 파사드(src/lib.rs)에 prelude를 신설하지 않은 채 모듈 pub use stanza_nn as nn과 대표 기호 8종(ComputeDevice, DeviceRequest, DType, Tensor, ParamStore, Checkpoint, CheckpointFormat, CheckpointLoadOptions)을 직접 재노출하여 5계층 1차 표면을 개통합니다(nn-2 기호는 미선노출 유지). 최상위 파사드 경로 기반 통합 테스트(tests/nn_facade.rs)를 작성하고 docs/decisions/glossary.json에 도메인 용어 4종(term:safe-checkpoint, term:param-store, term:locked-dropout, term:golden-tensor-parity)을 추가 등재합니다.",
+      "rationale": "DQ-5 순차 개통 원칙을 준수하면서 루트 네임스페이스 비대화를 방지하고, 5계층 핵심 도메인 어휘를 결정 원장에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-5",
+        "DQ-100",
+        "DQ-102",
+        "DQ-103",
+        "DQ-104",
+        "DQ-105",
+        "DQ-109",
+        "DQ-114",
+        "term:safe-checkpoint",
+        "term:param-store",
+        "term:locked-dropout",
+        "term:golden-tensor-parity"
+      ]
     }
   ]
 }
