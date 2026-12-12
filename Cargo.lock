@@ -1627,6 +1627,7 @@ dependencies = [
  "stanza-pipeline",
  "stanza-query",
  "stanza-resources",
+ "stanza-training",
 ]
 
 [[package]]
@@ -1703,6 +1704,22 @@ dependencies = [
  "stanza-infra",
  "ureq",
  "zip",
+]
+
+[[package]]
+name = "stanza-training"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "stanza-doc",
+ "stanza-infra",
+ "stanza-models",
+ "stanza-nn",
+ "stanza-pipeline",
+ "stanza-query",
+ "stanza-resources",
+ "tracing",
 ]
 
 [[package]]

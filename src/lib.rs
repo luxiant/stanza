@@ -41,7 +41,12 @@
 //! `SsurgeonDocResult`, `TregexPattern`, `TregexMatcher`, `TregexOptions`, `TregexMatch`,
 //! `TsurgeonPattern`, `TsurgeonScript`, `TsurgeonRuleSpec`, `TsurgeonOptions`,
 //! `TsurgeonDocResult`, `UdEnhancer`, `UdEnhancerOptions`, `EnhancerLanguageRules`, and
-//! `UdEnhancerDocResult`).
+//! `UdEnhancerDocResult`), and the layer-8 stage-1 training foundation surface (`training`
+//! exposing all 6 stage-1 modules `paths`, `dataset`, `engine`, `eval`, `confusion`, and
+//! `ud_validate`, plus 16 root re-exports: `TrainingPaths`, `Dataset`, `Batcher`, `DataLoader`,
+//! `DataLoaderConfig`, `TrainableModel`, `TrainStep`, `EvalStep`, `TrainingConfig`,
+//! `TrainingEngine`, `TrainingCheckpointer`, `EarlyStoppingConfig`, `TrainingReport`,
+//! `ConfusionMatrix`, `UdLanguageMetadata`, and `UdExtendedValidationReport`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -61,6 +66,7 @@
 // DD:DQ-167 — Complete layer-6 facade with 15-module models surface and 5 structure/document root re-exports (29 total) without prelude.
 // DD:DQ-183 — Open layer-7 stage-1 facade with query module and 14 TokensRegex/Semgrex/Ssurgeon root re-exports without prelude.
 // DD:DQ-195 — Complete layer-7 facade with 7-module query surface and 13 Tregex/Tsurgeon/UD Enhancer root re-exports (27 total) without prelude.
+// DD:DQ-213 — Open layer-8 stage-1 facade with training module and 16 core training/eval/UD-validation root re-exports without prelude.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -115,4 +121,10 @@ pub use stanza_resources::{
     InstalledInventory, PackageSpec, ProcessorSpec, ProxyConfig, ResolvedPipelineResources,
     ResourceCache, ResourceConfig, ResourceManifest, ResourceRequest, TransportConfig, download,
     download_with_options, prepare_pipeline_resources,
+};
+pub use stanza_training as training;
+pub use stanza_training::{
+    Batcher, ConfusionMatrix, DataLoader, DataLoaderConfig, Dataset, EarlyStoppingConfig, EvalStep,
+    TrainStep, TrainableModel, TrainingCheckpointer, TrainingConfig, TrainingEngine, TrainingPaths,
+    TrainingReport, UdExtendedValidationReport, UdLanguageMetadata,
 };

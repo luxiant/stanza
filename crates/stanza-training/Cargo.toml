@@ -1,0 +1,25 @@
+[package]
+name = "stanza-training"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+cuda = ["stanza-nn/cuda", "stanza-models/cuda"]
+metal = ["stanza-nn/metal", "stanza-models/metal"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+stanza-infra.workspace = true
+stanza-doc.workspace = true
+stanza-resources.workspace = true
+stanza-pipeline.workspace = true
+stanza-nn.workspace = true
+stanza-models.workspace = true
+stanza-query.workspace = true

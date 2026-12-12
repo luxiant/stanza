@@ -611,6 +611,61 @@
         "Enhanced UD converter",
         "ud_enhancer"
       ]
+    },
+    {
+      "id": "term:training-engine",
+      "title": "공통 학습 엔진 코어 (TrainingEngine)",
+      "phase": "training-1",
+      "date": "2026-12-13",
+      "summary": "Burn 학습 아키텍처 패턴을 Candle 백엔드(ParamStore·GradStore·ExecutionMode)에 맞게 적용하여 에폭·스텝 오케스트레이션, 연산 그래프 분리, 기울기 누적·클리핑, 조기 종료 및 원자적 재개 체크포인팅을 수행하는 8계층 학습 실행 코어입니다.",
+      "definition": "crates/stanza-training/src/engine/에 구현된 TrainableModel, TrainStep, EvalStep, TrainingEngine, TrainingCheckpointer, EarlyStopping, TrainingCallback 체계로, 추론 중심으로 설계된 Candle 백엔드 위에서 중단 없는 멀티-에폭 학습과 결정론적 재개를 보장하는 8계층 공통 학습 프레임워크입니다.",
+      "aliases": [
+        "TrainingEngine",
+        "Burn-style Candle trainer",
+        "training loop engine"
+      ]
+    },
+    {
+      "id": "term:conll18-eval",
+      "title": "CoNLL-18 UD 공식 평가 (CoNLL-18 UD Evaluation)",
+      "phase": "training-1",
+      "date": "2026-12-13",
+      "summary": "Universal Dependencies 코퍼스의 토큰화·문장 분할·MWT·품사·자질·표제어·의존 구문(UAS·LAS·CLAS·MLAS·BLEX)을 문자·단어 구간 정렬 기반으로 종합 채점하는 표준 평가 규격입니다.",
+      "definition": "CoNLL 2018 Shared Task 공식 평가기(conll18_ud_eval.py)와 동일한 정렬 알고리즘 및 지표 체계(Tokens, Sentences, Words, UPOS, XPOS, UFeats, AllTags, Lemmas, UAS, LAS, CLAS, MLAS, BLEX)를 순수 Rust로 구현하여 UD 파이프라인 모델의 검증·벤치마크 점수를 산출하는 평가 기준입니다.",
+      "aliases": [
+        "CoNLL-18",
+        "conll18_ud_eval",
+        "UD official evaluation",
+        "LAS / UAS / MLAS / BLEX"
+      ]
+    },
+    {
+      "id": "term:evalb",
+      "title": "구문 트리 브래킷 평가 (Evalb / Parseval)",
+      "phase": "training-1",
+      "date": "2026-12-13",
+      "summary": "예측된 Penn Treebank 구문 트리와 골드 구문 트리 사이의 레이블드 구성요소 구간(bracket) 일치율로 정밀도·재현율·F1·완전 일치·교차 브래킷을 채점하는 표준 구문 평가 규격입니다.",
+      "definition": "구두점 및 최상위 루트 제외 규칙을 적용한 뒤 단말 단어 범위에 대응하는 구성요소 레이블드 브래킷 집합을 대조하여 Labeled Precision, Labeled Recall, Labeled F1, Exact Match, Crossing Brackets를 산출하는 순수 Rust Parseval/Evalb 평가 체계입니다.",
+      "aliases": [
+        "Evalb",
+        "EVALB",
+        "Parseval",
+        "Labeled Bracketing F1"
+      ]
+    },
+    {
+      "id": "term:conll2012-coref-eval",
+      "title": "CoNLL-2012 상호참조 평가 (MUC · B³ · CEAF-e)",
+      "phase": "training-1",
+      "date": "2026-12-13",
+      "summary": "문서 수준 상호참조 해소 결과를 MUC, B³, CEAF-e 세 표준 지표의 F1 산술 평균(CoNLL F1)과 LEA·멘션 탐지 F1로 채점하는 공식 평가 규격입니다.",
+      "definition": "상호참조 클러스터 집합에 대해 링크 기반 MUC, 멘션 기반 B³, 헝가리안 최대 가중치 이분 매칭 기반 CEAF-e(entity-based) 점수를 계산하고 세 지표의 평균 F1을 주 지표로 삼는 순수 Rust CoNLL-2012 상호참조 평가 체계입니다.",
+      "aliases": [
+        "CoNLL-2012 coref score",
+        "MUC / B3 / CEAF-e",
+        "CoNLL F1",
+        "LEA"
+      ]
     }
   ]
 }

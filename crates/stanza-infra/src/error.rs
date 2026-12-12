@@ -11,6 +11,7 @@
 // DD:DQ-101 — Extends layer-5 StanzaError with Tensor (E401), Device (E402), Checkpoint (E403), Layer (E404), and Optimizer (E405) variants.
 // DD:DQ-135 — Extends layer-6 StanzaError with Model (E406) for task-model configuration, vocabulary, and decoding errors.
 // DD:DQ-171 — Extends layer-7 StanzaError with QueryParse (E501) and QueryExec (E502) variants.
+// DD:DQ-199 — Extends layer-8 StanzaError with Training (E510), Dataset (E511), and Evaluation (E512) variants.
 
 use std::path::PathBuf;
 
@@ -250,6 +251,27 @@ pub enum StanzaError {
         /// Explanation of the runtime query or rewrite failure.
         message: String,
     },
+
+    /// Training loop configuration, autograd step, checkpointing, or resume error.
+    #[error("training error: {message}")]
+    Training {
+        /// Explanation of the training execution failure.
+        message: String,
+    },
+
+    /// Dataset indexing, batching, or dataloader configuration error.
+    #[error("dataset error: {message}")]
+    Dataset {
+        /// Explanation of the dataset or dataloader failure.
+        message: String,
+    },
+
+    /// Evaluation metric, confusion matrix, or extended UD validation error.
+    #[error("evaluation error: {message}")]
+    Evaluation {
+        /// Explanation of the evaluation or validation failure.
+        message: String,
+    },
 }
 
 impl StanzaError {
@@ -467,6 +489,27 @@ impl StanzaError {
         }
     }
 
+    /// Constructs a [`StanzaError::Training`] variant.
+    pub fn training(message: impl Into<String>) -> Self {
+        Self::Training {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Dataset`] variant.
+    pub fn dataset(message: impl Into<String>) -> Self {
+        Self::Dataset {
+            message: message.into(),
+        }
+    }
+
+    /// Constructs a [`StanzaError::Evaluation`] variant.
+    pub fn evaluation(message: impl Into<String>) -> Self {
+        Self::Evaluation {
+            message: message.into(),
+        }
+    }
+
     /// Returns the stable machine-readable error classification code.
     pub const fn code(&self) -> &'static str {
         match self {
@@ -496,6 +539,9 @@ impl StanzaError {
             Self::Model { .. } => "E406",
             Self::QueryParse { .. } => "E501",
             Self::QueryExec { .. } => "E502",
+            Self::Training { .. } => "E510",
+            Self::Dataset { .. } => "E511",
+            Self::Evaluation { .. } => "E512",
         }
     }
 }
@@ -600,8 +646,11 @@ mod tests {
         let query_parse_none =
             StanzaError::query_parse("semgrex", None, "lookaround assertions are not supported");
         let query_exec = StanzaError::query_exec("ssurgeon", "max_iterations limit exceeded");
+        let training = StanzaError::training("model has zero trainable parameters");
+        let dataset = StanzaError::dataset("batch_size must be at least 1");
+        let evaluation = StanzaError::evaluation("gold and predicted sentence counts differ");
 
-        let cases: [(&StanzaError, &str, bool); 36] = [
+        let cases: [(&StanzaError, &str, bool); 39] = [
             (&io_with_path, "E001", true),
             (&io_without_path, "E001", true),
             (&serialization, "E002", false),
@@ -638,6 +687,9 @@ mod tests {
             (&query_parse_pos, "E501", false),
             (&query_parse_none, "E501", false),
             (&query_exec, "E502", false),
+            (&training, "E510", false),
+            (&dataset, "E511", false),
+            (&evaluation, "E512", false),
         ];
 
         for (err, expected_code, expects_source) in cases {
@@ -769,6 +821,18 @@ mod tests {
         assert_eq!(
             query_exec.to_string(),
             "query execution error in 'ssurgeon': max_iterations limit exceeded"
+        );
+        assert_eq!(
+            training.to_string(),
+            "training error: model has zero trainable parameters"
+        );
+        assert_eq!(
+            dataset.to_string(),
+            "dataset error: batch_size must be at least 1"
+        );
+        assert_eq!(
+            evaluation.to_string(),
+            "evaluation error: gold and predicted sentence counts differ"
         );
     }
 }

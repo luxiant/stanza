@@ -8,8 +8,14 @@
       "date": "2026-12-11",
       "summary": "Universal Dependencies의 언어별 규칙 파일(deprels.json, feats.json, tokens_w_space.json, edeprels.json 등)에 의존하는 CoNLL-U Level 3~5 언어 종속 검증 규칙 구현을 후속 아크로 이연합니다.",
       "trigger": "resources 또는 training 아크에서 언어별 Universal Dependencies 메타데이터 공급 경로와 스키마가 확정될 때 발화하여 ValidationLevel을 비파괴적으로 확장합니다.",
-      "status": "살아 있음",
-      "resolution": null
+      "status": "닫힘",
+      "resolution": {
+        "reason": "소비",
+        "phase": "training-1",
+        "date": "2026-12-13",
+        "decision": "DQ-212",
+        "summary": "training-1에서 동결된 2계층 stanza-doc을 수정하지 않고 8계층 crates/stanza-training/src/ud_validate/에 언어별 UD 메타데이터 로더와 CoNLL-U Level 3~5 검증기를 구현하여 O-1을 소비·해소했습니다."
+      }
     },
     {
       "id": "O-2",
