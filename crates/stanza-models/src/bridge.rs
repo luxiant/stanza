@@ -397,6 +397,25 @@ pub(crate) fn infer_lora_config(
     cfg
 }
 
+/// Resolves an optional local Hugging Face model directory from `config` or checkpoint metadata.
+pub(crate) fn resolve_hf_model_dir(
+    config: &ProcessorConfig,
+    ckpt: &Checkpoint,
+) -> Result<Option<PathBuf>> {
+    if let Some(p) = bert_model_dir_from_config(config)? {
+        return Ok(Some(p));
+    }
+    if let Some(CheckpointValue::String(s)) = ckpt.metadata.config.get("bert_model")
+        && !s.trim().is_empty()
+    {
+        let candidate = PathBuf::from(s);
+        if candidate.is_dir() {
+            return Ok(Some(candidate));
+        }
+    }
+    Ok(None)
+}
+
 /// Resolves an optional [`ContextualEmbedder`] for a processor checkpoint by checking
 /// `config` (`bert_model_path` / `bert_model_dir` / `bert_model`) and falling back to
 /// the checkpoint's `bert_model` path when it points to an existing local directory.
@@ -407,21 +426,7 @@ pub(crate) fn resolve_contextual_embedder_for_processor(
     ckpt: &Checkpoint,
     device: &ComputeDevice,
 ) -> Result<Option<Arc<dyn ContextualEmbedder>>> {
-    let dir_opt = match bert_model_dir_from_config(config)? {
-        Some(p) => Some(p),
-        None => match ckpt.metadata.config.get("bert_model") {
-            Some(CheckpointValue::String(s)) if !s.trim().is_empty() => {
-                let candidate = PathBuf::from(s);
-                if candidate.is_dir() {
-                    Some(candidate)
-                } else {
-                    None
-                }
-            }
-            _ => None,
-        },
-    };
-    let Some(model_dir) = dir_opt else {
+    let Some(model_dir) = resolve_hf_model_dir(config, ckpt)? else {
         return Ok(None);
     };
 

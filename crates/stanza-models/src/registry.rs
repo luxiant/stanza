@@ -1,17 +1,22 @@
-//! Neural processor registry bundles and pipeline option builders (`DQ-144`, `DQ-156`).
+//! Neural processor registry bundles and pipeline option builders (`DQ-144`, `DQ-156`, `DQ-166`).
 //!
-//! Explicitly wires the five core Universal Dependencies neural processor factories
-//! (`tokenize`, `mwt`, `pos`, `lemma`, `depparse`) and the four applied neural processor
-//! factories (`ner`, `sentiment`, `langid`, `morphseg`) into layer-4 [`ProcessorRegistry`]
-//! without any global mutable state or import-time side effects.
+//! Explicitly wires all eleven standard layer-6 neural processor factories covering every
+//! [`stanza_infra::constants::ProcessorName::ALL`] entry: five core Universal Dependencies
+//! factories (`tokenize`, `mwt`, `pos`, `lemma`, `depparse`), four applied factories
+//! (`ner`, `sentiment`, `langid`, `morphseg`), and two structure/document factories
+//! (`constituency`, `coref`) into layer-4 [`ProcessorRegistry`] without any global mutable
+//! state or import-time side effects.
 
 // DD:DQ-144 — Provides register_ud_models, register_models, default_registry, default_pipeline_options, and default_multilingual_options without global state.
-// DD:DQ-156 — Adds register_applied_models (ner, sentiment, langid, morphseg) and expands register_models to nine neural processor factories.
+// DD:DQ-156 — Adds register_applied_models (ner, sentiment, langid, morphseg).
+// DD:DQ-166 — Adds register_structure_models (constituency, coref) and completes 11-factory register_models covering ProcessorName::ALL.
 // DD:DQ-84 — Rejects duplicate factory registrations atomically with StanzaError::Pipeline (E301).
 
 use stanza_infra::Result;
 use stanza_pipeline::{MultilingualPipelineOptions, PipelineOptions, ProcessorRegistry};
 
+use crate::constituency::ConstituencyProcessorFactory;
+use crate::coref::CorefProcessorFactory;
 use crate::depparse::DepparseProcessorFactory;
 use crate::langid::LangIdProcessorFactory;
 use crate::lemma::LemmaProcessorFactory;
@@ -57,8 +62,24 @@ pub fn register_applied_models(registry: &mut ProcessorRegistry) -> Result<()> {
     registry.merge(&bundle)
 }
 
-/// Registers all currently implemented layer-6 neural processor factories into `registry`
-/// (five core UD factories plus four applied factories, nine total).
+/// Registers the two structure and document-level neural processor factories
+/// (`constituency`, `coref`) atomically into `registry`.
+///
+/// # Errors
+///
+/// Returns [`stanza_infra::StanzaError::Pipeline`] (`E301`) if either default
+/// `(processor, None)` key is already registered in `registry`, leaving `registry` unmodified.
+pub fn register_structure_models(registry: &mut ProcessorRegistry) -> Result<()> {
+    // DD:DQ-166 — Registers constituency and coref neural processor factories atomically with E301 duplicate rejection.
+    let mut bundle = ProcessorRegistry::empty();
+    bundle.register(ConstituencyProcessorFactory)?;
+    bundle.register(CorefProcessorFactory)?;
+    registry.merge(&bundle)
+}
+
+/// Registers all eleven standard layer-6 neural processor factories into `registry`
+/// (five core UD factories, four applied factories, and two structure/document factories,
+/// covering every [`stanza_infra::constants::ProcessorName::ALL`] entry).
 ///
 /// # Errors
 ///
@@ -68,12 +89,14 @@ pub fn register_models(registry: &mut ProcessorRegistry) -> Result<()> {
     let mut bundle = ProcessorRegistry::empty();
     register_ud_models(&mut bundle)?;
     register_applied_models(&mut bundle)?;
+    register_structure_models(&mut bundle)?;
     registry.merge(&bundle)
 }
 
 /// Constructs a fresh [`ProcessorRegistry`] pre-populated with layer-4 built-in processors
-/// (`tokenize/pretokenized`, `lemma/identity`) and all nine layer-6 neural processor factories
-/// (`tokenize`, `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`).
+/// (`tokenize/pretokenized`, `lemma/identity`) and all eleven layer-6 neural processor factories
+/// (`tokenize`, `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`,
+/// `constituency`, `coref` — 13 total entries).
 pub fn default_registry() -> ProcessorRegistry {
     let mut registry = ProcessorRegistry::with_builtins();
     let res = register_models(&mut registry);
@@ -98,26 +121,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_registry_contains_builtins_and_nine_neural_factories() {
+    fn default_registry_contains_builtins_and_all_eleven_neural_factories() {
         let reg = default_registry();
-        for name in [
-            "tokenize",
-            "mwt",
-            "pos",
-            "lemma",
-            "depparse",
-            "ner",
-            "sentiment",
-            "langid",
-            "morphseg",
-        ] {
+        for proc in stanza_infra::constants::ProcessorName::ALL {
             assert!(
-                reg.contains(name, None),
-                "default_registry missing factory '{name}'"
+                reg.contains(proc.as_str(), None),
+                "default_registry missing factory '{}'",
+                proc.as_str()
+            );
+            assert!(
+                reg.resolve(proc.as_str(), None).is_ok(),
+                "default_registry failed to resolve factory '{}'",
+                proc.as_str()
             );
         }
         assert!(reg.contains("tokenize", Some("pretokenized")));
         assert!(reg.contains("lemma", Some("identity")));
+        assert_eq!(reg.len(), 13);
     }
 
     #[test]
@@ -128,6 +148,9 @@ mod tests {
         let err_app = register_applied_models(&mut reg)
             .expect_err("duplicate applied registration must fail");
         assert_eq!(err_app.code(), "E301");
+        let err_struct = register_structure_models(&mut reg)
+            .expect_err("duplicate structure registration must fail");
+        assert_eq!(err_struct.code(), "E301");
 
         // Pre-register only "pos" and verify failed register_ud_models leaves "tokenize" unregistered.
         let mut partial = ProcessorRegistry::empty();
@@ -139,7 +162,16 @@ mod tests {
         assert!(!partial.contains("tokenize", None));
         assert!(!partial.contains("mwt", None));
 
-        // Pre-register only "langid" and verify failed register_models leaves all other 8 unregistered.
+        // Pre-register only "coref" and verify failed register_structure_models leaves "constituency" unregistered.
+        let mut partial_struct = ProcessorRegistry::empty();
+        partial_struct.register(CorefProcessorFactory).unwrap();
+        let err_s = register_structure_models(&mut partial_struct)
+            .expect_err("partial structure collision must return E301");
+        assert_eq!(err_s.code(), "E301");
+        assert!(partial_struct.contains("coref", None));
+        assert!(!partial_struct.contains("constituency", None));
+
+        // Pre-register only "langid" and verify failed register_models leaves all other 10 unregistered.
         let mut partial_all = ProcessorRegistry::empty();
         partial_all.register(LangIdProcessorFactory).unwrap();
         let err3 =
@@ -150,6 +182,8 @@ mod tests {
         assert!(!partial_all.contains("ner", None));
         assert!(!partial_all.contains("sentiment", None));
         assert!(!partial_all.contains("morphseg", None));
+        assert!(!partial_all.contains("constituency", None));
+        assert!(!partial_all.contains("coref", None));
     }
 
     #[test]

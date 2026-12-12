@@ -4,9 +4,9 @@
 //! `stanza-resources`, `stanza-pipeline`, `stanza-nn`) plus `serde` and `serde_json`,
 //! exposing `Send + Sync` single-model inference and training entry points alongside
 //! layer-4 [`stanza_pipeline::Processor`] and [`stanza_pipeline::ProcessorFactory`]
-//! implementations across all 13 modules: `bridge`, `common`, `subword`, `tokenize`,
-//! `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`, and
-//! `registry`.
+//! implementations across all 15 modules: `bridge`, `common`, `subword`, `tokenize`,
+//! `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`,
+//! `constituency`, `coref`, and `registry`.
 
 #![deny(unsafe_code)]
 
@@ -14,10 +14,14 @@
 // DD:DQ-136 — Keeps zero new workspace dependencies, isolates external types, and guarantees Send + Sync public contracts.
 // DD:DQ-144 — Exposes layer-6 registry bundle and pipeline option builders.
 // DD:DQ-148 — Expands crates/stanza-models non-destructively to 13 modules with zero new workspace crates.
-// DD:DQ-156 — Exposes register_applied_models alongside register_ud_models and nine-factory register_models.
+// DD:DQ-156 — Exposes register_applied_models alongside register_ud_models.
+// DD:DQ-160 — Completes 15-module layer-6 crates/stanza-models with constituency and coref while keeping unidirectional boundaries and zero new crates.
+// DD:DQ-166 — Exposes register_structure_models and 11-factory register_models covering ProcessorName::ALL.
 
 pub mod bridge;
 pub mod common;
+pub mod constituency;
+pub mod coref;
 pub mod depparse;
 pub mod langid;
 pub mod lemma;
@@ -42,6 +46,24 @@ pub use common::{
     TOKEN_VOCAB_PREFIX, TokenVocab, WordVocabAdapter, chunk_by_max_tokens, extract_char_vocab,
     extract_composite_vocab, extract_multi_vocab, extract_vocab, extract_word_vocab_with_ignore,
     load_model_bundle, save_model_bundle, sort_by_length_desc, unsort_vec,
+};
+pub use constituency::{
+    BinarizeDirection, BinarizeOptions, ConstituencyComposition, ConstituencyConfig,
+    ConstituencyEnsemble, ConstituencyModel, ConstituencyProcessor, ConstituencyProcessorFactory,
+    ConstituencyVocabs, DEFAULT_CONSTITUENCY_BATCH_SIZE, DEFAULT_UNARY_JOINER, DEFAULT_UNARY_LIMIT,
+    DEFAULT_VIRTUAL_NODE_PREFIX, ParseResult, ParserState, ScoredTree, SentenceBoundary,
+    StackHistory, StackItem, Transition, TransitionScheme, TreeEmbedding, TreeEmbeddingConfig,
+    binarize, binarize_with_options, build_transition_sequence, collapse_unary, collect_open_nodes,
+    debinarize, debinarize_with_options, too_many_unary_nodes, uncollapse_unary,
+};
+pub use coref::{
+    CorefConfig, CorefDocInput, CorefDocMention, CorefForwardOutput, CorefGoldAnnotation,
+    CorefModel, CorefProcessor, CorefProcessorFactory, DEFAULT_A_SCORING_BATCH_SIZE,
+    DEFAULT_BCE_LOSS_WEIGHT, DEFAULT_BERT_WINDOW_SIZE, DEFAULT_DROPOUT_RATE,
+    DEFAULT_EMBEDDING_SIZE, DEFAULT_HIDDEN_SIZE, DEFAULT_MAX_SPAN_LEN, DEFAULT_N_HIDDEN_LAYERS,
+    DEFAULT_ROUGH_K, DEFAULT_SP_CONV_CHANNELS, DEFAULT_SP_EMBEDDING_SIZE, DEFAULT_SP_HIDDEN_SIZE,
+    cluster_mentions, cluster_word_heads, extract_mention_text, select_representative_mention,
+    sigmoid_focal_loss,
 };
 pub use depparse::{
     DepparseBatchScores, DepparseConfig, DepparseGoldArc, DepparseModel, DepparsePrediction,
@@ -74,7 +96,7 @@ pub use pos::{
 };
 pub use registry::{
     default_multilingual_options, default_pipeline_options, default_registry,
-    register_applied_models, register_models, register_ud_models,
+    register_applied_models, register_models, register_structure_models, register_ud_models,
 };
 pub use sentiment::{
     ClassifierModelType, ConvFilterSpec, DEFAULT_SENTIMENT_BATCH_SIZE, ExtraVectorsMode,

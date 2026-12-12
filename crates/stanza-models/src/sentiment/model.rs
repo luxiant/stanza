@@ -1,16 +1,20 @@
-//! TextCNN / BiLSTM / Transformer sentence sentiment and text classifier
-//! (`SentimentModel`, `DQ-153`, `STOP-0` ruling 4).
+//! Sentence sentiment and text classification model (`SentimentModel`, `DQ-153`, `DQ-163`).
 //!
-//! Mirrors `stanza/models/classifiers/{cnn_classifier.py, config.py, trainer.py, utils.py}`:
-//! - `ModelType::Cnn`: frozen `Pretrain` + learnable `unk` vector + optional `extra_embedding`
-//!   (`NONE`/`SUM`/`CONCAT`) + optional forward/backward `CharLm` (with optional projections)
-//!   + optional `Arc<dyn ContextualEmbedder>` (`bert_layer_mix` + isolated `'bert_lora'`)
-//!   + optional 2-layer `bilstm` + parallel 1-D (`Conv1d` with PyTorch 4-D `Conv2d` import) and
-//!     2-D strided `(h, w)` convolutions + `maxpool_width` 2-D max pooling + multi-layer `fc_layers`.
-//! - `ModelType::Constituency` (dependent on `models-3` `constituency::TreeEmbedding`) and
-//!   `use_elmo == true` are rejected explicitly with [`StanzaError::Model`] (`E406`).
+//! Mirrors `stanza/models/classifiers/{cnn_classifier.py, constituency_classifier.py, config.py,
+//! trainer.py, utils.py}`:
+//! - `ClassifierModelType::Cnn`: frozen `Pretrain` + learnable `unk` vector + optional
+//!   `extra_embedding` (`NONE`/`SUM`/`CONCAT`) + optional forward/backward `CharLm` (with
+//!   optional projections) + optional `Arc<dyn ContextualEmbedder>` (`bert_layer_mix` + isolated
+//!   `'bert_lora'`) + optional 2-layer `bilstm` + parallel 1-D (`Conv1d` with PyTorch 4-D `Conv2d`
+//!   import) and 2-D strided `(h, w)` convolutions + `maxpool_width` 2-D max pooling + multi-layer
+//!   `fc_layers`.
+//! - `ClassifierModelType::Constituency`: [`TreeEmbedding`] built over a [`ConstituencyModel`]
+//!   + per-tree max pooling + dropout + GELU `fc_layers` (`DQ-163`, `STOP-0` ruling 4).
+//! - External runtime dependency `use_elmo == true` remains explicitly rejected with
+//!   [`StanzaError::Model`] (`E406`).
 
 // DD:DQ-153 — Implements single-model inference/training SentimentModel (CNNClassifier) with 1D/2D kernels, BiLSTM, FC head, and strict integer label validation.
+// DD:DQ-163 — Opens ClassifierModelType::Constituency (ConstituencyClassifier) built on TreeEmbedding with 3-format checkpoint round-trip and use_elmo E406 rejection.
 // DD:DQ-138 — Owns ParamStore and supports canonical safetensors bundles plus nested 'params' and legacy flat PyTorch .pt checkpoints.
 // DD:DQ-150 — Integrates isolated PEFT 'bert_lora' adapters alongside shared FoundationCache backbones.
 
@@ -19,6 +23,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use stanza_doc::Tree;
 use stanza_doc::vocab::{PAD_ID, UNK_ID};
 use stanza_infra::{Result, StanzaError};
 use stanza_nn::{
@@ -33,6 +38,7 @@ use crate::common::{
     ConfigReader, cross_entropy_with_ignore, load_model_bundle, new_param_store,
     usize_slice_to_u32_tensor,
 };
+use crate::constituency::{ConstituencyModel, TreeEmbedding, TreeEmbeddingConfig};
 
 /// Default word-budget batch size for [`crate::sentiment::SentimentProcessor`] (`sentiment_processor.py`).
 pub const DEFAULT_SENTIMENT_BATCH_SIZE: usize = 5000;
@@ -44,7 +50,7 @@ pub const DEFAULT_SENTIMENT_BATCH_SIZE: usize = 5000;
 pub enum ClassifierModelType {
     /// TextCNN (+ optional BiLSTM, CharLM, Transformer/LoRA) sentence classifier.
     Cnn,
-    /// Constituency-tree classifier (deferred to `models-3`, rejected with `E406` in `models-2`).
+    /// Constituency-tree classifier built atop [`crate::constituency::TreeEmbedding`] (`DQ-163`).
     Constituency,
 }
 
@@ -164,7 +170,7 @@ pub enum ConvFilterSpec {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct SentimentConfig {
-    /// Classifier architecture family (`Cnn`; `Constituency` rejected with `E406`).
+    /// Classifier architecture family (`Cnn` or `Constituency`).
     pub model_type: ClassifierModelType,
     /// Convolution filter sizes (1-D integer widths or 2-D `(height, width)` tuples).
     pub filter_sizes: Vec<ConvFilterSpec>,
@@ -208,10 +214,20 @@ pub struct SentimentConfig {
     pub maxpool_width: usize,
     /// Default inference word-budget batch size (`5000`).
     pub batch_size: usize,
+    /// Whether `ConstituencyClassifier` backpropagates gradients into the embedded parser.
+    pub constituency_backprop: bool,
+    /// Whether `ConstituencyClassifier` batch-norm metadata flag is set.
+    pub constituency_batch_norm: bool,
+    /// Whether `TreeEmbedding` applies node attention (`query`/`key`/`value`).
+    pub constituency_node_attn: bool,
+    /// Whether `TreeEmbedding` reads the top constituent stack output instead of `constituents[-2]`.
+    pub constituency_top_layer: bool,
+    /// Whether `TreeEmbedding` constructs keys over all word positions rather than endpoints only.
+    pub constituency_all_words: bool,
 }
 
 impl SentimentConfig {
-    /// Creates a [`SentimentConfig`] for `num_classes` with upstream defaults.
+    /// Creates a [`SentimentConfig`] for `num_classes` with upstream CNN defaults.
     pub fn new(num_classes: usize) -> Self {
         Self {
             model_type: ClassifierModelType::Cnn,
@@ -240,17 +256,33 @@ impl SentimentConfig {
             bilstm_hidden_dim: 300,
             maxpool_width: 1,
             batch_size: DEFAULT_SENTIMENT_BATCH_SIZE,
+            constituency_backprop: false,
+            constituency_batch_norm: false,
+            constituency_node_attn: false,
+            constituency_top_layer: false,
+            constituency_all_words: false,
         }
     }
 
-    /// Validates configuration invariants and enforces `STOP-0` ruling 4 rejections (`E406`).
-    pub fn validate(&self) -> Result<()> {
-        if self.model_type == ClassifierModelType::Constituency {
-            return Err(StanzaError::model(
-                "sentiment",
-                "ModelType::Constituency depends on models-3 constituency::TreeEmbedding and is not supported in models-2",
-            ));
+    /// Creates a [`SentimentConfig`] preconfigured for [`ClassifierModelType::Constituency`] (`DQ-163`).
+    pub fn new_constituency(num_classes: usize) -> Self {
+        let mut cfg = Self::new(num_classes);
+        cfg.model_type = ClassifierModelType::Constituency;
+        cfg
+    }
+
+    /// Builds a [`TreeEmbeddingConfig`] from the `constituency_*` fields of this configuration.
+    pub const fn tree_embedding_config(&self) -> TreeEmbeddingConfig {
+        TreeEmbeddingConfig {
+            all_words: self.constituency_all_words,
+            backprop: self.constituency_backprop,
+            node_attn: self.constituency_node_attn,
+            top_layer: self.constituency_top_layer,
         }
+    }
+
+    /// Validates configuration invariants and enforces `use_elmo == true` rejection (`E406`).
+    pub fn validate(&self) -> Result<()> {
         if self.use_elmo {
             return Err(StanzaError::model(
                 "sentiment",
@@ -262,6 +294,15 @@ impl SentimentConfig {
                 "sentiment",
                 "num_classes must be positive",
             ));
+        }
+        if !self.dropout.is_finite() || !(0.0..1.0).contains(&self.dropout) {
+            return Err(StanzaError::model(
+                "sentiment",
+                format!("dropout must be in [0.0, 1.0), got {}", self.dropout),
+            ));
+        }
+        if self.model_type == ClassifierModelType::Constituency {
+            return Ok(());
         }
         if self.filter_sizes.is_empty() {
             return Err(StanzaError::model(
@@ -285,12 +326,6 @@ impl SentimentConfig {
                 "maxpool_width must be positive",
             ));
         }
-        if !self.dropout.is_finite() || !(0.0..1.0).contains(&self.dropout) {
-            return Err(StanzaError::model(
-                "sentiment",
-                format!("dropout must be in [0.0, 1.0), got {}", self.dropout),
-            ));
-        }
         if self.bilstm && self.bilstm_hidden_dim == 0 {
             return Err(StanzaError::model(
                 "sentiment",
@@ -307,12 +342,6 @@ impl SentimentConfig {
     ) -> Result<Self> {
         let reader = ConfigReader::new("sentiment", map);
         let model_type = ClassifierModelType::parse(reader.str_or("model_type", "CNN")?)?;
-        if model_type == ClassifierModelType::Constituency {
-            return Err(StanzaError::model(
-                "sentiment",
-                "ModelType::Constituency depends on models-3 constituency::TreeEmbedding and is not supported in models-2",
-            ));
-        }
         let use_elmo = reader.bool_or("use_elmo", false)?;
         if use_elmo {
             return Err(StanzaError::model(
@@ -321,12 +350,28 @@ impl SentimentConfig {
             ));
         }
 
-        let filter_sizes = parse_filter_sizes(map.get("filter_sizes"))?;
-        let filter_channels =
-            parse_filter_channels(map.get("filter_channels"), filter_sizes.len())?;
         let fc_shapes = parse_usize_list(map.get("fc_shapes"), "fc_shapes")?;
         let dropout = reader.f64_or("dropout", 0.5)?;
         let num_classes = reader.usize_or("num_classes", num_labels)?;
+        let batch_size = reader.usize_or("batch_size", DEFAULT_SENTIMENT_BATCH_SIZE)?;
+
+        if model_type == ClassifierModelType::Constituency {
+            let mut cfg = Self::new_constituency(num_classes);
+            cfg.fc_shapes = fc_shapes;
+            cfg.dropout = dropout;
+            cfg.batch_size = batch_size;
+            cfg.constituency_backprop = reader.bool_or("constituency_backprop", false)?;
+            cfg.constituency_batch_norm = reader.bool_or("constituency_batch_norm", false)?;
+            cfg.constituency_node_attn = reader.bool_or("constituency_node_attn", false)?;
+            cfg.constituency_top_layer = reader.bool_or("constituency_top_layer", false)?;
+            cfg.constituency_all_words = reader.bool_or("constituency_all_words", false)?;
+            cfg.validate()?;
+            return Ok(cfg);
+        }
+
+        let filter_sizes = parse_filter_sizes(map.get("filter_sizes"))?;
+        let filter_channels =
+            parse_filter_channels(map.get("filter_channels"), filter_sizes.len())?;
         let wordvec_type = WordVecType::parse(reader.str_or("wordvec_type", "WORD2VEC")?)?;
         let extra_wordvec_method =
             ExtraVectorsMode::parse(reader.str_or("extra_wordvec_method", "NONE")?)?;
@@ -355,7 +400,6 @@ impl SentimentConfig {
         let bilstm = reader.bool_or("bilstm", false)?;
         let bilstm_hidden_dim = reader.usize_or("bilstm_hidden_dim", 300)?;
         let maxpool_width = reader.usize_or("maxpool_width", 1)?;
-        let batch_size = reader.usize_or("batch_size", DEFAULT_SENTIMENT_BATCH_SIZE)?;
 
         let cfg = Self {
             model_type,
@@ -380,6 +424,11 @@ impl SentimentConfig {
             bilstm_hidden_dim,
             maxpool_width,
             batch_size,
+            constituency_backprop: false,
+            constituency_batch_norm: false,
+            constituency_node_attn: false,
+            constituency_top_layer: false,
+            constituency_all_words: false,
         };
         cfg.validate()?;
         Ok(cfg)
@@ -392,6 +441,47 @@ impl SentimentConfig {
             "model_type".to_string(),
             CheckpointValue::String(self.model_type.as_str().to_string()),
         );
+        map.insert(
+            "fc_shapes".to_string(),
+            CheckpointValue::List(
+                self.fc_shapes
+                    .iter()
+                    .map(|&w| CheckpointValue::Int(w as i64))
+                    .collect(),
+            ),
+        );
+        map.insert("dropout".to_string(), CheckpointValue::Float(self.dropout));
+        map.insert(
+            "num_classes".to_string(),
+            CheckpointValue::Int(self.num_classes as i64),
+        );
+        map.insert(
+            "batch_size".to_string(),
+            CheckpointValue::Int(self.batch_size as i64),
+        );
+        if self.model_type == ClassifierModelType::Constituency {
+            map.insert(
+                "constituency_backprop".to_string(),
+                CheckpointValue::Bool(self.constituency_backprop),
+            );
+            map.insert(
+                "constituency_batch_norm".to_string(),
+                CheckpointValue::Bool(self.constituency_batch_norm),
+            );
+            map.insert(
+                "constituency_node_attn".to_string(),
+                CheckpointValue::Bool(self.constituency_node_attn),
+            );
+            map.insert(
+                "constituency_top_layer".to_string(),
+                CheckpointValue::Bool(self.constituency_top_layer),
+            );
+            map.insert(
+                "constituency_all_words".to_string(),
+                CheckpointValue::Bool(self.constituency_all_words),
+            );
+            return map;
+        }
         map.insert(
             "filter_sizes".to_string(),
             CheckpointValue::List(
@@ -415,20 +505,6 @@ impl SentimentConfig {
                     .map(|&c| CheckpointValue::Int(c as i64))
                     .collect(),
             ),
-        );
-        map.insert(
-            "fc_shapes".to_string(),
-            CheckpointValue::List(
-                self.fc_shapes
-                    .iter()
-                    .map(|&w| CheckpointValue::Int(w as i64))
-                    .collect(),
-            ),
-        );
-        map.insert("dropout".to_string(), CheckpointValue::Float(self.dropout));
-        map.insert(
-            "num_classes".to_string(),
-            CheckpointValue::Int(self.num_classes as i64),
         );
         map.insert(
             "wordvec_type".to_string(),
@@ -488,10 +564,6 @@ impl SentimentConfig {
         map.insert(
             "maxpool_width".to_string(),
             CheckpointValue::Int(self.maxpool_width as i64),
-        );
-        map.insert(
-            "batch_size".to_string(),
-            CheckpointValue::Int(self.batch_size as i64),
         );
         map
     }
@@ -614,12 +686,7 @@ enum ConvBranch {
     TwoDim { conv: StridedConv2d },
 }
 
-/// Single-model inference and training TextCNN / BiLSTM / Transformer sentiment classifier (`DQ-153`).
-pub struct SentimentModel {
-    config: SentimentConfig,
-    store: ParamStore,
-    device: ComputeDevice,
-    labels: Vec<String>,
+struct CnnSentimentCore {
     pretrain: Arc<Pretrain>,
     unk: Param,
     extra_vocab: Option<Vec<String>>,
@@ -632,29 +699,54 @@ pub struct SentimentModel {
     bert_embedder: Option<Arc<dyn ContextualEmbedder>>,
     #[allow(dead_code)]
     bert_layer_mix: Option<Linear>,
-    lora_adapter: Option<LoraAdapter>,
     bilstm: Option<BiLstm>,
     conv_layers: Vec<ConvBranch>,
     max_window: usize,
+}
+
+enum SentimentBackend {
+    Cnn(Box<CnnSentimentCore>),
+    Constituency(Box<TreeEmbedding>),
+}
+
+/// Single-model inference and training TextCNN / BiLSTM / Transformer / ConstituencyTree
+/// sentiment classifier (`DQ-153`, `DQ-163`).
+pub struct SentimentModel {
+    config: SentimentConfig,
+    store: ParamStore,
+    device: ComputeDevice,
+    labels: Vec<String>,
+    backend: SentimentBackend,
+    lora_adapter: Option<LoraAdapter>,
     fc_layers: Vec<Linear>,
     dropout: Dropout,
 }
 
 impl std::fmt::Debug for SentimentModel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SentimentModel")
-            .field("model_type", &self.config.model_type)
-            .field("labels", &self.labels)
-            .field("num_convs", &self.conv_layers.len())
-            .field("has_bilstm", &self.bilstm.is_some())
-            .field("has_bert", &self.bert_embedder.is_some())
-            .field("has_lora", &self.lora_adapter.is_some())
-            .finish()
+        match &self.backend {
+            SentimentBackend::Cnn(cnn) => f
+                .debug_struct("SentimentModel")
+                .field("model_type", &self.config.model_type)
+                .field("labels", &self.labels)
+                .field("num_convs", &cnn.conv_layers.len())
+                .field("has_bilstm", &cnn.bilstm.is_some())
+                .field("has_bert", &cnn.bert_embedder.is_some())
+                .field("has_lora", &self.lora_adapter.is_some())
+                .finish(),
+            SentimentBackend::Constituency(te) => f
+                .debug_struct("SentimentModel")
+                .field("model_type", &self.config.model_type)
+                .field("labels", &self.labels)
+                .field("tree_embedding_output_size", &te.output_size())
+                .field("tree_embedding_config", &te.config())
+                .finish(),
+        }
     }
 }
 
 impl SentimentModel {
-    /// Constructs a freshly initialized [`SentimentModel`] on `device`.
+    /// Constructs a freshly initialized CNN [`SentimentModel`] on `device`.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         mut config: SentimentConfig,
@@ -669,6 +761,12 @@ impl SentimentModel {
     ) -> Result<Self> {
         if labels.is_empty() {
             return Err(StanzaError::model("sentiment", "labels cannot be empty"));
+        }
+        if config.model_type == ClassifierModelType::Constituency {
+            return Err(StanzaError::model(
+                "sentiment",
+                "use SentimentModel::new_constituency to initialize a ClassifierModelType::Constituency model with a ConstituencyModel parser",
+            ));
         }
         config.num_classes = labels.len();
         config.validate()?;
@@ -905,24 +1003,95 @@ impl SentimentModel {
             store,
             device,
             labels,
-            pretrain,
-            unk,
-            extra_vocab: extra_vocab_clean,
-            extra_vocab_map,
-            extra_embedding,
-            forward_charlm,
-            backward_charlm,
-            charmodel_forward_projection,
-            charmodel_backward_projection,
-            bert_embedder,
-            bert_layer_mix,
+            backend: SentimentBackend::Cnn(Box::new(CnnSentimentCore {
+                pretrain,
+                unk,
+                extra_vocab: extra_vocab_clean,
+                extra_vocab_map,
+                extra_embedding,
+                forward_charlm,
+                backward_charlm,
+                charmodel_forward_projection,
+                charmodel_backward_projection,
+                bert_embedder,
+                bert_layer_mix,
+                bilstm,
+                conv_layers,
+                max_window,
+            })),
             lora_adapter: None,
-            bilstm,
-            conv_layers,
-            max_window,
             fc_layers,
             dropout,
         })
+    }
+
+    /// Constructs a freshly initialized [`ClassifierModelType::Constituency`] sentiment
+    /// classifier (`ConstituencyClassifier`, `DQ-163`) backed by [`TreeEmbedding`] over `parser`.
+    pub fn new_constituency(
+        mut config: SentimentConfig,
+        labels: Vec<String>,
+        parser: Arc<ConstituencyModel>,
+        device: ComputeDevice,
+        rng: &mut DeterministicRng,
+    ) -> Result<Self> {
+        if labels.is_empty() {
+            return Err(StanzaError::model("sentiment", "labels cannot be empty"));
+        }
+        config.model_type = ClassifierModelType::Constituency;
+        config.num_classes = labels.len();
+        config.validate()?;
+
+        let store = new_param_store(&device);
+        let root = store.scope("");
+        let te_cfg = config.tree_embedding_config();
+        let tree_embedding = TreeEmbedding::new_in_scope(
+            &root.push("tree_embedding"),
+            store.clone(),
+            parser,
+            te_cfg,
+            rng,
+        )?;
+
+        let fc_scope = root.push("fc_layers");
+        let mut fc_layers = Vec::with_capacity(config.fc_shapes.len() + 1);
+        let mut prev_dim = tree_embedding.output_size();
+        for (i, &shape) in config.fc_shapes.iter().enumerate() {
+            fc_layers.push(Linear::new(
+                &fc_scope.push(&i.to_string()),
+                prev_dim,
+                shape,
+                true,
+                rng,
+            )?);
+            prev_dim = shape;
+        }
+        fc_layers.push(Linear::new(
+            &fc_scope.push(&config.fc_shapes.len().to_string()),
+            prev_dim,
+            config.num_classes,
+            true,
+            rng,
+        )?);
+        let dropout = Dropout::new(config.dropout)?;
+
+        Ok(Self {
+            config,
+            store,
+            device,
+            labels,
+            backend: SentimentBackend::Constituency(Box::new(tree_embedding)),
+            lora_adapter: None,
+            fc_layers,
+            dropout,
+        })
+    }
+
+    /// Returns the embedded [`TreeEmbedding`] when `config().model_type == ClassifierModelType::Constituency`.
+    pub fn tree_embedding(&self) -> Option<&TreeEmbedding> {
+        match &self.backend {
+            SentimentBackend::Constituency(te) => Some(te.as_ref()),
+            SentimentBackend::Cnn(_) => None,
+        }
     }
 
     /// Returns the immutable [`SentimentConfig`].
@@ -952,6 +1121,12 @@ impl SentimentModel {
         mode: ExecutionMode,
         mut rng: Option<&mut DeterministicRng>,
     ) -> Result<Tensor> {
+        let SentimentBackend::Cnn(ref cnn) = self.backend else {
+            return Err(StanzaError::model(
+                "sentiment",
+                "forward(sentences) requires ClassifierModelType::Cnn; use forward_trees for ClassifierModelType::Constituency",
+            ));
+        };
         if sentences.is_empty() {
             return Err(StanzaError::model(
                 "sentiment",
@@ -960,12 +1135,12 @@ impl SentimentModel {
         }
         let batch_size = sentences.len();
         let max_sent = sentences.iter().map(Vec::len).max().unwrap_or(0);
-        let max_phrase_len = max_sent.max(self.max_window);
+        let max_phrase_len = max_sent.max(cnn.max_window);
 
-        let pt_vocab = self.pretrain.vocab();
+        let pt_vocab = cnn.pretrain.vocab();
         let mut batch_ids = vec![PAD_ID; batch_size * max_phrase_len];
         let mut unk_mask_vals = vec![0.0f32; batch_size * max_phrase_len];
-        let mut extra_ids = if self.extra_embedding.is_some() {
+        let mut extra_ids = if cnn.extra_embedding.is_some() {
             vec![PAD_ID; batch_size * max_phrase_len]
         } else {
             Vec::new()
@@ -991,7 +1166,7 @@ impl SentimentModel {
                 if id == UNK_ID {
                     unk_mask_vals[b * max_phrase_len + pos] = 1.0;
                 }
-                if let Some(ref emap) = self.extra_vocab_map {
+                if let Some(ref emap) = cnn.extra_vocab_map {
                     let eid = if let Some(&found) = emap.get(word) {
                         if mode == ExecutionMode::Train
                             && let Some(r) = rng.as_deref_mut()
@@ -1011,17 +1186,17 @@ impl SentimentModel {
 
         let ids_t =
             usize_slice_to_u32_tensor(&batch_ids, [batch_size, max_phrase_len], &self.device)?;
-        let pt_vecs = self
+        let pt_vecs = cnn
             .pretrain
             .emb()
             .to_device(&self.device)?
             .index_select(&ids_t.reshape([batch_size * max_phrase_len])?, 0)?
-            .reshape([batch_size, max_phrase_len, self.pretrain.emb_dim()])?;
+            .reshape([batch_size, max_phrase_len, cnn.pretrain.emb_dim()])?;
         let unk_vec = match mode {
-            ExecutionMode::Train => self.unk.as_tensor(),
-            ExecutionMode::Eval => self.unk.as_eval_tensor(),
+            ExecutionMode::Train => cnn.unk.as_tensor(),
+            ExecutionMode::Eval => cnn.unk.as_eval_tensor(),
         }
-        .reshape([1, 1, self.pretrain.emb_dim()])?;
+        .reshape([1, 1, cnn.pretrain.emb_dim()])?;
         let unk_mask = Tensor::from_slice_f32(
             &unk_mask_vals,
             [batch_size, max_phrase_len, 1],
@@ -1033,7 +1208,7 @@ impl SentimentModel {
             .broadcast_mul(&keep_mask)?
             .add(&unk_mask.broadcast_mul(&unk_vec)?)?;
 
-        let mut all_inputs: Vec<Tensor> = if let Some(ref extra_emb) = self.extra_embedding {
+        let mut all_inputs: Vec<Tensor> = if let Some(ref extra_emb) = cnn.extra_embedding {
             let e_t =
                 usize_slice_to_u32_tensor(&extra_ids, [batch_size, max_phrase_len], &self.device)?;
             let e_vecs = extra_emb.forward(&e_t, mode)?;
@@ -1046,12 +1221,12 @@ impl SentimentModel {
             vec![input_vectors]
         };
 
-        if let Some(ref fwd) = self.forward_charlm {
+        if let Some(ref fwd) = cnn.forward_charlm {
             let rep = build_char_channel(
                 sentences,
                 max_phrase_len,
                 fwd,
-                self.charmodel_forward_projection.as_ref(),
+                cnn.charmodel_forward_projection.as_ref(),
                 &begin_paddings,
                 self.config.char_lowercase,
                 mode,
@@ -1059,12 +1234,12 @@ impl SentimentModel {
             )?;
             all_inputs.push(rep);
         }
-        if let Some(ref bwd) = self.backward_charlm {
+        if let Some(ref bwd) = cnn.backward_charlm {
             let rep = build_char_channel(
                 sentences,
                 max_phrase_len,
                 bwd,
-                self.charmodel_backward_projection.as_ref(),
+                cnn.charmodel_backward_projection.as_ref(),
                 &begin_paddings,
                 self.config.char_lowercase,
                 mode,
@@ -1072,7 +1247,7 @@ impl SentimentModel {
             )?;
             all_inputs.push(rep);
         }
-        if let Some(ref embedder) = self.bert_embedder {
+        if let Some(ref embedder) = cnn.bert_embedder {
             let bert_reps = embedder.embed_sentences(sentences, ExecutionMode::Eval)?;
             let padded = pad_with_begin_offsets(
                 &bert_reps,
@@ -1091,7 +1266,7 @@ impl SentimentModel {
             Tensor::cat(&in_refs, 2)?
         };
 
-        if let Some(ref lstm) = self.bilstm {
+        if let Some(ref lstm) = cnn.bilstm {
             let dropped = self.dropout.forward(&x, mode, rng.as_deref_mut())?;
             let (out, _) = lstm.forward(&dropped, None, mode, rng.as_deref_mut())?;
             x = out;
@@ -1099,8 +1274,8 @@ impl SentimentModel {
 
         // Parallel convolutional branches + ReLU + Dropout + 2-D maxpool over (maxpool_width, T).
         let x_ncl = x.transpose(1, 2)?.contiguous()?; // [B, D, T]
-        let mut pool_outs = Vec::with_capacity(self.conv_layers.len());
-        for branch in &self.conv_layers {
+        let mut pool_outs = Vec::with_capacity(cnn.conv_layers.len());
+        for branch in &cnn.conv_layers {
             let raw_conv = match branch {
                 ConvBranch::OneDim { conv } => conv.forward(&x_ncl, mode)?, // [B, C, T_out]
                 ConvBranch::TwoDim { conv } => conv.forward(&x, mode)?, // [B, C * n_cols, T_out]
@@ -1128,29 +1303,108 @@ impl SentimentModel {
         Ok(h)
     }
 
+    /// Runs the [`ClassifierModelType::Constituency`] forward pass over constituency [`Tree`]s,
+    /// matching `constituency_classifier.py::ConstituencyClassifier.forward` (`DQ-163`).
+    pub fn forward_trees(
+        &self,
+        trees: &[Tree],
+        mode: ExecutionMode,
+        mut rng: Option<&mut DeterministicRng>,
+    ) -> Result<Tensor> {
+        let SentimentBackend::Constituency(ref te) = self.backend else {
+            return Err(StanzaError::model(
+                "sentiment",
+                "forward_trees requires ClassifierModelType::Constituency; use forward for ClassifierModelType::Cnn",
+            ));
+        };
+        if trees.is_empty() {
+            return Err(StanzaError::model(
+                "sentiment",
+                "cannot run constituency sentiment forward on an empty batch",
+            ));
+        }
+        let embeddings = te.embed_trees(trees, mode, rng.as_deref_mut())?;
+        let mut pooled_rows = Vec::with_capacity(embeddings.len());
+        for emb in &embeddings {
+            pooled_rows.push(emb.max_dim(0)?);
+        }
+        let refs: Vec<&Tensor> = pooled_rows.iter().collect();
+        let stacked = Tensor::stack(&refs, 0)?; // [B, output_size]
+        let mut h = self.dropout.forward(&stacked, mode, rng.as_deref_mut())?;
+        let last_idx = self.fc_layers.len() - 1;
+        for (i, fc) in self.fc_layers.iter().enumerate() {
+            h = fc.forward(&h, mode)?;
+            if i < last_idx {
+                h = self
+                    .dropout
+                    .forward(&h.gelu_erf()?, mode, rng.as_deref_mut())?;
+            }
+        }
+        Ok(h)
+    }
+
+    /// Predicts argmax class indices (`0..num_classes`) from constituency [`Tree`]s.
+    pub fn predict_indices_from_trees(&self, trees: &[Tree]) -> Result<Vec<usize>> {
+        if trees.is_empty() {
+            return Ok(Vec::new());
+        }
+        let logits = self.forward_trees(trees, ExecutionMode::Eval, None)?;
+        argmax_rows(&logits)
+    }
+
+    /// Predicts label strings (`labels[class_idx]`) from constituency [`Tree`]s.
+    pub fn predict_labels_from_trees(&self, trees: &[Tree]) -> Result<Vec<String>> {
+        let indices = self.predict_indices_from_trees(trees)?;
+        indices
+            .into_iter()
+            .map(|idx| {
+                self.labels.get(idx).cloned().ok_or_else(|| {
+                    StanzaError::model(
+                        "sentiment",
+                        format!("predicted class index {idx} out of bounds"),
+                    )
+                })
+            })
+            .collect()
+    }
+
+    /// Predicts strictly validated integer sentiment labels from constituency [`Tree`]s,
+    /// returning [`StanzaError::Model`] (`E406`) on any non-integer label (`DQ-163`).
+    pub fn predict_sentiment_ints_from_trees(&self, trees: &[Tree]) -> Result<Vec<i32>> {
+        let str_labels = self.predict_labels_from_trees(trees)?;
+        parse_strict_sentiment_ints(&str_labels)
+    }
+
+    /// Computes differentiable cross-entropy training loss over constituency [`Tree`]s
+    /// for `gold_labels` (`0..num_classes`), ready for [`Tensor::backward`].
+    pub fn forward_loss_trees(
+        &self,
+        trees: &[Tree],
+        gold_labels: &[usize],
+        rng: &mut DeterministicRng,
+    ) -> Result<Tensor> {
+        if trees.len() != gold_labels.len() {
+            return Err(StanzaError::model(
+                "sentiment",
+                format!(
+                    "trees ({}) and gold_labels ({}) must have equal length",
+                    trees.len(),
+                    gold_labels.len()
+                ),
+            ));
+        }
+        let logits = self.forward_trees(trees, ExecutionMode::Train, Some(rng))?;
+        let targets: Vec<i64> = gold_labels.iter().map(|&id| id as i64).collect();
+        cross_entropy_with_ignore(&logits, &targets, -1)
+    }
+
     /// Predicts argmax class indices (`0..num_classes`) for `sentences`.
     pub fn predict_indices(&self, sentences: &[Vec<String>]) -> Result<Vec<usize>> {
         if sentences.is_empty() {
             return Ok(Vec::new());
         }
         let logits = self.forward(sentences, ExecutionMode::Eval, None)?;
-        let dims = logits.dims();
-        let (batch, num_classes) = (dims[0], dims[1]);
-        let flat = logits.to_vec_f32()?;
-        let mut out = Vec::with_capacity(batch);
-        for b in 0..batch {
-            let row = &flat[b * num_classes..(b + 1) * num_classes];
-            let mut best_idx = 0usize;
-            let mut best_val = f32::NEG_INFINITY;
-            for (c, &v) in row.iter().enumerate() {
-                if v > best_val {
-                    best_val = v;
-                    best_idx = c;
-                }
-            }
-            out.push(best_idx);
-        }
-        Ok(out)
+        argmax_rows(&logits)
     }
 
     /// Predicts label strings (`labels[class_idx]`) for `sentences`.
@@ -1174,17 +1428,7 @@ impl SentimentModel {
     pub fn predict_sentiment_ints(&self, sentences: &[Vec<String>]) -> Result<Vec<i32>> {
         // DD:DQ-153 — Strictly parses predicted class label strings as integers, failing with E406 on non-integer labels.
         let str_labels = self.predict_labels(sentences)?;
-        let mut ints = Vec::with_capacity(str_labels.len());
-        for raw in str_labels {
-            let parsed = raw.trim().parse::<i32>().map_err(|_| {
-                StanzaError::model(
-                    "sentiment",
-                    format!("predicted sentiment label '{raw}' is not a valid integer"),
-                )
-            })?;
-            ints.push(parsed);
-        }
-        Ok(ints)
+        parse_strict_sentiment_ints(&str_labels)
     }
 
     /// Computes differentiable cross-entropy training loss for `gold_labels` (`0..num_classes`).
@@ -1222,26 +1466,42 @@ impl SentimentModel {
                     .collect(),
             ),
         );
-        if let Some(ref ev) = self.extra_vocab {
-            meta.extras.insert(
-                "extra_vocab".to_string(),
-                CheckpointValue::List(
-                    ev.iter()
-                        .map(|w| CheckpointValue::String(w.clone()))
-                        .collect(),
-                ),
-            );
-        }
-        let mut ckpt = Checkpoint::new(CheckpointFormat::SafetensorsBundle).with_metadata(meta);
-        for (name, tensor) in self.store.export_tensors()? {
-            ckpt.insert_tensor(name, tensor);
+        let mut ckpt = Checkpoint::new(CheckpointFormat::SafetensorsBundle);
+        match &self.backend {
+            SentimentBackend::Cnn(cnn) => {
+                if let Some(ref ev) = cnn.extra_vocab {
+                    meta.extras.insert(
+                        "extra_vocab".to_string(),
+                        CheckpointValue::List(
+                            ev.iter()
+                                .map(|w| CheckpointValue::String(w.clone()))
+                                .collect(),
+                        ),
+                    );
+                }
+                for (name, tensor) in self.store.export_tensors()? {
+                    ckpt.insert_tensor(name, tensor);
+                }
+            }
+            SentimentBackend::Constituency(te) => {
+                let (te_meta, te_tensors) = te.export_checkpoint_parts()?;
+                meta.extras.insert("tree_embedding".to_string(), te_meta);
+                for (name, tensor) in self.store.export_tensors()? {
+                    if !name.starts_with("tree_embedding.") {
+                        ckpt.insert_tensor(name, tensor);
+                    }
+                }
+                for (name, tensor) in te_tensors {
+                    ckpt.insert_tensor(name, tensor);
+                }
+            }
         }
         if let Some(ref lora) = self.lora_adapter {
             for (k, v) in lora.tensors() {
                 ckpt.insert_tensor(format!("bert_lora.{k}"), v.clone());
             }
         }
-        Ok(ckpt)
+        Ok(ckpt.with_metadata(meta))
     }
 
     /// Saves this model to a canonical safetensors bundle directory.
@@ -1251,8 +1511,8 @@ impl SentimentModel {
     }
 
     /// Restores a [`SentimentModel`] from a [`Checkpoint`] (canonical bundle, nested `'params'`
-    /// `.pt`, or legacy flat `.pt`), converting PyTorch 4-D 1-D-equivalent `Conv2d` weights
-    /// `[C_out, 1, k, D]` into layer-5 `Conv1d` `[C_out, D, k]` losslessly.
+    /// `.pt`, or legacy flat `.pt`), supporting both `ClassifierModelType::Cnn` and
+    /// `ClassifierModelType::Constituency` (`DQ-163`).
     #[allow(clippy::too_many_arguments)]
     pub fn from_checkpoint(
         ckpt: &Checkpoint,
@@ -1264,9 +1524,88 @@ impl SentimentModel {
         lora_adapter: Option<LoraAdapter>,
     ) -> Result<Self> {
         let labels = parse_labels_list(ckpt.metadata.extras.get("labels"))?;
-        let extra_vocab = parse_optional_string_list(ckpt.metadata.extras.get("extra_vocab"))?;
         let config = SentimentConfig::from_checkpoint_map(&ckpt.metadata.config, labels.len())?;
 
+        if config.model_type == ClassifierModelType::Constituency {
+            let Some(CheckpointValue::Map(te_meta)) = ckpt.metadata.extras.get("tree_embedding")
+            else {
+                return Err(StanzaError::model(
+                    "sentiment",
+                    "constituency sentiment checkpoint missing 'tree_embedding' metadata",
+                ));
+            };
+            let store = new_param_store(&device);
+            let root = store.scope("");
+            let tree_embedding = TreeEmbedding::from_embedded_checkpoint(
+                ckpt,
+                te_meta,
+                &root.push("tree_embedding"),
+                "tree_embedding",
+                store.clone(),
+                device.clone(),
+                pretrain,
+                forward_charlm,
+                backward_charlm,
+                bert_embedder,
+            )?;
+
+            let mut rng = DeterministicRng::from_u64(0);
+            let fc_scope = root.push("fc_layers");
+            let mut fc_layers = Vec::with_capacity(config.fc_shapes.len() + 1);
+            let mut prev_dim = tree_embedding.output_size();
+            for (i, &shape) in config.fc_shapes.iter().enumerate() {
+                fc_layers.push(Linear::new(
+                    &fc_scope.push(&i.to_string()),
+                    prev_dim,
+                    shape,
+                    true,
+                    &mut rng,
+                )?);
+                prev_dim = shape;
+            }
+            fc_layers.push(Linear::new(
+                &fc_scope.push(&config.fc_shapes.len().to_string()),
+                prev_dim,
+                config.num_classes,
+                true,
+                &mut rng,
+            )?);
+            let dropout = Dropout::new(config.dropout)?;
+
+            let mut fc_tensors = BTreeMap::new();
+            for (raw_k, raw_t) in &ckpt.tensors {
+                let norm_k = raw_k.strip_prefix("model.").unwrap_or(raw_k.as_str());
+                if norm_k.starts_with("fc_layers.") {
+                    fc_tensors.insert(norm_k.to_string(), raw_t.clone());
+                }
+            }
+            let report = store.load_tensors(&fc_tensors, false)?;
+            let missing_fc: Vec<&String> = report
+                .missing_keys
+                .iter()
+                .filter(|k| k.starts_with("fc_layers."))
+                .collect();
+            if !missing_fc.is_empty() {
+                return Err(StanzaError::model(
+                    "sentiment",
+                    format!(
+                        "constituency sentiment checkpoint missing fc_layers parameters: {missing_fc:?}"
+                    ),
+                ));
+            }
+            return Ok(Self {
+                config,
+                store,
+                device,
+                labels,
+                backend: SentimentBackend::Constituency(Box::new(tree_embedding)),
+                lora_adapter,
+                fc_layers,
+                dropout,
+            });
+        }
+
+        let extra_vocab = parse_optional_string_list(ckpt.metadata.extras.get("extra_vocab"))?;
         let mut rng = DeterministicRng::from_u64(0);
         let mut model = Self::new(
             config,
@@ -1281,6 +1620,10 @@ impl SentimentModel {
         )?;
 
         let expected: BTreeSet<String> = model.store.named_params()?.into_keys().collect();
+        let conv_layers_ref = match &model.backend {
+            SentimentBackend::Cnn(cnn) => cnn.conv_layers.as_slice(),
+            SentimentBackend::Constituency(_) => &[],
+        };
         let mut loadable = BTreeMap::new();
         for (raw_k, raw_t) in &ckpt.tensors {
             if raw_k.starts_with("bert_lora.")
@@ -1296,7 +1639,7 @@ impl SentimentModel {
             if !expected.contains(norm_k) {
                 continue;
             }
-            let tensor = maybe_convert_conv2d_to_conv1d(norm_k, raw_t, &model.conv_layers)?;
+            let tensor = maybe_convert_conv2d_to_conv1d(norm_k, raw_t, conv_layers_ref)?;
             loadable.insert(norm_k.to_string(), tensor);
         }
 
@@ -1343,6 +1686,40 @@ impl SentimentModel {
             lora_adapter,
         )
     }
+}
+
+fn argmax_rows(logits: &Tensor) -> Result<Vec<usize>> {
+    let dims = logits.dims();
+    let (batch, num_classes) = (dims[0], dims[1]);
+    let flat = logits.to_vec_f32()?;
+    let mut out = Vec::with_capacity(batch);
+    for b in 0..batch {
+        let row = &flat[b * num_classes..(b + 1) * num_classes];
+        let mut best_idx = 0usize;
+        let mut best_val = f32::NEG_INFINITY;
+        for (c, &v) in row.iter().enumerate() {
+            if v > best_val {
+                best_val = v;
+                best_idx = c;
+            }
+        }
+        out.push(best_idx);
+    }
+    Ok(out)
+}
+
+fn parse_strict_sentiment_ints(str_labels: &[String]) -> Result<Vec<i32>> {
+    let mut ints = Vec::with_capacity(str_labels.len());
+    for raw in str_labels {
+        let parsed = raw.trim().parse::<i32>().map_err(|_| {
+            StanzaError::model(
+                "sentiment",
+                format!("predicted sentiment label '{raw}' is not a valid integer"),
+            )
+        })?;
+        ints.push(parsed);
+    }
+    Ok(ints)
 }
 
 fn map_sentiment_word(vocab: &stanza_doc::vocab::Vocab, word: &str) -> usize {

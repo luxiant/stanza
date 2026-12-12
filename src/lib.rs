@@ -25,13 +25,14 @@
 //! (`nn` exposing all 16 modules, plus 13 root re-exports: `ComputeDevice`, `DeviceRequest`,
 //! `DType`, `Tensor`, `ParamStore`, `Checkpoint`, `CheckpointFormat`, `CheckpointLoadOptions`,
 //! `FoundationCache`, `Pretrain`, `CharLm`, `ContextualEmbedder`, and `LoraAdapter`),
-//! and the stage-2 layer-6 neural model surface (`models` exposing all 13 modules, plus
-//! 24 root re-exports: `default_registry`, `register_models`, `default_pipeline_options`,
+//! and the complete layer-6 neural model surface (`models` exposing all 15 modules, plus
+//! 29 root re-exports: `default_registry`, `register_models`, `default_pipeline_options`,
 //! `default_multilingual_options`, `TokenizerModel`, `MwtModel`, `PosModel`, `LemmaModel`,
 //! `DepparseModel`, `TokenizeProcessor`, `MwtProcessor`, `PosProcessor`, `LemmaProcessor`,
 //! `DepparseProcessor`, `HfSubwordTokenizer`, `LemmaClassifierModel`, `NerModel`,
 //! `SentimentModel`, `LangIdModel`, `MorphSegModel`, `NerProcessor`, `SentimentProcessor`,
-//! `LangIdProcessor`, and `MorphSegProcessor`).
+//! `LangIdProcessor`, `MorphSegProcessor`, `ConstituencyModel`, `ConstituencyProcessor`,
+//! `TreeEmbedding`, `CorefModel`, and `CorefProcessor`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -48,6 +49,7 @@
 // DD:DQ-132 — Complete layer-5 facade with 16-module nn surface and five shared root entry points (13 total).
 // DD:DQ-145 — Open layer-6 stage-1 facade with models module and 14 core UD root re-exports while preserving pipeline types.
 // DD:DQ-157 — Open layer-6 stage-2 facade with 13-module models surface and 10 applied root re-exports (24 total) without prelude.
+// DD:DQ-167 — Complete layer-6 facade with 15-module models surface and 5 structure/document root re-exports (29 total) without prelude.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -68,11 +70,12 @@ pub use stanza_infra::paths::{
 pub use stanza_infra::{diag, serde};
 pub use stanza_models as models;
 pub use stanza_models::{
-    DepparseModel, DepparseProcessor, HfSubwordTokenizer, LangIdModel, LangIdProcessor,
-    LemmaClassifierModel, LemmaModel, LemmaProcessor, MorphSegModel, MorphSegProcessor, MwtModel,
-    MwtProcessor, NerModel, NerProcessor, PosModel, PosProcessor, SentimentModel,
-    SentimentProcessor, TokenizeProcessor, TokenizerModel, default_multilingual_options,
-    default_pipeline_options, default_registry, register_models,
+    ConstituencyModel, ConstituencyProcessor, CorefModel, CorefProcessor, DepparseModel,
+    DepparseProcessor, HfSubwordTokenizer, LangIdModel, LangIdProcessor, LemmaClassifierModel,
+    LemmaModel, LemmaProcessor, MorphSegModel, MorphSegProcessor, MwtModel, MwtProcessor, NerModel,
+    NerProcessor, PosModel, PosProcessor, SentimentModel, SentimentProcessor, TokenizeProcessor,
+    TokenizerModel, TreeEmbedding, default_multilingual_options, default_pipeline_options,
+    default_registry, register_models,
 };
 pub use stanza_nn as nn;
 pub use stanza_nn::{

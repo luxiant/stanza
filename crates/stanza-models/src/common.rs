@@ -1726,3 +1726,288 @@ mod tests {
         assert!(grad_w.is_all_finite().unwrap());
     }
 }
+
+#[cfg(test)]
+pub(crate) mod pt_test_helpers {
+    use std::collections::BTreeMap;
+    use std::path::Path;
+
+    use stanza_nn::{CheckpointValue, ComputeDevice, DType, Tensor};
+
+    fn push_binunicode(buf: &mut Vec<u8>, s: &str) {
+        let bytes = s.as_bytes();
+        buf.push(b'X');
+        buf.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+        buf.extend_from_slice(bytes);
+    }
+
+    fn push_short_binbytes(buf: &mut Vec<u8>, data: &[u8]) {
+        buf.push(b'B');
+        buf.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        buf.extend_from_slice(data);
+    }
+
+    fn push_int(buf: &mut Vec<u8>, val: i64) {
+        if (0..=255).contains(&val) {
+            buf.push(b'K');
+            buf.push(val as u8);
+        } else if (i32::MIN as i64..=i32::MAX as i64).contains(&val) {
+            buf.push(b'J');
+            buf.extend_from_slice(&(val as i32).to_le_bytes());
+        } else {
+            buf.push(0x8a);
+            let le = val.to_le_bytes();
+            buf.push(8);
+            buf.extend_from_slice(&le);
+        }
+    }
+
+    fn push_global(buf: &mut Vec<u8>, module: &str, name: &str) {
+        buf.push(b'c');
+        buf.extend_from_slice(module.as_bytes());
+        buf.push(b'\n');
+        buf.extend_from_slice(name.as_bytes());
+        buf.push(b'\n');
+    }
+
+    fn push_checkpoint_value(buf: &mut Vec<u8>, val: &CheckpointValue) {
+        match val {
+            CheckpointValue::Null => buf.push(b'N'),
+            CheckpointValue::Bool(true) => buf.push(0x88),
+            CheckpointValue::Bool(false) => buf.push(0x89),
+            CheckpointValue::Int(i) => push_int(buf, *i),
+            CheckpointValue::Float(f) => {
+                buf.push(b'G');
+                buf.extend_from_slice(&f.to_be_bytes());
+            }
+            CheckpointValue::String(s) => push_binunicode(buf, s),
+            CheckpointValue::Bytes(b) => push_short_binbytes(buf, b),
+            CheckpointValue::List(items) => {
+                buf.push(b']');
+                buf.push(b'(');
+                for item in items {
+                    push_checkpoint_value(buf, item);
+                }
+                buf.push(b'e');
+            }
+            CheckpointValue::Map(map) => {
+                buf.push(b'}');
+                buf.push(b'(');
+                for (k, v) in map {
+                    push_binunicode(buf, k);
+                    push_checkpoint_value(buf, v);
+                }
+                buf.push(b'u');
+            }
+            _ => buf.push(b'N'),
+        }
+    }
+
+    fn push_tensor_entry(
+        buf: &mut Vec<u8>,
+        storage_key: &str,
+        tensor: &Tensor,
+        storages: &mut Vec<(String, Vec<f32>)>,
+    ) {
+        let cpu_f32 = tensor
+            .to_device(&ComputeDevice::cpu())
+            .unwrap()
+            .to_dtype(DType::F32)
+            .unwrap();
+        let dims = cpu_f32.dims().to_vec();
+        let vals = cpu_f32.to_vec_f32().unwrap();
+        let numel = vals.len();
+        let mut strides = vec![1usize; dims.len()];
+        for i in (0..dims.len().saturating_sub(1)).rev() {
+            strides[i] = strides[i + 1] * dims[i + 1];
+        }
+
+        push_global(buf, "torch._utils", "_rebuild_tensor_v2");
+        buf.push(b'(');
+        buf.push(b'(');
+        push_binunicode(buf, "storage");
+        push_global(buf, "torch", "FloatStorage");
+        push_binunicode(buf, storage_key);
+        push_binunicode(buf, "cpu");
+        push_int(buf, numel as i64);
+        buf.push(b't');
+        buf.push(b'Q');
+        push_int(buf, 0);
+        buf.push(b'(');
+        for &d in &dims {
+            push_int(buf, d as i64);
+        }
+        buf.push(b't');
+        buf.push(b'(');
+        for &st in &strides {
+            push_int(buf, st as i64);
+        }
+        buf.push(b't');
+        buf.push(0x89);
+        push_global(buf, "collections", "OrderedDict");
+        buf.push(b')');
+        buf.push(b'R');
+        buf.push(b't');
+        buf.push(b'R');
+
+        storages.push((storage_key.to_string(), vals));
+    }
+
+    fn build_pt_pickle(
+        weight_key: &str,
+        tensors: &BTreeMap<String, Tensor>,
+        top_entries: &BTreeMap<String, CheckpointValue>,
+    ) -> (Vec<u8>, Vec<(String, Vec<f32>)>) {
+        let mut pkl = Vec::new();
+        let mut storages = Vec::new();
+        pkl.extend_from_slice(&[0x80, 0x02, b'}', b'(']);
+
+        push_binunicode(&mut pkl, weight_key);
+        pkl.extend_from_slice(b"}(");
+        for (next_storage, (name, tensor)) in tensors.iter().enumerate() {
+            push_binunicode(&mut pkl, name);
+            let key = next_storage.to_string();
+            push_tensor_entry(&mut pkl, &key, tensor, &mut storages);
+        }
+        pkl.push(b'u');
+
+        for (k, v) in top_entries {
+            push_binunicode(&mut pkl, k);
+            push_checkpoint_value(&mut pkl, v);
+        }
+
+        pkl.push(b'u');
+        pkl.push(b'.');
+        (pkl, storages)
+    }
+
+    fn crc32_ieee(data: &[u8]) -> u32 {
+        let mut crc = 0xFFFF_FFFFu32;
+        for &byte in data {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                if (crc & 1) != 0 {
+                    crc = (crc >> 1) ^ 0xEDB8_8320;
+                } else {
+                    crc >>= 1;
+                }
+            }
+        }
+        !crc
+    }
+
+    fn write_store_zip(path: &Path, entries: &[(&str, &[u8])]) {
+        let mut out = Vec::new();
+        let mut central_dir = Vec::new();
+        for &(name, data) in entries {
+            let local_offset = out.len() as u32;
+            let crc = crc32_ieee(data);
+            let size = data.len() as u32;
+            let name_bytes = name.as_bytes();
+            let name_len = name_bytes.len() as u16;
+
+            out.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
+            out.extend_from_slice(&20u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&crc.to_le_bytes());
+            out.extend_from_slice(&size.to_le_bytes());
+            out.extend_from_slice(&size.to_le_bytes());
+            out.extend_from_slice(&name_len.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(name_bytes);
+            out.extend_from_slice(data);
+
+            central_dir.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
+            central_dir.extend_from_slice(&20u16.to_le_bytes());
+            central_dir.extend_from_slice(&20u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&crc.to_le_bytes());
+            central_dir.extend_from_slice(&size.to_le_bytes());
+            central_dir.extend_from_slice(&size.to_le_bytes());
+            central_dir.extend_from_slice(&name_len.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u16.to_le_bytes());
+            central_dir.extend_from_slice(&0u32.to_le_bytes());
+            central_dir.extend_from_slice(&local_offset.to_le_bytes());
+            central_dir.extend_from_slice(name_bytes);
+        }
+        let cd_offset = out.len() as u32;
+        let cd_size = central_dir.len() as u32;
+        let count = entries.len() as u16;
+        out.extend_from_slice(&central_dir);
+        out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(&cd_size.to_le_bytes());
+        out.extend_from_slice(&cd_offset.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        std::fs::write(path, out).unwrap();
+    }
+
+    pub(crate) fn write_zip_pt(
+        path: &Path,
+        weight_key: &str,
+        tensors: &BTreeMap<String, Tensor>,
+        top_entries: &BTreeMap<String, CheckpointValue>,
+    ) {
+        let (pkl, storages) = build_pt_pickle(weight_key, tensors, top_entries);
+        let mut storage_bytes: Vec<(String, Vec<u8>)> = Vec::with_capacity(storages.len());
+        for (key, vals) in storages {
+            let mut raw = Vec::with_capacity(vals.len() * 4);
+            for v in vals {
+                raw.extend_from_slice(&v.to_le_bytes());
+            }
+            storage_bytes.push((format!("archive/data/{key}"), raw));
+        }
+        let mut entries: Vec<(&str, &[u8])> = Vec::with_capacity(storage_bytes.len() + 2);
+        entries.push(("archive/data.pkl", &pkl));
+        entries.push(("archive/version", b"3\n"));
+        for (name, bytes) in &storage_bytes {
+            entries.push((name.as_str(), bytes.as_slice()));
+        }
+        write_store_zip(path, &entries);
+    }
+
+    pub(crate) fn write_legacy_pt(
+        path: &Path,
+        weight_key: &str,
+        tensors: &BTreeMap<String, Tensor>,
+        top_entries: &BTreeMap<String, CheckpointValue>,
+    ) {
+        let (root_pkl, storages) = build_pt_pickle(weight_key, tensors, top_entries);
+        let mut stream = Vec::new();
+        stream.extend_from_slice(&[0x80, 0x02, 0x8a, 10]);
+        stream.extend_from_slice(&[0x6c, 0xfc, 0x9c, 0x46, 0xf9, 0x20, 0x6a, 0xa8, 0x50, 0x19]);
+        stream.push(b'.');
+        stream.extend_from_slice(&[0x80, 0x02, b'M']);
+        stream.extend_from_slice(&1001u16.to_le_bytes());
+        stream.push(b'.');
+        stream.extend_from_slice(&[0x80, 0x02, b'}', b'(']);
+        push_binunicode(&mut stream, "little_endian");
+        stream.push(0x88);
+        stream.extend_from_slice(b"u.");
+        stream.extend_from_slice(&root_pkl);
+        stream.extend_from_slice(&[0x80, 0x02, b']', b'(']);
+        for (key, _) in &storages {
+            push_binunicode(&mut stream, key);
+        }
+        stream.extend_from_slice(b"e.");
+        for (_, vals) in storages {
+            stream.extend_from_slice(&(vals.len() as i64).to_le_bytes());
+            for v in vals {
+                stream.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        std::fs::write(path, stream).unwrap();
+    }
+}

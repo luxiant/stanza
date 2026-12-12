@@ -258,6 +258,39 @@ impl HfSubwordTokenizer {
         }
         vec![self.unk_id]
     }
+
+    /// Encodes a single word for `coref` (`models/coref/model.py::build_doc`), applying
+    /// upstream `TOKENIZER_MAPS` (`roberta-large`) and `TOKENIZER_FILTERS` (`albert-*-v2`),
+    /// and falling back to non-empty encoding so `WordEncoder` never receives a blank span.
+    pub(crate) fn encode_word_for_coref(
+        &self,
+        word: &str,
+        is_first_word: bool,
+        bert_model_name: &str,
+    ) -> Vec<u32> {
+        // Upstream TOKENIZER_MAPS for roberta-large.
+        if bert_model_name.contains("roberta-large")
+            && matches!(word, "." | "," | "!" | "?" | ":" | ";" | "'s")
+            && let Some(id) = self.token_to_id(word)
+        {
+            return vec![id];
+        }
+
+        let mut ids = self.encode_single_word_raw(word, is_first_word);
+
+        // Upstream TOKENIZER_FILTERS for albert-xxlarge-v2 / albert-large-v2: drop standalone U+2581.
+        if (bert_model_name.contains("albert-xxlarge-v2")
+            || bert_model_name.contains("albert-large-v2"))
+            && let Some(sp_id) = self.token_to_id("\u{2581}")
+        {
+            ids.retain(|&id| id != sp_id);
+        }
+
+        if !ids.is_empty() {
+            return ids;
+        }
+        self.encode_word_non_empty(word, is_first_word)
+    }
 }
 
 impl SubwordTokenizer for HfSubwordTokenizer {

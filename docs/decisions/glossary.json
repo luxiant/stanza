@@ -489,6 +489,47 @@
         "MorphSegProcessor",
         "morphological segmenter"
       ]
+    },
+    {
+      "id": "term:constituency-parser",
+      "title": "전이 기반 구문 분석기 (Transition-Based Constituency Parser)",
+      "phase": "models-3",
+      "date": "2026-12-12",
+      "summary": "문장의 토큰·품사 시퀀스를 양방향 LSTM으로 인코딩한 뒤 버퍼·스택·전이 이력 상태 머신으로 합법 전이를 순차 선택해 Penn Treebank 구문 트리를 복원하는 모델입니다.",
+      "definition": "이진화된 구문 트리 표현과 Shift·Open·Close·Unary 등 전이 시퀀스 상태 머신(ParserState) 위에서 단일 모델 또는 다중 체크포인트 로짓 앙상블로 최적 전이를 예측하고 역이진화를 거쳐 2계층 Tree 및 # constituency 주석을 산출하는 Stanza 구문 분석 모델입니다.",
+      "aliases": [
+        "ConstituencyModel",
+        "ConstituencyProcessor",
+        "transition-based constituency parser",
+        "in-order constituency parser"
+      ]
+    },
+    {
+      "id": "term:tree-embedding",
+      "title": "구문 트리 임베딩 (Tree Embedding)",
+      "phase": "models-3",
+      "date": "2026-12-12",
+      "summary": "구문 분석 모델의 내부 구성요소 표현을 구문 트리의 각 노드 위치에 매핑하여 하위 분류기 모델에 공급하는 구조 임베딩 인터페이스입니다.",
+      "definition": "사전학습된 전이 기반 구문 분석기 내부의 문장·구성요소 은닉 표현을 주어진 구문 트리(Tree)의 루트 및 내부 노드 벡터로 추출하여 ConstituencyClassifier 등 트리 기반 문장 분류 모델의 입력으로 제공하는 6계층 표현 계층입니다.",
+      "aliases": [
+        "TreeEmbedding",
+        "constituency tree embedding",
+        "ConstituencyClassifier"
+      ]
+    },
+    {
+      "id": "term:coref-resolver",
+      "title": "문서 수준 상호참조 해소기 (Document-Level Coreference Resolver)",
+      "phase": "models-3",
+      "date": "2026-12-12",
+      "summary": "문서 전체의 문맥 임베딩에서 상호참조 후보를 제안하고 개략·정밀 선행사 스코어링과 클러스터링을 거쳐 CorefChain과 단어별 CorefAttachment를 산출하는 모델입니다.",
+      "definition": "문서 단위 Transformer 문맥 표현과 장문 슬라이딩 윈도우 위에서 후보 제안, 1차 개략 선행사 필터링, 쌍별 자질 기반 2차 정밀 선행사 스코어링 및 스팬 예측, 그리고 결정론적 클러스터링을 수행하여 2계층 CorefChain과 CorefAttachment를 구축하는 Stanza 문서 수준 상호참조 모델입니다.",
+      "aliases": [
+        "CorefModel",
+        "CorefProcessor",
+        "word-level coreference resolver",
+        "coreference resolution model"
+      ]
     }
   ]
 }
