@@ -62,7 +62,7 @@
 [1계층] stanza-infra     (StanzaError, 버전·프로세서 상수, 기본 경로 해석, 결정론적 JSON/TOML, 진단 파사드)
 ```
 
-| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`training-1` 기준) | 주요 책임 |
+| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`training-1` 동결 기준) | 주요 책임 |
 |---|---|---|---|---|
 | 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1~7계층 완결 + 8계층 1차 개통) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출, `cuda`/`metal` 선택 피처 5·6·8계층 전달) |
 | 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1`~`training-1` 에러 확장, 동결) | 통합 에러(`E001`~`E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`, `E401`~`E406`, `E501`~`E502`, `E510`~`E512`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
@@ -72,7 +72,7 @@
 | 5계층 | `crates/stanza-nn` | `nn` | 구축 완료 (`nn-1`·`nn-2` 16대 모듈 완결, 동결) | `Candle` 주력 어댑터 기반 장치·텐서·자동미분(`device`, `tensor`), 파라미터 저장소(`params`), `safetensors`·PyTorch ZIP·레거시 순차 `.pt` 안전 로더(`weights`), 기초 레이어·드롭아웃·1D CNN(`layers`), 옵티마이저 6종·클리핑·스케줄러(`optim`), 순환 블록(`rnn`), 구조 예측·생성·MST(`biaffine`, `crf`, `seq2seq`, `mst`), 공유 표현·싱글플라이트 캐시(`pretrain`, `charlm`, `cache`), 내장 `TransformerEncoder`·`ContextualEmbedder`·PEFT/LoRA(`transformer`), 오프라인 골든 텐서 패리티 하네스(`parity`) |
 | 6계층 | `crates/stanza-models` | `models` | 구축 완료 (`models-1`~`models-3` 15대 모듈 완결, 동결) | 4·5계층 및 HF/LoRA 격리 브릿지(`bridge`), 공통 어휘·번들·배칭(`common`), 순수 Rust `HfSubwordTokenizer`(`subword`), 핵심 UD 5종(`tokenize`, `mwt`, `pos`, `lemma`[`lemma::contextual` 포함], `depparse`), 응용 4종(`ner`, `sentiment`[`ModelType::Constituency` 개통], `langid`, `morphseg`), 구조·문서 2종(`constituency`[`TreeEmbedding` 포함], `coref`), 표준 11종 일괄 레지스트리(`registry`) |
 | 7계층 | `crates/stanza-query` | `query` | 구축 완료 (`query-1`·`query-2` 7대 모듈 완결, 동결) | 순수 Rust 패턴 매칭·구문 트리 및 의존 그래프 재작성·Enhanced UD 변환 엔진(`matcher`, `attr`, `tokensregex`, `semgrex`, `ssurgeon`, `tsurgeon`, `enhancer`) |
-| 8계층 | `crates/stanza-training` | `training` | 구축 중 (`training-1` 6대 모듈 1차 착지) | `default_paths.py` 24종 경로(`paths`), Burn 참고 Candle 적응 공통 데이터 파이프라인(`dataset`) 및 학습 엔진 코어(`engine`), 표준 평가기 스위트(`eval`, `confusion`), `O-1` 소비 UD Level 1~5 확장 검증기(`ud_validate`) |
+| 8계층 | `crates/stanza-training` | `training` | 구축 중 (`training-1` 6대 모듈 공식 동결) | `default_paths.py` 24종 경로(`paths`), Burn 참고 Candle 적응 공통 데이터 파이프라인(`dataset`) 및 학습 엔진 코어(`engine`), 표준 평가기 스위트(`eval`, `confusion`), `O-1` 소비 UD Level 1~5 확장 검증기(`ud_validate`) |
 | CLI | `crates/stanza-cli` | `cli` | 예정 | 명령줄 인터페이스 바이너리 |
 | 거버넌스 | `xtask` | `infra` | 구축 완료 (`infra-1`) | 원장·`DD:`·금지 패턴·`unsafe` 검증 및 5단계 CI 실행기 |
 
@@ -85,9 +85,9 @@
 
 ---
 
-## 3. 현재 구축된 크레이트 및 모듈 경계 (`training-1` 기준)
+## 3. 현재 구축된 크레이트 및 모듈 경계 (`training-1` 공식 동결 기준)
 
-`infra-1`부터 `query-2`까지의 1~7계층 공식 동결 기준선 위에 8계층 `training` 아크 1차 페이즈(`training-1`)를 착지하여 **10종 멤버 워크스페이스**(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `crates/stanza-pipeline`, `crates/stanza-nn`, `crates/stanza-models`, `crates/stanza-query`, `crates/stanza-training`, `xtask`)를 구성했습니다. `crates/stanza-training`은 6대 모듈(`paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`)로 출발하며, 최상위 `stanza` 파사드에 8계층 1차 대표 기호 16종과 `training` 모듈을 개통했고 유일한 활성 이연 항목이던 `O-1`(UD Level 3~5 검증)을 소비·닫힘 처리하여 활성 이연 항목 **0건**에 도달했습니다. 승인 외부 크레이트는 `training-1`에서도 신규 외부 크레이트를 **0종**으로 유지하여 총 **12종**(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`, `candle-core`, `candle-nn`, `safetensors`, `regex`) 체제를 보존했습니다(`DQ-198`, `DQ-200`, `DQ-212`, `DQ-213`).
+`infra-1`부터 `query-2`까지의 1~7계층 공식 동결 기준선 위에 8계층 `training` 아크 1차 페이즈(`training-1`)를 착지·동결하여 **10종 멤버 워크스페이스**(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `crates/stanza-pipeline`, `crates/stanza-nn`, `crates/stanza-models`, `crates/stanza-query`, `crates/stanza-training`, `xtask`)를 구성했습니다. `crates/stanza-training`은 6대 모듈(`paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`)로 출발하며, 최상위 `stanza` 파사드에 8계층 1차 대표 기호 16종과 `training` 모듈을 개통했고 유일한 활성 이연 항목이던 `O-1`(UD Level 3~5 검증)을 소비·닫힘 처리하여 원장 총 **273건**, 활성 이연 항목 **0건**에 도달했습니다. 승인 외부 크레이트는 `training-1`에서도 신규 외부 크레이트를 **0종**으로 유지하여 총 **12종**(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`, `candle-core`, `candle-nn`, `safetensors`, `regex`) 체제를 보존했습니다(`DQ-198`, `DQ-200`, `DQ-212`, `DQ-213`, `DQ-215`).
 
 ### 3.1 최상위 파사드 크레이트: `stanza` (`src/lib.rs`)
 
@@ -241,9 +241,9 @@
 
 - **7계층 `query` 아크 7대 모듈 공식 동결 (`DQ-170`~`DQ-197`, 원장 251건 공식 동결)**: 동결된 1~6계층 크레이트를 단 한 줄도 수정하지 않고 신규 외부 크레이트 0종을 유지한 채 `tsurgeon`과 `enhancer` 2대 모듈을 증설하고 `STOP-0` 사후 판정 4건(`DQ-197` 신설 및 `DQ-187`~`DQ-194` 8건 보강) 전사까지 마쳐 `crates/stanza-query` 7대 모듈과 최상위 `stanza` 파사드 7계층 대표 기호 27종 개통 및 오프라인 E2E 통합 테스트(`tests/query_graph_facade.rs`, `tests/query_tree_enhancer_facade.rs`)를 공식 동결했습니다. 후속 아크에서는 8계층 `crates/stanza-training`(학습 루프, 데이터셋 준비, 평가 유틸)과 `crates/stanza-cli`를 순차 착공합니다.
 
-### 3.9 8계층 라이브러리: `crates/stanza-training` (`training-1` 6대 모듈 1차 착지)
+### 3.9 8계층 라이브러리: `crates/stanza-training` (`training-1` 6대 모듈 공식 동결)
 
-`crates/stanza-training`은 `F-3` 단방향 계층 불변식에 따라 하위 1~7계층(`stanza-infra`, `stanza-doc`, `stanza-resources`, `stanza-pipeline`, `stanza-nn`, `stanza-models`, `stanza-query`)에만 단방향으로 의존하며, 외부 크레이트는 이미 워크스페이스에 승인된 `serde`, `serde_json`, `tracing`만 연결하여 신규 외부 크레이트를 **0종**(총 12종 유지)으로 보존합니다(`DQ-198`, `DQ-200`). 동결된 2~7계층(`crates/stanza-nn` 포함)은 단 한 줄도 수정하지 않았으며, 기본 CPU 피처(`default = []`)와 선택 가속 피처(`cuda = ["stanza-nn/cuda", "stanza-models/cuda"]`, `metal = ["stanza-nn/metal", "stanza-models/metal"]`)를 제공합니다.
+`crates/stanza-training`은 `F-3` 단방향 계층 불변식에 따라 하위 1~7계층(`stanza-infra`, `stanza-doc`, `stanza-resources`, `stanza-pipeline`, `stanza-nn`, `stanza-models`, `stanza-query`)에만 단방향으로 의존하며, 외부 크레이트는 이미 워크스페이스에 승인된 `serde`, `serde_json`, `tracing`만 연결하여 신규 외부 크레이트를 **0종**(총 12종 유지)으로 보존합니다(`DQ-198`, `DQ-200`, `DQ-215`). 동결된 2~7계층(`crates/stanza-nn` 포함)은 단 한 줄도 수정하지 않았으며, 기본 CPU 피처(`default = []`)와 선택 가속 피처(`cuda = ["stanza-nn/cuda", "stanza-models/cuda"]`, `metal = ["stanza-nn/metal", "stanza-models/metal"]`)를 제공합니다.
 
 특히 추론 중심으로 설계된 5계층 Candle 백엔드(`ParamStore`, `GradStore`, `ExecutionMode`, `DeterministicRng`) 위에 `burn-dataset`과 `burn-train`의 순수 Rust 학습 코드 설계 패턴(`Dataset`, `Batcher`, `DataLoader`, `TrainStep`/`EvalStep` 분리, 이중 체크포인터, `EarlyStopping`, 이벤트 콜백)을 직접 참고해 번역·적응했습니다(`DQ-99`, `DQ-202`~`DQ-205`). Candle `Param::as_tensor()`의 연산 그래프 누적 특성을 제어하기 위해 `TrainStep` 마이크로배치마다 스칼라 추출·`backward()`·`GradAccumulator` 누적 직후 임시 `Tensor`/`GradStore`를 즉시 해제하고, `EvalStep`에서도 평가 스칼라만 추출해 연산 그래프 잔류를 차단합니다. 또한 `TrainingStateManifest`에 파생 시드 커서(`RngCursor`: `base_seed`, `epoch`, `global_step`)를 기록해 5계층 `RngSeed::derive`만으로 중단·재개 시 드롭아웃과 셔플링 궤적의 비트 단위 일치를 보장합니다.
 
@@ -256,7 +256,7 @@
 | `confusion` | `ConfusionMatrix`, `ClassMetrics`, `ConfusionEntry`, `ConfusionFormatOptions` | `stanza/utils/confusion.py` 실측 규격(`confusion[gold][pred]` 결정론적 `BTreeMap`, `accuracy`/`macro_f1`/`micro_f1`/`weighted_f1`/`top_confusions`, 150자 초과 시 자동 `condense_ner_labels` 축약, `O` 선두·BIES 본체 우선 정렬, `t\p`/`p\t`, `hide_zeroes`/`hide_blank`/`transpose`, `format_label_f1`, 길이 불일치 `E512`)을 구현합니다(`DQ-41`, `DQ-208`). |
 | `ud_validate` | `UdLanguageMetadata`, `UdFeatureSpec`, `UD_METADATA_FILES`, `UdExtendedValidationLevel`, `UdExtendedValidationOptions`, `UdExtendedValidationIssue`, `UdExtendedValidationReport`, `UD_LEVEL3_TESTIDS`, `UD_LEVEL4_TESTIDS`, `UD_LEVEL5_TESTIDS`, `validate_conllu_extended_str`, `validate_conllu_extended_file`, `validate_document_extended` | 원장 이연 항목 `O-1`을 소비·닫힘 처리하는 UD CoNLL-U Level 1~5 통합 검증기. Level 1~2는 동결 2계층 `stanza-doc::validate`에 위임하고, 공식 UD v2 `udtools` JSON 6종(`deprels.json`, `feats.json`, `edeprels.json`, `tokens_w_space.json`, `auxiliaries.json`, `copulas.json`) 강타입 로더(`serde_json::Value` 비노출, 손상 스키마·`strict_metadata = true` 필수 메타 부재 `E512`)를 통해 Level 3(보편 심화 22종 `testid`), Level 4(언어별 6종 `testid`), Level 5(`aux-lemma`, `cop-lemma` 등 4종 `testid`)를 공식 kebab-case `testid` 체계로 합산 보고합니다(`DQ-40`, `DQ-212`). |
 
-- **`training-1` 착지 경계 및 후속 확장 (`DQ-198`~`DQ-214`, 활성 이연 0건)**: `training-1`에서 8계층 공통 학습 인프라, 표준 평가기 스위트, `O-1` UD Level 3~5 검증기, 그리고 최상위 파사드 8계층 1차 개통 및 수직 E2E 통합 테스트(`tests/training_core_facade.rs`)를 완결합니다. 개별 신경망 프로세서 트레이너(`tokenize`~`coref`), 데이터 준비기(`prepare_*`), `safetensors` 번들 변환기 및 CLI는 후속 `training-2`~`training-4` 및 `cli` 아크에서 본 공통 엔진과 평가기 위로 단방향 연결합니다.
+- **`training-1` 공식 동결 및 후속 확장 (`DQ-198`~`DQ-215`, 원장 273건, 활성 이연 0건)**: `training-1`에서 8계층 공통 학습 인프라, 표준 평가기 스위트, `O-1` UD Level 3~5 검증기, 최상위 파사드 8계층 1차 개통 및 수직 E2E 통합 테스트(`tests/training_core_facade.rs`), 그리고 `STOP-0` 사후 판정 5건 전사(`DQ-215` 신설 및 관련 결정 11건 보강)를 완료하고 공식 동결했습니다. 차기 페이즈 `training-2`(보조 모델·핵심 UD 5종 트레이너)와 후속 `training-3`~`training-4`, `cli` 아크에서는 본 공통 엔진과 평가기 위로 개별 모델 트레이너, 데이터 준비기(`prepare_*`), `safetensors` 번들 변환기 및 CLI를 단방향 연결합니다.
 
 ### 3.10 거버넌스 및 CI 도구: `xtask`
 
