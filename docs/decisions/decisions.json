@@ -2353,9 +2353,9 @@
       "title": "6계층 crates/stanza-models 워크스페이스 편입 및 1~5계층 단방향 의존 경계",
       "phase": "models-1",
       "date": "2026-12-12",
-      "summary": "루트 Cargo.toml의 [workspace.members]에 crates/stanza-models를 편입하여 워크스페이스를 8종 멤버(루트, crates/stanza-infra, crates/stanza-doc, crates/stanza-resources, crates/stanza-pipeline, crates/stanza-nn, crates/stanza-models, xtask)로 확장합니다. F-3에 따라 crates/stanza-models는 하위 1~5계층(stanza-infra, stanza-doc, stanza-resources, stanza-pipeline, stanza-nn)에만 단방향으로 의존하며 워크스페이스 메타데이터·린트 상속과 #![deny(unsafe_code)]를 적용하고, 기본 피처는 순수 Rust CPU(default = [])로 고정하되 선택 가속 피처(cuda = [\"stanza-nn/cuda\"], metal = [\"stanza-nn/metal\"])를 전달합니다. models-1에서는 8대 모듈(bridge, common, tokenize, mwt, pos, lemma, depparse, registry)을 구성하고 models-2와 models-3에서 나머지 태스크 및 서브워드 모듈을 비파괴적으로 증설합니다.",
+      "summary": "루트 Cargo.toml의 [workspace.members]에 crates/stanza-models를 편입하여 워크스페이스를 8종 멤버(루트, crates/stanza-infra, crates/stanza-doc, crates/stanza-resources, crates/stanza-pipeline, crates/stanza-nn, crates/stanza-models, xtask)로 확장합니다. F-3에 따라 crates/stanza-models는 하위 1~5계층(stanza-infra, stanza-doc, stanza-resources, stanza-pipeline, stanza-nn)에만 단방향으로 의존하며 워크스페이스 메타데이터·린트 상속과 #![deny(unsafe_code)]를 적용하고, 기본 피처는 순수 Rust CPU(default = [])로 고정하되 선택 가속 피처(cuda = [\"stanza-nn/cuda\"], metal = [\"stanza-nn/metal\"])를 전달합니다. models-1에서는 8대 모듈(bridge, common, tokenize, mwt, pos, lemma, depparse, registry)을 구성하고 models-2와 models-3에서 나머지 태스크 및 서브워드 모듈을 비파괴적으로 증설합니다. PosModel과 DepparseModel의 'bert_lora' 2차 적재 경계 세칙은 DQ-147을 따릅니다.",
       "rationale": "6계층 신경망 태스크 모델 크레이트를 단방향 계층 구조에 정렬하고, 3계층 정준 언어 유틸(canonicalize_lang, is_right_to_left)과 4·5계층 계약을 순환 없이 결합하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-3",
         "DQ-2",
@@ -2428,9 +2428,9 @@
       "title": "공통 체크포인트 config·vocab 복원 어댑터, 추론·학습 단일 모델 규약 및 배칭 유틸 계약",
       "phase": "models-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/common.rs에 체크포인트 config 강타입 추출기(ConfigReader, 필수 키 누락·타입 불일치 시 E406 또는 E403 반환), PyTorch .pt 메타데이터 트리(CheckpointValue)와 정본 vocab.json을 2계층 Vocab·CharVocab·CompositeVocab·MultiVocab으로 복원하는 공통 어휘 어댑터(extract_vocab, extract_multi_vocab), 정본 safetensors 번들 입출력 헬퍼(save_model_bundle, load_model_bundle), 그리고 다중 문서·문장 배칭 유틸리티(sort_by_length_desc, unsort_vec, chunk_by_max_tokens)를 배치합니다. 모든 태스크 모델은 ParamStore를 소유하여 추론 순방향(&self, ExecutionMode::Eval)과 8계층 학습 연계용 손실 순방향(forward_loss, ExecutionMode::Train)을 단일 모델 구조체로 제공합니다.",
+      "summary": "crates/stanza-models/src/common.rs에 체크포인트 config 강타입 추출기(ConfigReader, 필수 키 누락·타입 불일치 시 E406 또는 E403 반환), PyTorch .pt 메타데이터 트리(CheckpointValue)와 정본 vocab.json을 2계층 Vocab·CharVocab·CompositeVocab·MultiVocab으로 복원하는 공통 어휘 어댑터(extract_vocab, extract_multi_vocab), 정본 safetensors 번들 입출력 헬퍼(save_model_bundle, load_model_bundle), 그리고 다중 문서·문장 배칭 유틸리티(sort_by_length_desc, unsort_vec, chunk_by_max_tokens)를 배치합니다. 모든 태스크 모델은 ParamStore를 소유하여 추론 순방향(&self, ExecutionMode::Eval)과 8계층 학습 연계용 손실 순방향(forward_loss, ExecutionMode::Train)을 단일 모델 구조체로 제공합니다. 6계층 전용 경량 어휘 어댑터(TokenVocab, Seq2SeqVocab, DeltaVocab, WordVocabAdapter) 도입 세칙은 DQ-147을 따릅니다.",
       "rationale": "11종 태스크 모델의 체크포인트 복원·어휘 변환·배칭 로직 중복을 제거하고 추론과 학습의 단일 모델 구조를 일관된 규약으로 정립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-2",
@@ -2452,9 +2452,9 @@
       "title": "문자 수준 신경망 토크나이저·문장 분절기(TokenizerModel, TokenizeProcessor) 계약",
       "phase": "models-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/tokenize/에 문자 임베딩, 보조 문자 자질, 다층 양방향 BiLstm, Dropout, 출력 Linear로 구성된 추론·학습 단일 모델(TokenizerConfig, TokenizerModel, Send + Sync)과 대응 프로세서(TokenizeProcessor, TokenizeProcessorFactory)를 구현합니다. 추론 forward(ExecutionMode::Eval)와 패딩 제외 교차 엔트로피 학습 forward_loss(ExecutionMode::Train)를 함께 제공하며, TokenizeProcessor는 원문 doc.text()를 보존한 채 UTF-8 문자 오프셋(start_char, end_char), 원문 공백 슬라이스(spaces_before, spaces_after), 1-indexed TokenId/WordId, Sentence::text, Sentence::index 및 후속 MWT 후보 표지를 채우고 tokenize_no_ssplit·batch_size·max_seqlen 옵션과 bulk_process 문단 배칭을 지원합니다. TokenizeProcessorFactory는 name = \"tokenize\", variant = None, requires = [], provides = [tokenize]를 선언합니다.",
+      "summary": "crates/stanza-models/src/tokenize/에 문자 임베딩, 보조 문자 자질, 다층 양방향 BiLstm, Dropout, 출력 Linear로 구성된 추론·학습 단일 모델(TokenizerConfig, TokenizerModel, Send + Sync)과 대응 프로세서(TokenizeProcessor, TokenizeProcessorFactory)를 구현합니다. 추론 forward(ExecutionMode::Eval)와 패딩 제외 교차 엔트로피 학습 forward_loss(ExecutionMode::Train)를 함께 제공하며, TokenizeProcessor는 원문 doc.text()를 보존한 채 UTF-8 문자 오프셋(start_char, end_char), 원문 공백 슬라이스(spaces_before, spaces_after), 1-indexed TokenId/WordId, Sentence::text, Sentence::index 및 후속 MWT 후보 표지를 채우고 tokenize_no_ssplit·batch_size·max_seqlen 옵션과 bulk_process 문단 배칭을 지원합니다. TokenizeProcessorFactory는 name = \"tokenize\", variant = None, requires = [], provides = [tokenize]를 선언합니다. 독립 1-출력 tok_clf·sent_clf·mwt_clf + logsigmoid 정본 구조 및 순수 std 자질·보호 스캐너 세칙은 DQ-147을 따릅니다.",
       "rationale": "원문 텍스트에서 문장·토큰·MWT 후보를 생성하는 핵심 UD 파이프라인 1단계 신경망 모델을 2계층 무손실 오프셋 계약 및 5계층 BiLstm과 정합하게 구현하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -2473,9 +2473,9 @@
       "title": "사전·Seq2Seq 하이브리드 다중 단어 토큰 확장기(MwtModel, MwtProcessor) 계약",
       "phase": "models-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/mwt/에 빈도 사전(expansion_dict)과 5계층 Seq2Seq(Seq2SeqEncoder, BasicAttention, Seq2SeqDecoder, decode_beam/decode_greedy)을 결합한 하이브리드 추론·학습 단일 모델(MwtConfig, MwtModel, Send + Sync)과 대응 프로세서(MwtProcessor, MwtProcessorFactory)를 구현합니다. MwtModel은 사전 우선 조회 후 미적중 후보에 대해서만 신경망 Seq2Seq 디코딩을 수행하며 교사 강요 학습 forward_loss를 함께 제공합니다. MwtProcessor는 requires = [tokenize], provides = [mwt]를 선언하고, manual_expansion == Some(true)이거나 이미 TokenId::Range로 확장된 토큰은 덮어쓰지 않고 보존하며 확장 후 문장 전체의 TokenId/WordId를 1부터 연속 재부여하고 문자 오프셋·공백·misc를 무손실 유지합니다.",
+      "summary": "crates/stanza-models/src/mwt/에 빈도 사전(expansion_dict)과 5계층 Seq2Seq(Seq2SeqEncoder, BasicAttention, Seq2SeqDecoder, decode_beam/decode_greedy)을 결합한 하이브리드 추론·학습 단일 모델(MwtConfig, MwtModel, Send + Sync)과 대응 프로세서(MwtProcessor, MwtProcessorFactory)를 구현합니다. MwtModel은 사전 우선 조회 후 미적중 후보에 대해서만 신경망 Seq2Seq 디코딩을 수행하며 교사 강요 학습 forward_loss를 함께 제공합니다. MwtProcessor는 requires = [tokenize], provides = [mwt]를 선언하고, manual_expansion == Some(true)이거나 이미 TokenId::Range로 확장된 토큰은 덮어쓰지 않고 보존하며 확장 후 문장 전체의 TokenId/WordId를 1부터 연속 재부여하고 문자 오프셋·공백·misc를 무손실 유지합니다. force_exact_pieces(CharacterClassifier) 분기, dict_expansion 3단계 대소문자 보존 및 MWT=Yes 확장 세칙은 DQ-147을 따릅니다.",
       "rationale": "사전 조회 고속 경로와 신경망 생성 경로를 통합하고 TokenId::Range 재정렬 시 기존 문자 오프셋과 수동 확장 주석의 무결성을 보장하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -2494,9 +2494,9 @@
       "title": "사전·편집·Seq2Seq 앙상블 표제어 추출기(LemmaModel, LemmaProcessor) 계약",
       "phase": "models-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/lemma/에 사전 계층(composite_dict, word_dict), 선택적 편집 분류기(EditOperation), 문자 단위 Seq2Seq 생성기를 통합한 3단계 앙상블 추론·학습 단일 모델(LemmaConfig, LemmaModel, Send + Sync)과 대응 프로세서(LemmaProcessor, LemmaProcessorFactory)를 구현하며, 신경망 가중치 없는 dict_only 체크포인트와 학습용 forward_loss를 단일 구조체에서 수용합니다. LemmaProcessorFactory는 name = \"lemma\", variant = None, provides = [lemma] 및 조건부 requires(config)(pretagged == true 시 [], use_pos == false 시 [tokenize], 기본 [tokenize, pos])를 선언하고, LemmaProcessor는 Sentence::words_mut()의 일반 단어에만 lemma를 기록하여 Sentence::empty_words를 변경하지 않으며 빈 예측 방지 폴백을 적용합니다.",
+      "summary": "crates/stanza-models/src/lemma/에 사전 계층(composite_dict, word_dict), 선택적 편집 분류기(EditOperation), 문자 단위 Seq2Seq 생성기를 통합한 3단계 앙상블 추론·학습 단일 모델(LemmaConfig, LemmaModel, Send + Sync)과 대응 프로세서(LemmaProcessor, LemmaProcessorFactory)를 구현하며, 신경망 가중치 없는 dict_only 체크포인트와 학습용 forward_loss를 단일 구조체에서 수용합니다. LemmaProcessorFactory는 name = \"lemma\", variant = None, provides = [lemma] 및 조건부 requires(config)(pretagged == true 시 [], use_pos == false 시 [tokenize], 기본 [tokenize, pos])를 선언하고, LemmaProcessor는 Sentence::words_mut()의 일반 단어에만 lemma를 기록하여 Sentence::empty_words를 변경하지 않으며 빈 예측 방지 폴백을 적용합니다. pos_embedding 시퀀스 선두 프리펜드, copy_gate·DeltaVocab 복사, 순수 std RFC 1952+1951 GZIP Inflate(dicts_version == 3) 및 contextual 비공란 E406 거부 세칙은 DQ-147을 따릅니다.",
       "rationale": "사전·편집·Seq2Seq 앙상블과 dict_only 경량 패키지를 일원화하고 DQ-87 조건부 요구사항 및 Empty Node 비변경 규약을 일관되게 유지하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -2513,9 +2513,9 @@
       "title": "다중 표현 결합 품사·형태소 자질 태거(PosModel, PosProcessor) 계약",
       "phase": "models-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/pos/에 단어 임베딩, FoundationCache 공유 Pretrain 정적 단어 벡터, 문자 인코더(CharacterModel 또는 공유 전·후방 CharLm), 선택적 Arc<dyn ContextualEmbedder>, WordDropout·LockedDropout, 다층 양방향 HighwayLstm(PackedSequence), 그리고 upos·xpos·ufeats 3갈래 출력 헤드(Linear·BiaffineScorer 분기)를 결합한 추론·학습 단일 모델(PosConfig, PosModel, Send + Sync)과 대응 프로세서(PosProcessor, PosProcessorFactory)를 구현합니다. 추론 forward(ExecutionMode::Eval)와 합산 교차 엔트로피 학습 forward_loss(ExecutionMode::Train)를 함께 제공하며, PosProcessorFactory는 name = \"pos\", variant = None, requires = [tokenize], provides = [pos]를 선언하고, PosProcessor는 Sentence::words_mut()의 일반 단어에만 upos·xpos·feats를 기록(\"_\" 및 빈 자질은 None 정규화)하여 Sentence::empty_words를 변경하지 않으며 bulk_process 길이 정렬 미니배칭을 지원합니다.",
+      "summary": "crates/stanza-models/src/pos/에 단어 임베딩, FoundationCache 공유 Pretrain 정적 단어 벡터, 문자 인코더(CharacterModel 또는 공유 전·후방 CharLm), 선택적 Arc<dyn ContextualEmbedder>, WordDropout·LockedDropout, 다층 양방향 HighwayLstm(PackedSequence), 그리고 upos·xpos·ufeats 3갈래 출력 헤드(Linear·BiaffineScorer 분기)를 결합한 추론·학습 단일 모델(PosConfig, PosModel, Send + Sync)과 대응 프로세서(PosProcessor, PosProcessorFactory)를 구현합니다. 추론 forward(ExecutionMode::Eval)와 합산 교차 엔트로피 학습 forward_loss(ExecutionMode::Train)를 함께 제공하며, PosProcessorFactory는 name = \"pos\", variant = None, requires = [tokenize], provides = [pos]를 선언하고, PosProcessor는 Sentence::words_mut()의 일반 단어에만 upos·xpos·feats를 기록(\"_\" 및 빈 자질은 None 정규화)하여 Sentence::empty_words를 변경하지 않으며 bulk_process 길이 정렬 미니배칭을 지원합니다. v1.15.1 tag_columns 정본 파라미터 키, remap_legacy_state_dict 자동 매핑, 입력 연결 순서·tag_column_link 및 'bert_lora' 2차 적재 세칙은 DQ-147을 따릅니다.",
       "rationale": "FoundationCache 공유 임베딩과 HighwayLstm·BiaffineScorer·CompositeVocab을 결합하여 UPOS·XPOS·UFeats 동시 태깅을 추론·학습 단일 모델로 정립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -2542,9 +2542,9 @@
       "title": "DeepBiaffine + Chu-Liu/Edmonds 단일 루트 의존 구문 분석기(DepparseModel, DepparseProcessor) 계약",
       "phase": "models-1",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/depparse/에 가상 루트(ROOT_ID)를 선두에 배치한 단어·선택적 표제어·Pretrain·품사/자질·문자(CharacterModel/CharLm)·선택적 ContextualEmbedder 입력 표현, WordDropout·LockedDropout, 다층 양방향 HighwayLstm(PackedSequence), DeepBiaffineScorer(pairwise = true) 기반 비표지 아크·의존 관계 스코어러, 선택적 선형화·거리 보조 스코어러, 그리고 5계층 chuliu_edmonds_one_root 단일 루트 MST 디코더를 결합한 추론·학습 단일 모델(DepparseConfig, DepparseModel, Send + Sync)과 대응 프로세서(DepparseProcessor, DepparseProcessorFactory)를 구현합니다. DepparseProcessorFactory는 name = \"depparse\", variant = None, provides = [depparse], 조건부 requires(config)(pretagged == true 시 [], 기본 [tokenize, pos, lemma])를 선언하고 CoreNLP converter 변형은 rej:java-corenlp-bridge에 따라 영구 배제를 유지합니다. DepparseProcessor는 Sentence::words_mut()의 일반 단어에만 head·deprel을 기록하여 2계층 validate_sentence Level 2 단일 루트·비순환 트리를 보증하며 pos와 단일 FoundationCache를 공유합니다.",
+      "summary": "crates/stanza-models/src/depparse/에 가상 루트(ROOT_ID)를 선두에 배치한 단어·선택적 표제어·Pretrain·품사/자질·문자(CharacterModel/CharLm)·선택적 ContextualEmbedder 입력 표현, WordDropout·LockedDropout, 다층 양방향 HighwayLstm(PackedSequence), DeepBiaffineScorer(pairwise = true) 기반 비표지 아크·의존 관계 스코어러, 선택적 선형화·거리 보조 스코어러, 그리고 5계층 chuliu_edmonds_one_root 단일 루트 MST 디코더를 결합한 추론·학습 단일 모델(DepparseConfig, DepparseModel, Send + Sync)과 대응 프로세서(DepparseProcessor, DepparseProcessorFactory)를 구현합니다. DepparseProcessorFactory는 name = \"depparse\", variant = None, provides = [depparse], 조건부 requires(config)(pretagged == true 시 [], 기본 [tokenize, pos, lemma])를 선언하고 CoreNLP converter 변형은 rej:java-corenlp-bridge에 따라 영구 배제를 유지합니다. DepparseProcessor는 Sentence::words_mut()의 일반 단어에만 head·deprel을 기록하여 2계층 validate_sentence Level 2 단일 루트·비순환 트리를 보증하며 pos와 단일 FoundationCache를 공유합니다. compat_duplicate_pos_for_ufeats·enforce_root_deprel 분기, v1.15.1 resolve_head_constraints(최대 5회 CLE 재탐색) 및 'bert_lora' 2차 적재 세칙은 DQ-147을 따릅니다.",
       "rationale": "그래프 기반 의존 구문 분석기의 UD 단일 루트 비순환 트리 보장과 FoundationCache 공유·학습 연계를 단일 6계층 모듈로 확립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -2638,6 +2638,32 @@
         "term:mwt-expander",
         "term:ensemble-lemmatizer",
         "term:biaffine-depparse"
+      ]
+    },
+    {
+      "id": "DQ-147",
+      "title": "models-1 STOP-0 원본 실측 세부 분기 및 사후 판정 6건 확정",
+      "phase": "models-1",
+      "date": "2026-12-12",
+      "summary": "models-1 STOP-0의 로컬 원본 Stanza v1.15.1(vocab.py, tokenization/, mwt/, lemma/, pos/, depparse/ 및 대응 pipeline/*_processor.py) 전수 실측 결과를 반영하여 여섯 가지 세부 계약을 확정합니다. 첫째, 동결된 2계층 crates/stanza-doc을 수정하지 않고 crates/stanza-models/src/common.rs에 6계층 전용 경량 어휘 어댑터(TokenVocab: ['<PAD>', '<UNK>'] 2-접두어 및 zh/ja/ko 공백 제거 정규화, Seq2SeqVocab: ['<PAD>', '<UNK>', '<SOS>', '<EOS>'] 4-접두어 및 추론 OOV 확장용 DeltaVocab, WordVocabAdapter: ignore 목록 EMPTY_ID 매핑)를 도입하고 pos·depparse는 2계층 Vocab·CharVocab·CompositeVocab·MultiVocab을 유지합니다. 둘째, TokenizerModel에 원본 tokenization/model.py 정본 구조(embeddings, 선택적 전방 CharLm, rnn, 선택적 conv_res/hier_conv_res, 독립 1-출력 tok_clf·sent_clf·mwt_clf, 선택적 hierarchical rnn2/*_clf2 및 hier_invtemp 게이팅, logsigmoid 3/5-클래스 출력, ignore_index=-1 손실)를 구현하며, 기본 5종 자질·lexicon 사전 자질(2 * num_dict_feat)·v1.15.1 구조 자질 4종·use_regex_tokens 이메일/URL 보호·max_seqlen 슬라이딩 윈도우·단락 분할·no_ssplit·misc \"MWT=Yes\" 표지를 DQ-136 준수 순수 std 문자·슬라이스 스캐너(외부 regex 크레이트 미도입)로 구현합니다(external_dict LZMA 바이트는 메타데이터 보존). 셋째, MwtModel은 기본 Seq2Seq·dict_only·force_exact_pieces(CharacterClassifier) 3경로와 dict_expansion 3단계 대소문자 보존 규칙을 구현하고, MwtProcessor는 MWT=Yes 표지 토큰만 확장·제거 후 TokenId::Range를 부여하며 manual_expansion == Some(true) 토큰을 보존한 채 문장 ID를 연속 재부여합니다. LemmaModel은 pos_embedding의 인코더 시퀀스 선두(dim=1, 위치 0) 프리펜드, edit_clf(none=0, identity=1, lower=2), copy_gate·DeltaVocab 복사(use_pos=true 시 위치 0 차단), std 기반 store_results LRU 캐시(기본 10,000건), 빈 문자열·<UNK> 폴백 및 최종 \"_\" 정규화를 구현하며, lemma 사전은 정본 번들 평문 JSON({pos: {word: lemma}}, \"*\" 폴백)과 .pt의 dicts_version == 3 gzip+JSON 바이트를 순수 std RFC 1952+1951 Inflate 디코더(CRC32·ISIZE 검증 및 크기 상한 가드 포함)로 해제하고 dicts_version == 2 및 동결 5계층 경계의 v1 튜플 키 .pt는 E403으로 거부하며, contextual(LemmaClassifier) 키는 빈 리스트([])만 수용하고 비공란 체크포인트는 E406으로 거부하여 models-2와 경계를 분리합니다. 넷째, PosModel의 정본 파라미터 키를 v1.15.1 tag_columns 규약(tag_hid.{xpos,feats}.*, tag_clf.{xpos,feats}.*, upos_hid.*, upos_clf.*, upos_emb.*, word_emb.*, trans_pretrained.*, trans_char.*, charmodel.*, charmodel_{forward,backward}_transform.*, bert_layer_mix.*, drop_replacement, taggerlstm.*, taggerlstm_{h,c}_init)으로 통일하고 체크포인트 적재 시 remap_legacy_state_dict로 구버전 키(xpos_hid.*, xpos_clf.*, ufeats_hid.*, ufeats_clf.*)를 무손실 자동 매핑하며, 입력 연결 순서(word_emb -> pretrain -> char/charlm -> bert), share_hid, tag_column_link(TagEmb/Hidden) 및 ignore_index=0 합산 손실을 정합화합니다. 다섯째, DepparseConfig에 compat_duplicate_pos_for_ufeats(기본 true: 원본 v1.15.1 pos_emb 2회 연결 패리티, false: 실제 feats_emb 연결)와 enforce_root_deprel(기본 true: head == 0 <=> deprel == \"root\" 보정으로 validate_sentence Level 2 통과 보장, false: raw 출력 대조)을 제공하고, 입력 연결 순서(pretrain -> word_emb -> lemma_emb -> pos_emb -> ufeats/pos_emb -> char/charlm -> bert), use_arc_embedding, linearization·distance 보조 스코어러 및 단어 수 정규화 4항 손실(ignore_index=-1), 대각선 -inf 마스킹 + log_softmax(dim=2), VOCAB_PREFIX_SIZE(4) 오프셋, 그리고 v1.15.1 resolve_head_constraints(기본 true, subj/subj_outer/obj 최대 5회 CLE 재탐색)를 정본 구현합니다. 여섯째, 동결된 5계층 crates/stanza-nn을 수정하지 않고 PosModel·DepparseModel 체크포인트 적재 시 메타데이터에 'bert_lora' 키가 감지되면 5계층의 기존 CheckpointLoadOptions::with_top_level_key(\"bert_lora\")로 2차 적재하여 LoraAdapter에 연결합니다.",
+      "rationale": "원본 Stanza v1.15.1의 핵심 UD 5종 모델 및 프로세서 실측 결과를 F-1 동작 동등성, F-2 신규 외부 크레이트 0종·보안 불변식, 동결 계층(2·5계층) 무수정 원칙, 그리고 2계층 UD Level 2 구조 무결성에 정확하게 정합화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-1",
+        "DQ-18",
+        "DQ-40",
+        "DQ-134",
+        "DQ-136",
+        "DQ-138",
+        "DQ-139",
+        "DQ-140",
+        "DQ-141",
+        "DQ-142",
+        "DQ-143",
+        "rej:pickle-execution"
       ]
     }
   ]
