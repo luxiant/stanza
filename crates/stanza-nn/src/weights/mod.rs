@@ -1,10 +1,13 @@
-//! Safe checkpoint persistence (`safetensors` canonical format) and non-executing PyTorch `.pt` ZIP loader.
+//! Safe checkpoint persistence (`safetensors` canonical format) and non-executing PyTorch `.pt` loaders.
 
 // DD:DQ-107 — Establishes canonical safetensors single-file and bundle formats with atomic writes.
 // DD:DQ-108 — Implements non-executing whitelist PyTorch ZIP reader with Zip Slip and resource limits.
 // DD:DQ-109 — Provides format-neutral Checkpoint inspection, strict loading, and .pt->safetensors conversion.
+// DD:DQ-118 — Extends safe checkpoint reader to PyTorch legacy sequential .pt containers (consuming O-2).
 // DD:rej:pickle-execution — Never executes Python Pickle bytecode; rejects non-whitelisted globals with E403.
 
+mod pickle_safe;
+mod pytorch_legacy;
 mod pytorch_zip;
 mod safetensors_io;
 
@@ -129,6 +132,9 @@ pub enum CheckpointFormat {
     SafetensorsBundle,
     /// Modern PyTorch 1.6+ ZIP archive (`.pt` / `.pth`) read via the non-executing whitelist loader.
     PytorchZip,
+    /// Legacy PyTorch sequential `.pt` container (`_use_new_zipfile_serialization=False`, magic `0x1950a86a20f9469cfc6c`).
+    #[serde(rename = "pytorch_legacy")]
+    PyTorchLegacy,
 }
 
 /// Lightweight tensor descriptor returned during header-only checkpoint inspection.
@@ -450,11 +456,13 @@ impl CheckpointLoadOptions {
 
 /// Detects the [`CheckpointFormat`] at `path` by inspecting directory structure or magic bytes.
 ///
-/// Rejects legacy raw pickle, legacy PyTorch non-ZIP sequential checkpoints, and tar archives
-/// with [`StanzaError::Checkpoint`] (`E403`).
+/// Supports canonical `safetensors` files/bundles, modern PyTorch ZIP archives, and legacy
+/// PyTorch sequential containers (`0x1950a86a20f9469cfc6c`). Rejects raw pickle streams and
+/// legacy TAR archives with [`StanzaError::Checkpoint`] (`E403`).
 pub fn detect_checkpoint_format(path: &Path) -> Result<CheckpointFormat> {
-    // DD:DQ-108 — Rejects legacy non-ZIP pickle/tar checkpoints with E403 and conversion guidance.
-    // DD:DQ-109 — Auto-detects safetensors single file, safetensors bundle, or modern PyTorch ZIP.
+    // DD:DQ-108 — Rejects raw pickle and legacy TAR checkpoints with E403.
+    // DD:DQ-109 — Auto-detects safetensors single file, safetensors bundle, or PyTorch containers.
+    // DD:DQ-118 — Recognizes PyTorch legacy sequential container magic 0x1950a86a20f9469cfc6c.
     if !path.exists() {
         return Err(StanzaError::checkpoint(format!(
             "checkpoint path '{}' does not exist",
@@ -500,14 +508,9 @@ pub fn detect_checkpoint_format(path: &Path) -> Result<CheckpointFormat> {
         )));
     }
 
-    // Legacy PyTorch non-ZIP sequential pickle container or raw pickle stream (0x80 <proto>).
-    if header[0] == 0x80 && header[1] <= 5 {
-        return Err(StanzaError::checkpoint(format!(
-            "checkpoint '{}' uses legacy non-ZIP PyTorch pickle format \
-             (_use_new_zipfile_serialization=False) or raw pickle which is rejected in nn-1; \
-             please re-save with modern PyTorch ZIP serialization or convert to safetensors",
-            path.display()
-        )));
+    // PyTorch legacy non-ZIP sequential container (magic 0x1950a86a20f9469cfc6c).
+    if pytorch_legacy::looks_like_pytorch_legacy(&header[..n]) {
+        return Ok(CheckpointFormat::PyTorchLegacy);
     }
 
     // Canonical safetensors file starts with 8-byte little-endian header length followed by `{`.
@@ -518,6 +521,15 @@ pub fn detect_checkpoint_format(path: &Path) -> Result<CheckpointFormat> {
         if header_len > 0 && header_len <= 100 * 1024 * 1024 && header[8] == b'{' {
             return Ok(CheckpointFormat::SafetensorsFile);
         }
+    }
+
+    // Raw pickle stream without PyTorch legacy container header -> reject.
+    if header[0] == 0x80 && header[1] <= 5 {
+        return Err(StanzaError::checkpoint(format!(
+            "checkpoint '{}' is a raw pickle stream which is rejected for security reasons; \
+             please re-save as PyTorch checkpoint or convert to safetensors",
+            path.display()
+        )));
     }
 
     Err(StanzaError::checkpoint(format!(
@@ -545,10 +557,11 @@ pub fn inspect_checkpoint_with_options(
             safetensors_io::inspect_safetensors_bundle(path, options)
         }
         CheckpointFormat::PytorchZip => pytorch_zip::inspect_pytorch_zip(path, options),
+        CheckpointFormat::PyTorchLegacy => pytorch_legacy::inspect_pytorch_legacy(path, options),
     }
 }
 
-/// Loads a checkpoint of any supported format (`safetensors` file, bundle, or `.pt` ZIP).
+/// Loads a checkpoint of any supported format (`safetensors` file/bundle, `.pt` ZIP, or legacy `.pt`).
 pub fn load_checkpoint(
     path: impl AsRef<Path>,
     options: &CheckpointLoadOptions,
@@ -557,7 +570,9 @@ pub fn load_checkpoint(
     match detect_checkpoint_format(path)? {
         CheckpointFormat::SafetensorsFile => load_safetensors_file(path, options),
         CheckpointFormat::SafetensorsBundle => load_safetensors_bundle(path, options),
-        CheckpointFormat::PytorchZip => load_pytorch_checkpoint(path, options),
+        CheckpointFormat::PytorchZip | CheckpointFormat::PyTorchLegacy => {
+            load_pytorch_checkpoint(path, options)
+        }
     }
 }
 
@@ -577,20 +592,22 @@ pub fn load_safetensors_bundle(
     safetensors_io::load_safetensors_bundle(dir.as_ref(), options)
 }
 
-/// Loads a modern PyTorch `.pt` ZIP archive safely using the non-executing whitelist reader.
+/// Loads a PyTorch `.pt` checkpoint (modern ZIP or legacy sequential container) safely using
+/// the non-executing whitelist reader.
 pub fn load_pytorch_checkpoint(
     path: impl AsRef<Path>,
     options: &CheckpointLoadOptions,
 ) -> Result<Checkpoint> {
+    // DD:DQ-118 — Unified PyTorch loader supports both modern ZIP and legacy sequential .pt formats.
     let path = path.as_ref();
-    let format = detect_checkpoint_format(path)?;
-    if format != CheckpointFormat::PytorchZip {
-        return Err(StanzaError::checkpoint(format!(
-            "expected a modern PyTorch ZIP archive at '{}', detected {format:?}",
+    match detect_checkpoint_format(path)? {
+        CheckpointFormat::PytorchZip => pytorch_zip::load_pytorch_zip(path, options),
+        CheckpointFormat::PyTorchLegacy => pytorch_legacy::load_pytorch_legacy(path, options),
+        other => Err(StanzaError::checkpoint(format!(
+            "expected a PyTorch checkpoint at '{}', detected {other:?}",
             path.display()
-        )));
+        ))),
     }
-    pytorch_zip::load_pytorch_zip(path, options)
 }
 
 /// Atomically writes `tensors` and `metadata` to a single canonical `.safetensors` file.
@@ -604,8 +621,8 @@ pub fn save_safetensors(
 
 /// Atomically writes a [`Checkpoint`] as either a `.safetensors` file or a bundle directory.
 ///
-/// Writing a [`CheckpointFormat::PytorchZip`] checkpoint is rejected because Stanza writes
-/// only canonical open `safetensors` formats (`rej:pickle-execution`).
+/// Writing a [`CheckpointFormat::PytorchZip`] or [`CheckpointFormat::PyTorchLegacy`] checkpoint is
+/// rejected because Stanza writes only canonical open `safetensors` formats (`rej:pickle-execution`).
 pub fn save_checkpoint(path: impl AsRef<Path>, checkpoint: &Checkpoint) -> Result<()> {
     let path = path.as_ref();
     match checkpoint.format {
@@ -615,14 +632,17 @@ pub fn save_checkpoint(path: impl AsRef<Path>, checkpoint: &Checkpoint) -> Resul
         CheckpointFormat::SafetensorsBundle => {
             safetensors_io::save_safetensors_bundle(path, checkpoint)
         }
-        CheckpointFormat::PytorchZip => Err(StanzaError::checkpoint(
-            "writing PyTorch pickle checkpoints is prohibited; save as SafetensorsFile or SafetensorsBundle",
-        )),
+        CheckpointFormat::PytorchZip | CheckpointFormat::PyTorchLegacy => {
+            Err(StanzaError::checkpoint(
+                "writing PyTorch pickle checkpoints is prohibited; save as SafetensorsFile or SafetensorsBundle",
+            ))
+        }
     }
 }
 
-/// Safely loads a PyTorch `.pt` ZIP checkpoint and converts it into a canonical `safetensors`
-/// file (when `dst_path` ends with `.safetensors`) or a canonical bundle directory.
+/// Safely loads a PyTorch `.pt` checkpoint (modern ZIP archive or legacy sequential container) and
+/// converts it into a canonical `safetensors` file (when `dst_path` ends with `.safetensors`) or a
+/// canonical bundle directory.
 pub fn convert_pytorch_to_safetensors(
     src_pt: impl AsRef<Path>,
     dst_path: impl AsRef<Path>,
@@ -966,10 +986,18 @@ mod tests {
         let err = load_pytorch_checkpoint(&zip_slip, &CheckpointLoadOptions::new()).unwrap_err();
         assert_eq!(err.code(), "E403");
 
-        // 3. Legacy non-ZIP pickle stream -> E403.
-        let legacy_pt = dir.join("legacy.pt");
-        std::fs::write(&legacy_pt, [0x80u8, 0x02, b'}', b'.']).unwrap();
-        let err = load_checkpoint(&legacy_pt, &CheckpointLoadOptions::new()).unwrap_err();
+        // 3. Raw non-container pickle stream -> E403.
+        let raw_pkl = dir.join("raw.pkl");
+        std::fs::write(&raw_pkl, [0x80u8, 0x02, b'}', b'.']).unwrap();
+        let err = load_checkpoint(&raw_pkl, &CheckpointLoadOptions::new()).unwrap_err();
+        assert_eq!(err.code(), "E403");
+
+        // 3b. Legacy TAR archive -> E403.
+        let tar_pt = dir.join("legacy.tar");
+        let mut tar_hdr = vec![0u8; 512];
+        tar_hdr[257..262].copy_from_slice(b"ustar");
+        std::fs::write(&tar_pt, &tar_hdr).unwrap();
+        let err = load_checkpoint(&tar_pt, &CheckpointLoadOptions::new()).unwrap_err();
         assert_eq!(err.code(), "E403");
 
         // 4. Excessive container nesting depth -> E403.
@@ -1008,6 +1036,261 @@ mod tests {
         )
         .unwrap();
         assert_eq!(ok.tensors.len(), 1);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn build_valid_legacy_pt(
+        path: &Path,
+        values: &[f32],
+        shape: &[usize],
+        little_endian: bool,
+        corrupt_numel: Option<i64>,
+        evil_global: bool,
+        view_meta: Option<(usize, usize)>,
+    ) {
+        let mut out = Vec::new();
+
+        // Pickle #0: magic number (0x1950a86a20f9469cfc6c)
+        out.extend_from_slice(&[0x80, 0x02, 0x8a, 0x0a]);
+        out.extend_from_slice(&pytorch_legacy::LEGACY_MAGIC_LE_BYTES);
+        out.push(b'.');
+
+        // Pickle #1: protocol_version = 1001
+        out.extend_from_slice(&[0x80, 0x02, b'M']);
+        out.extend_from_slice(&1001u16.to_le_bytes());
+        out.push(b'.');
+
+        // Pickle #2: sys_info dict
+        out.extend_from_slice(&[0x80, 0x02, b'}', b'(']);
+        push_binunicode(&mut out, "protocol_version");
+        out.push(b'M');
+        out.extend_from_slice(&1001u16.to_le_bytes());
+        push_binunicode(&mut out, "little_endian");
+        out.push(if little_endian { 0x88 } else { 0x89 });
+        out.extend_from_slice(b"u.");
+
+        // Pickle #3: root object dict
+        out.extend_from_slice(&[0x80, 0x02]);
+        if evil_global {
+            push_global(&mut out, "os", "system");
+            push_binunicode(&mut out, "echo pwned");
+            out.extend_from_slice(&[0x85, b'R', b'.']);
+            std::fs::write(path, &out).unwrap();
+            return;
+        }
+
+        out.extend_from_slice(b"}(");
+        push_binunicode(&mut out, "config");
+        out.extend_from_slice(b"}(");
+        push_binunicode(&mut out, "hidden_dim");
+        out.extend_from_slice(&[b'K', 8]);
+        out.push(b'u');
+
+        push_binunicode(&mut out, "model");
+        push_global(&mut out, "collections", "OrderedDict");
+        out.extend_from_slice(b")R(");
+        push_binunicode(&mut out, "layer.weight");
+
+        push_global(&mut out, "torch._utils", "_rebuild_tensor_v2");
+        out.push(b'('); // MARK for _rebuild_tensor_v2 args
+        out.push(b'('); // MARK for BINPERSID 6-tuple
+        push_binunicode(&mut out, "storage");
+        push_global(&mut out, "torch", "FloatStorage");
+        push_binunicode(&mut out, "94081729898320");
+        push_binunicode(&mut out, "cpu");
+        out.push(b'J');
+        out.extend_from_slice(&(values.len() as i32).to_le_bytes());
+        if let Some((v_off, v_len)) = view_meta {
+            out.push(b'(');
+            push_binunicode(&mut out, "view0");
+            out.push(b'J');
+            out.extend_from_slice(&(v_off as i32).to_le_bytes());
+            out.push(b'J');
+            out.extend_from_slice(&(v_len as i32).to_le_bytes());
+            out.push(b't');
+        } else {
+            out.push(b'N');
+        }
+        out.push(b't');
+        out.push(b'Q'); // BINPERSID
+
+        // storage_offset = 0
+        out.extend_from_slice(&[b'K', 0]);
+        // shape tuple
+        out.push(b'(');
+        for &d in shape {
+            out.push(b'J');
+            out.extend_from_slice(&(d as i32).to_le_bytes());
+        }
+        out.push(b't');
+        // row-major stride tuple
+        let mut strides = vec![1usize; shape.len()];
+        for i in (0..shape.len().saturating_sub(1)).rev() {
+            strides[i] = strides[i + 1] * shape[i + 1];
+        }
+        out.push(b'(');
+        for &s in &strides {
+            out.push(b'J');
+            out.extend_from_slice(&(s as i32).to_le_bytes());
+        }
+        out.push(b't');
+        out.push(0x89); // requires_grad = False
+        push_global(&mut out, "collections", "OrderedDict");
+        out.extend_from_slice(b")R");
+        out.extend_from_slice(b"tR"); // TUPLE + REDUCE _rebuild_tensor_v2
+        out.extend_from_slice(b"uu."); // SETITEMS model, SETITEMS root, STOP
+
+        // Pickle #4: storage_keys list
+        out.extend_from_slice(&[0x80, 0x02, b']', b'(']);
+        push_binunicode(&mut out, "94081729898320");
+        out.extend_from_slice(b"e.");
+
+        // Storage payload: 8-byte little-endian element count + raw float32 bytes
+        let numel_header = corrupt_numel.unwrap_or(values.len() as i64);
+        out.extend_from_slice(&numel_header.to_le_bytes());
+        for &v in values {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+
+        std::fs::write(path, &out).unwrap();
+    }
+
+    #[test]
+    fn pytorch_legacy_loads_valid_view_converts_and_blocks_malicious_inputs() {
+        let dir = temp_test_dir("pt_legacy");
+        let legacy_path = dir.join("legacy.pt");
+        let st_path = dir.join("legacy.safetensors");
+
+        build_valid_legacy_pt(
+            &legacy_path,
+            &[1.25, -2.5, 3.75, 4.0],
+            &[2, 2],
+            true,
+            None,
+            false,
+            None,
+        );
+
+        // Serde name consistency check for CheckpointFormat::PyTorchLegacy.
+        let fmt_json =
+            stanza_infra::serde::to_json_string_pretty(&CheckpointFormat::PyTorchLegacy).unwrap();
+        assert_eq!(fmt_json.trim(), "\"pytorch_legacy\"");
+
+        assert_eq!(
+            detect_checkpoint_format(&legacy_path).unwrap(),
+            CheckpointFormat::PyTorchLegacy
+        );
+        let inspected = inspect_checkpoint(&legacy_path).unwrap();
+        assert_eq!(inspected.format, CheckpointFormat::PyTorchLegacy);
+        assert_eq!(inspected.tensors["layer.weight"].shape, Shape::new([2, 2]));
+        assert_eq!(
+            inspected.metadata.config.get("hidden_dim"),
+            Some(&CheckpointValue::Int(8))
+        );
+
+        let loaded = load_checkpoint(&legacy_path, &CheckpointLoadOptions::new()).unwrap();
+        assert_eq!(loaded.format, CheckpointFormat::PyTorchLegacy);
+        assert_eq!(
+            loaded
+                .get_tensor("layer.weight")
+                .unwrap()
+                .to_vec_f32()
+                .unwrap(),
+            vec![1.25, -2.5, 3.75, 4.0]
+        );
+
+        // Convert legacy .pt directly into canonical safetensors.
+        let converted =
+            convert_pytorch_to_safetensors(&legacy_path, &st_path, &CheckpointLoadOptions::new())
+                .unwrap();
+        assert_eq!(converted.format, CheckpointFormat::SafetensorsFile);
+        let reloaded = load_checkpoint(&st_path, &CheckpointLoadOptions::new()).unwrap();
+        assert_eq!(
+            reloaded
+                .get_tensor("layer.weight")
+                .unwrap()
+                .to_vec_f32()
+                .unwrap(),
+            vec![1.25, -2.5, 3.75, 4.0]
+        );
+
+        // Legacy storage view metadata (offset=1, size=2) slices root storage accurately.
+        let view_path = dir.join("legacy_view.pt");
+        build_valid_legacy_pt(
+            &view_path,
+            &[10.0, 20.0, 30.0, 40.0],
+            &[2],
+            true,
+            None,
+            false,
+            Some((1, 2)),
+        );
+        let view_ckpt = load_pytorch_checkpoint(&view_path, &CheckpointLoadOptions::new()).unwrap();
+        assert_eq!(
+            view_ckpt
+                .get_tensor("layer.weight")
+                .unwrap()
+                .to_vec_f32()
+                .unwrap(),
+            vec![20.0, 30.0]
+        );
+
+        // Security & corruption checks -> E403.
+        let evil_path = dir.join("legacy_evil.pt");
+        build_valid_legacy_pt(&evil_path, &[1.0], &[1], true, None, true, None);
+        assert_eq!(
+            load_pytorch_checkpoint(&evil_path, &CheckpointLoadOptions::new())
+                .unwrap_err()
+                .code(),
+            "E403"
+        );
+
+        let big_endian_path = dir.join("legacy_be.pt");
+        build_valid_legacy_pt(&big_endian_path, &[1.0], &[1], false, None, false, None);
+        assert_eq!(
+            load_pytorch_checkpoint(&big_endian_path, &CheckpointLoadOptions::new())
+                .unwrap_err()
+                .code(),
+            "E403"
+        );
+
+        let bad_numel_path = dir.join("legacy_bad_numel.pt");
+        build_valid_legacy_pt(
+            &bad_numel_path,
+            &[1.0, 2.0],
+            &[2],
+            true,
+            Some(99),
+            false,
+            None,
+        );
+        assert_eq!(
+            load_pytorch_checkpoint(&bad_numel_path, &CheckpointLoadOptions::new())
+                .unwrap_err()
+                .code(),
+            "E403"
+        );
+
+        // Resource limit: max_pickle_bytes exceeded -> E403.
+        assert_eq!(
+            load_pytorch_checkpoint(
+                &legacy_path,
+                &CheckpointLoadOptions::new().with_max_pickle_bytes(32),
+            )
+            .unwrap_err()
+            .code(),
+            "E403"
+        );
+
+        // Saving in PyTorchLegacy format is strictly prohibited (rej:pickle-execution).
+        let forbidden = Checkpoint::new(CheckpointFormat::PyTorchLegacy);
+        assert_eq!(
+            save_checkpoint(dir.join("out.pt"), &forbidden)
+                .unwrap_err()
+                .code(),
+            "E403"
+        );
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

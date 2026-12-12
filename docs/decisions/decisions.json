@@ -1832,7 +1832,7 @@
       "title": "rej:pickle-execution 준수 비실행 화이트리스트 기반 PyTorch .pt ZIP 안전 리더 계약",
       "phase": "nn-1",
       "date": "2026-12-12",
-      "summary": "공식 Stanza 사전학습 .pt 체크포인트를 Python 런타임이나 임의 코드 실행 없이 안전하게 읽기 위해 weights 모듈 내부에 비실행 화이트리스트 기반 PyTorch ZIP 안전 리더(load_pytorch_checkpoint)를 배치합니다. 순수 데이터 리터럴과 명시적으로 허용된 PyTorch 텐서 재구성·무해 메타데이터 심볼 화이트리스트만 해석하며 미허용 전역 심볼 출현 시 즉시 StanzaError::Checkpoint(E403)를 반환합니다. ZIP 해제는 기존 승인 크레이트 zip = \"9\"를 내부 격리하고 DQ-69와 동일한 경로 탈출·심볼릭 링크 차단과 자원 상한(max_entries, max_pickle_bytes, max_total_tensor_bytes, max_nesting_depth)을 집행하며 레거시 raw pickle/tar 형식은 E403으로 거부합니다. 자체 비실행 화이트리스트 파서 확정 및 공식 Stanza 레거시 비-ZIP 순차 컨테이너(0x1950a86a20f9469cfc6c) 거부·O-2 이연 세칙은 DQ-116을 따릅니다.",
+      "summary": "공식 Stanza 사전학습 .pt 체크포인트를 Python 런타임이나 임의 코드 실행 없이 안전하게 읽기 위해 weights 모듈 내부에 비실행 화이트리스트 기반 PyTorch ZIP 안전 리더(load_pytorch_checkpoint)를 배치합니다. 순수 데이터 리터럴과 명시적으로 허용된 PyTorch 텐서 재구성·무해 메타데이터 심볼 화이트리스트만 해석하며 미허용 전역 심볼 출현 시 즉시 StanzaError::Checkpoint(E403)를 반환합니다. ZIP 해제는 기존 승인 크레이트 zip = \"9\"를 내부 격리하고 DQ-69와 동일한 경로 탈출·심볼릭 링크 차단과 자원 상한(max_entries, max_pickle_bytes, max_total_tensor_bytes, max_nesting_depth)을 집행하며 레거시 raw pickle/tar 형식은 E403으로 거부합니다. 자체 비실행 화이트리스트 파서 확정 및 공식 Stanza 레거시 비-ZIP 순차 컨테이너(0x1950a86a20f9469cfc6c) 거부·O-2 이연 세칙은 DQ-116을 따릅니다. nn-2에서 O-2가 소비되어 PyTorch 레거시 순차 컨테이너(0x1950a86a20f9469cfc6c) 비실행 리더가 확장된 세칙은 DQ-118을 따릅니다.",
       "rationale": "rej:pickle-execution 보안 불변식을 엄격하게 집행하면서도 기존 60여 언어의 공식 Stanza .pt 체크포인트 호환 경로를 안전하게 확보하기 위함입니다.",
       "status": "보강",
       "references": [
@@ -2006,6 +2006,317 @@
         "DQ-113",
         "O-2",
         "rej:pickle-execution"
+      ]
+    },
+    {
+      "id": "DQ-117",
+      "title": "crates/stanza-nn 2차 9대 모듈 증설(16대 모듈 완결), 1·2계층 단방향 유지 및 신규 외부 의존성 0종 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn은 nn-2에서도 F-3과 DQ-100에 따라 내부 크레이트 가운데 오직 1계층 stanza-infra와 2계층 stanza-doc에만 단방향으로 의존합니다(3계층 stanza-resources와 4계층 stanza-pipeline 미의존 유지). 기존 1차 7대 모듈(device, tensor, params, weights, layers, optim, parity) 위에 2차 9대 모듈(rnn, biaffine, crf, seq2seq, mst, pretrain, charlm, cache, transformer)을 비파괴적으로 증설하여 총 16대 모듈 구조로 5계층 크레이트를 완결하며(TextCNN은 layers/cnn.rs로 편입), 워크스페이스 신규 외부 크레이트는 0종으로 한정하여 기존 승인 11종 체제를 유지합니다. 모든 신규 공개 타입과 트레이트 경계에서 외부 구체 타입을 배제하고 #![deny(unsafe_code)] 및 Send + Sync 컴파일 타임 정적 단언 테스트를 보증합니다.",
+      "rationale": "F-2, F-3, DQ-18, DQ-100, DQ-102 규율을 5계층 완결 시점까지 일관되게 유지하여 순수 신경망 공통 엔진의 계층 독립성과 경량 의존성 구조를 지키기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "F-3",
+        "DQ-18",
+        "DQ-100",
+        "DQ-102"
+      ]
+    },
+    {
+      "id": "DQ-118",
+      "title": "이연 항목 O-2 소비·닫힘 처리 및 공식 Stanza 레거시 비-ZIP 순차 컨테이너(.pt) 비실행 안전 리더 확장",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "이연 항목 O-2(공식 Stanza 레거시 비-ZIP 순차 컨테이너 .pt 비실행 안전 리더 확장)를 nn-2에서 발화·소비하여 닫힘(status = \"닫힘\", reason = \"소비\") 처리합니다. crates/stanza-nn/src/weights/에 기존 비실행 화이트리스트 Pickle 파서(Protocol 2~5)와 자원 상한 가드를 재사용하는 weights/pytorch_legacy.rs를 추가하고 CheckpointFormat::PyTorchLegacy를 비파괴적으로 증설하여 PyTorch 레거시 순차 컨테이너(매직 0x1950a86a20f9469cfc6c)를 안전하게 적재하고 safetensors로 변환할 수 있게 합니다. rej:pickle-execution 보안 불변식은 동일하게 유지하여 미허용 전역 심볼, raw pickle, tar 형식 및 자원 상한 초과는 계속 StanzaError::Checkpoint(E403)로 차단합니다.",
+      "rationale": "nn-2의 Pretrain·CharLM과 후속 6계층 stanza-models의 10종 모델이 공식 배포 레거시 .pt 체크포인트를 Python 재저장 없이 안전하게 직접 적재하거나 정본 safetensors로 변환할 수 있게 하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-108",
+        "DQ-109",
+        "DQ-116",
+        "O-2",
+        "rej:pickle-execution",
+        "term:safe-checkpoint"
+      ]
+    },
+    {
+      "id": "DQ-119",
+      "title": "가변 길이 시퀀스 배치 표현(PackedSequence) 및 패딩·정렬 양방향 변환 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/rnn/packed.rs에 가변 길이 시퀀스 배치 표현 #[non_exhaustive] pub struct PackedSequence(Clone + Debug + Send + Sync, data, batch_sizes, sorted_indices, unsorted_indices)와 양방향 변환 함수 pack_padded_sequence 및 pad_packed_sequence를 배치합니다. 3차원 미만·초과 입력, 빈 길이 배열, 배치 크기 불일치, 길이 0 시퀀스, max_len > seq_len, total_length < max_len, 또는 enforce_sorted == true 정렬 위반은 조용히 보정하지 않고 즉시 StanzaError::Layer(E404)를 반환합니다.",
+      "rationale": "가변 길이 문장 배치 처리 시 패딩 위치의 순환 상태 및 역전파 기울기 오염을 구조적으로 방지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-101",
+        "DQ-104",
+        "DQ-117",
+        "term:packed-sequence"
+      ]
+    },
+    {
+      "id": "DQ-120",
+      "title": "무상태 순환 신경망 블록 3종(BiLstm, HighwayLstm, CharacterModel) 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/rnn/ 아래에 무상태(ExecutionMode 및 Option<&mut DeterministicRng> 명시 전달) Send + Sync 순환 신경망 블록 3종을 구현합니다. BiLstm(LstmConfig, LstmState, 다층·단방향/양방향·선택 편향·층간 드롭아웃, 패딩·PackedSequence 입출력, PyTorch nn.LSTM 정본 파라미터 이름·[i, f, g, o] 게이트 순서, initialize_forget_gate_bias 헬퍼), HighwayLstm(HighwayLstmConfig, 다층 양방향 Highway-LSTM 및 PackedSequence 입출력), 그리고 CharacterModel(CharModelConfig, 문자 임베딩 + 양방향 LSTM 단어 인코더)을 제공합니다.",
+      "rationale": "Stanza 전 모델군이 공유하는 양방향 순환 신경망 블록을 PyTorch 가중치 키·수치 정합성과 무락 멀티스레드 추론 계약에 맞추어 5계층에 일원화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-105",
+        "DQ-106",
+        "DQ-110",
+        "DQ-111",
+        "DQ-119",
+        "term:packed-sequence",
+        "term:param-store"
+      ]
+    },
+    {
+      "id": "DQ-121",
+      "title": "구조 예측 바이아파인 스코어러 3종(PairwiseBilinear, BiaffineScorer, DeepBiaffineScorer) 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/biaffine.rs에 무상태(ExecutionMode 명시 전달) Send + Sync 구조 예측 스코어러 3종(PairwiseBilinear, BiaffineScorer, DeepBiaffineScorer 및 대응 설정 구조체)을 배치합니다. 비-3D 입력, 배치·특징 차원 불일치, hidden_dim == 0 또는 out_dim == 0 구성은 즉시 StanzaError::Layer(E404)로 거부합니다.",
+      "rationale": "의존 구문 분석기, 품사·형태소 자질 태거, 구문 분석기가 공통으로 사용하는 쌍별 바이아파인 스코어링 계층을 5계층에 일원화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-101",
+        "DQ-104",
+        "DQ-106",
+        "DQ-110",
+        "DQ-111",
+        "term:biaffine-scorer"
+      ]
+    },
+    {
+      "id": "DQ-122",
+      "title": "선형 체인 CRF(LinearChainCrf) 로그 공간 학습 손실 및 결정론적 Viterbi 디코더 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/crf.rs에 Send + Sync 선형 체인 CRF(LinearChainCrf, CrfConfig, ViterbiPath)를 구현합니다. 학습용 forward_loss는 로그 공간 logsumexp 기반 Forward 알고리즘으로 미분 가능한 스칼라 손실 Tensor를 산출하여 Tensor::backward()를 지원하며, 추론용 viterbi_decode는 유효 길이 기반 동적 계획법으로 결정론적 최적 태그 시퀀스와 경로 점수를 반환합니다. num_tags == 0, 형상 불일치, 태그 인덱스 범위 초과·음수, 마스크 불일치, 비유한 로짓은 StanzaError::Layer(E404) 또는 StanzaError::Tensor(E401)로 거부합니다.",
+      "rationale": "개체명 인식기 등 시퀀스 레이블링 모델의 학습 손실과 추론 최적 경로 디코딩을 수치 안정적인 단일 5계층 모듈로 제공하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-101",
+        "DQ-104",
+        "DQ-105",
+        "DQ-106",
+        "term:linear-chain-crf"
+      ]
+    },
+    {
+      "id": "DQ-123",
+      "title": "Seq2Seq 인코더·어텐션·디코더·결정론적 빔 서치(seq2seq.rs) 및 Conv1d·TextCnn(layers/cnn.rs) 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/seq2seq.rs에 BasicAttention, Seq2SeqEncoder, Seq2SeqDecoder, 교사 강요 학습(forward_train), 탐욕 디코딩(decode_greedy), 그리고 결정론적 타이브레이킹 기반 빔 서치(BeamSearchConfig, BeamHypothesis, decode_beam)를 배치하고, crates/stanza-nn/src/layers/cnn.rs에 PyTorch [out_channels, in_channels, kernel_size] 규약의 Conv1d와 다중 커널 병렬 1D 합성곱·시간축 최대 풀링 블록 TextCnn을 구현합니다. 유효하지 않은 커널·빔·디코딩 길이 설정은 즉시 StanzaError::Layer(E404)로 거부합니다.",
+      "rationale": "MWT 확장기·표제어 생성기의 Seq2Seq 아키텍처와 감성·텍스트 분류기의 TextCNN 아키텍처를 5계층 공용 블록으로 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-101",
+        "DQ-104",
+        "DQ-106",
+        "DQ-110",
+        "DQ-120"
+      ]
+    },
+    {
+      "id": "DQ-124",
+      "title": "표준 라이브러리 기반 순수 Rust Chu-Liu/Edmonds MST 및 단일 루트 의존 트리 디코더 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/mst.rs에 표준 라이브러리(std) 기반 순수 Rust(#![deny(unsafe_code)], Send + Sync) Chu-Liu/Edmonds 최대 신장 유향 트리 디코더 chuliu_edmonds, chuliu_edmonds_one_root 및 2D Tensor 편의 래퍼(chuliu_edmonds_tensor, chuliu_edmonds_one_root_tensor)를 구현합니다. 빈·비정방·NaN 포함 행렬은 StanzaError::Layer(E404)로 거부하고 결정론적 동률 처리로 단일 루트 비순환 의존 구문 트리를 보장합니다.",
+      "rationale": "의존 구문 분석기의 Universal Dependencies 단일 루트 제약(DQ-40)을 충족하는 결정론적 구조 디코더를 외부 의존성 없이 5계층에서 제공하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-4",
+        "DQ-18",
+        "DQ-40",
+        "DQ-101",
+        "DQ-104",
+        "term:chuliu-edmonds"
+      ]
+    },
+    {
+      "id": "DQ-125",
+      "title": "Pretrain 정적 단어 벡터 로더, 2계층 Vocab 연계 및 Embedding 변환 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/pretrain.rs에 2계층 stanza_doc::Vocab과 2차원 부동소수점 임베딩 행렬 Tensor(Shape [vocab_size, emb_dim])를 소유하는 Pretrain(Clone + Debug + Send + Sync)을 구현합니다. 생성 시 2D 형상·어휘 수 일치·emb_dim > 0·유한성을 엄격 검증(E403/E404)하며, 통합 안전 체크포인트 로더(safetensors·PyTorch ZIP·레거시 순차 컨테이너) 기반 Pretrain::load, 표준 라이브러리 기반 word2vec/GloVe/fastText 평문 로더 Pretrain::from_text_reader, to_embedding_layer(scope, padding_idx, freeze), 정본 저장(save_safetensors·save_bundle)을 제공합니다.",
+      "rationale": "품사 태거·의존 구문 분석기·개체명 인식기가 공통으로 소비하는 정적 단어 벡터를 2계층 Vocab 및 안전 체크포인트 계층과 일관되게 연결하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-36",
+        "DQ-107",
+        "DQ-109",
+        "DQ-110",
+        "DQ-117",
+        "DQ-118",
+        "term:safe-checkpoint"
+      ]
+    },
+    {
+      "id": "DQ-126",
+      "title": "전·후방 문자 언어 모델(CharLm) 추론 표현 추출 및 학습 순방향 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/charlm.rs에 전·후방 문자 언어 모델 실행기 CharLm(CharLmDirection, CharLmConfig, Send + Sync, 무상태 ExecutionMode 계약)을 구현합니다. 문자 Embedding, 단방향 다층 BiLstm, 선택적 출력 투영 decoder: Linear, 그리고 2계층 문자 어휘 사전을 결합하여 통합 체크포인트 적재(CharLm::load), 문장 단위 단어 경계 은닉 표현 추출(build_char_representation, hidden_representations), 그리고 문자 언어 모델 학습용 forward_logits를 제공합니다.",
+      "rationale": "전·후방 문자 언어 모델의 문맥 문자 표현 추출과 언어 모델 학습 순방향을 단일 5계층 실행기로 통합하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-36",
+        "DQ-37",
+        "DQ-109",
+        "DQ-110",
+        "DQ-118",
+        "DQ-120"
+      ]
+    },
+    {
+      "id": "DQ-127",
+      "title": "표준 라이브러리 기반 2단계 키 단위 싱글플라이트 공유 캐시(FoundationCache) 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/cache.rs에 표준 라이브러리(Arc, RwLock, Mutex, BTreeMap)만으로 구현한 2단계 키 단위 싱글플라이트(Singleflight) 공유 캐시 FoundationCache(Clone + Debug + Send + Sync + 'static)를 배치하여 Pretrain, CharLm, Arc<dyn ContextualEmbedder> 3종을 관리합니다. 전역 RwLock은 키 조회·슬롯 등록 시에만 짧게 점유하고 실제 디스크 I/O와 가중치 로딩은 키별 Mutex 안에서 병렬 수행하여 원본 foundation_cache.py의 전역 락 직렬화 병목을 해소합니다. 로딩 실패 시 손상 엔트리를 캐시하지 않으며 포이즈닝 시 StanzaError::Checkpoint(E403)를 반환하고, 캐시 키는 정규화 경로/식별자와 실행 장치(DeviceKind + 장치 인덱스)를 조합하며, 4계층 ProcessorContext 확장 저장소(DQ-79)와의 연결 헬퍼는 F-3에 따라 6계층 stanza-models에 위임합니다.",
+      "rationale": "다중 프로세서와 다국어 파이프라인의 동시 로딩 경합을 구조적으로 해소하면서도 5계층의 단방향 계층 순수성을 유지하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "F-3",
+        "DQ-18",
+        "DQ-79",
+        "DQ-100",
+        "DQ-117",
+        "DQ-125",
+        "DQ-126",
+        "DQ-128",
+        "term:foundation-cache"
+      ]
+    },
+    {
+      "id": "DQ-128",
+      "title": "객체 안전 ContextualEmbedder 추상 트레이트, 서브워드-단어 풀링 및 다층 은닉 혼합 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/transformer/pooling.rs에 객체 안전·Send + Sync 문맥 임베딩 추상 트레이트 ContextualEmbedder(model_name, hidden_size, num_layers, device, embed_subwords, embed_sentences), 강타입 입력 배치 SubwordBatch, 서브워드-단어 정렬 풀링(SubwordPoolingStrategy [First, Mean, Max, Last], pool_subwords_to_words, 빈 구간·범위 초과 즉시 E404), 장문 슬라이딩 윈도우 보조 유틸(SlidingWindowConfig, split_into_windows, merge_window_embeddings), 그리고 다층 은닉 상태 가중 혼합(LayerMixMode [LastLayer, MeanLastK, WeightedLastK], LayerMix, 잘못된 K 거부 E404)을 배치합니다.",
+      "rationale": "다양한 Transformer 백본을 FoundationCache와 6계층 태스크 모델에 백본 중립적으로 연결하고 bert_embedding.py의 서브워드 정렬 및 다층 혼합 계약을 5계층에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-101",
+        "DQ-104",
+        "DQ-105",
+        "DQ-106",
+        "DQ-127"
+      ]
+    },
+    {
+      "id": "DQ-129",
+      "title": "순수 Tensor 어댑터 기반 내장 TransformerEncoder 및 플러그형 SubwordTokenizer 경계 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "신규 외부 크레이트를 추가하지 않고 stanza-nn 기초 레이어 조합만으로 crates/stanza-nn/src/transformer/encoder.rs에 TransformerConfig, TransformerEmbeddings, MultiHeadSelfAttention, TransformerEncoderLayer, TransformerEncoder(Hugging Face BERT/RoBERTa 정본 state_dict 파라미터 경로 준수, 전 층 은닉 상태 반환 및 backward() 미세조정 지원)를 구현합니다. 또한 외부 tokenizers 크레이트에 결합하지 않도록 플러그형 pub trait SubwordTokenizer: Send + Sync 경계와 오프라인 참조 구현 VocabSubwordTokenizer, 그리고 이를 통합해 ContextualEmbedder를 구현하는 TransformerEmbedder를 제공합니다.",
+      "rationale": "외부 의존성 확장 없이 5계층에서 BERT/RoBERTa 계열 문맥 인코더 추론·미세조정과 패리티 검증을 완결하고 향후 6계층에서 실제 tokenizer.json 로더를 플러그인할 경계를 마련하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-18",
+        "DQ-105",
+        "DQ-110",
+        "DQ-111",
+        "DQ-117",
+        "DQ-128"
+      ]
+    },
+    {
+      "id": "DQ-130",
+      "title": "PEFT(LoRA) 저랭크 어댑터(LoraConfig, LoraLinear, LoraAdapter) 및 무손실 병합·분리 계약",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/transformer/lora.rs에 peft_config.py와 'bert_lora' 체크포인트에 대응하는 LoraConfig(rank > 0, alpha > 0.0, 0.0 <= dropout < 1.0, 비공란 target_modules, LoraBiasMode), LoraLinear(동결 베이스 Linear + Kaiming 초기화 lora_a + 0 초기화 lora_b, 무손실 merge_weights/unmerge_weights 및 중복 병합·미병합 분리 E404 거부), 경량 델타 입출력 LoraAdapter, 그리고 TransformerEncoder 대상 모듈 부착·병합 메서드를 구현합니다.",
+      "rationale": "PEFT(LoRA) 미세조정과 추론 시 무손실 가중치 병합을 5계층 공통 엔진에서 타입 안전하게 지원하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-105",
+        "DQ-107",
+        "DQ-109",
+        "DQ-110",
+        "DQ-129",
+        "term:param-store",
+        "term:safe-checkpoint"
+      ]
+    },
+    {
+      "id": "DQ-131",
+      "title": "5계층 복합 신경망 블록·구조 디코더·레거시 안전 로더 오프라인 패리티 검증 확장",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "crates/stanza-nn/src/parity.rs의 오프라인 골든 텐서 패리티 검증 하네스를 nn-2 복합 블록 전 영역(레거시 비-ZIP .pt 안전 적재·변환·차단, PackedSequence·BiLstm·HighwayLstm·CharacterModel 순방향·역전파, Biaffine/DeepBiaffine·LinearChainCrf 전수 열거 대조·Seq2Seq·Conv1d/TextCnn·Chu-Liu/Edmonds 전수 탐색 대조, Pretrain·CharLm·FoundationCache 멀티스레드 싱글플라이트, TransformerEncoder·LayerMix·서브워드 풀링·LoraLinear 병합/분리 동등성, 그리고 신규 공개 타입·트레이트 객체 Send + Sync 정적 단언)으로 확장합니다.",
+      "rationale": "Python 런타임이 없는 오프라인 CI 환경에서도 5계층 복합 신경망 블록의 순방향·역전파·디코딩·동시성 정확성을 자동으로 검증하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-114",
+        "DQ-118",
+        "DQ-119",
+        "DQ-120",
+        "DQ-121",
+        "DQ-122",
+        "DQ-123",
+        "DQ-124",
+        "DQ-125",
+        "DQ-126",
+        "DQ-127",
+        "DQ-128",
+        "DQ-129",
+        "DQ-130",
+        "term:golden-tensor-parity"
+      ]
+    },
+    {
+      "id": "DQ-132",
+      "title": "최상위 stanza 파사드 5계층 완결 개통(2차 재노출), 통합 테스트 및 도메인 용어집 5종 보강",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "최상위 stanza 파사드(src/lib.rs)에 stanza::prelude를 신설하지 않고 기존 pub use stanza_nn as nn을 통해 5계층 16대 모듈 전체를 완결 개통하며, 루트 네임스페이스에는 기존 8종에 더해 5계층 상위 공유 진입점 5종(FoundationCache, Pretrain, CharLm, ContextualEmbedder, LoraAdapter)을 직접 재노출합니다(총 13종, 6계층 이상 기호는 미선노출 유지). 최상위 파사드 경로 기반 E2E 통합 테스트(tests/nn_blocks_facade.rs)를 작성하고 docs/decisions/glossary.json에 도메인 용어 5종(term:packed-sequence, term:biaffine-scorer, term:linear-chain-crf, term:chuliu-edmonds, term:foundation-cache)을 추가 등재합니다.",
+      "rationale": "DQ-5와 DQ-115 순차 개통 원칙을 완결하여 5계층 nn 아크를 마감하고 복합 신경망·구조 디코딩·공유 캐시 핵심 도메인 어휘를 결정 원장에 정립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-5",
+        "DQ-115",
+        "DQ-117",
+        "DQ-125",
+        "DQ-126",
+        "DQ-127",
+        "DQ-128",
+        "DQ-130",
+        "DQ-131",
+        "term:packed-sequence",
+        "term:biaffine-scorer",
+        "term:linear-chain-crf",
+        "term:chuliu-edmonds",
+        "term:foundation-cache"
       ]
     }
   ]

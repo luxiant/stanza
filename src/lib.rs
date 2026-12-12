@@ -21,9 +21,10 @@
 //! `Requirement`, `ProcessorSpecEntry`, `ExecutionPlan`, `ProcessorRegistry`, `Pipeline`,
 //! `PipelineOptions`, `PipelineInput`, `PipelineStream`, `DEFAULT_STREAM_BATCH_SIZE`,
 //! `MultilingualPipeline`, `MultilingualPipelineOptions`, `LanguageDetector`, and
-//! `DEFAULT_MULTILINGUAL_CACHE_SIZE`), and stage-1 layer-5 neural network foundation primitives
-//! (`nn`, `ComputeDevice`, `DeviceRequest`, `DType`, `Tensor`, `ParamStore`, `Checkpoint`,
-//! `CheckpointFormat`, and `CheckpointLoadOptions`).
+//! `DEFAULT_MULTILINGUAL_CACHE_SIZE`), and the complete layer-5 neural network foundation surface
+//! (`nn` exposing all 16 modules, plus 13 root re-exports: `ComputeDevice`, `DeviceRequest`,
+//! `DType`, `Tensor`, `ParamStore`, `Checkpoint`, `CheckpointFormat`, `CheckpointLoadOptions`,
+//! `FoundationCache`, `Pretrain`, `CharLm`, `ContextualEmbedder`, and `LoraAdapter`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -37,6 +38,7 @@
 // DD:DQ-86 — Re-export layer-4 pipeline module and ten core pipeline-1 symbols at the crate root.
 // DD:DQ-97 — Complete layer-4 root re-exports with Pipeline, MultilingualPipeline, and streaming/detector symbols.
 // DD:DQ-115 — Open layer-5 stage-1 facade with nn module and eight foundational root re-exports.
+// DD:DQ-132 — Complete layer-5 facade with 16-module nn surface and five shared root entry points (13 total).
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -57,8 +59,8 @@ pub use stanza_infra::paths::{
 pub use stanza_infra::{diag, serde};
 pub use stanza_nn as nn;
 pub use stanza_nn::{
-    Checkpoint, CheckpointFormat, CheckpointLoadOptions, ComputeDevice, DType, DeviceRequest,
-    ParamStore, Tensor,
+    CharLm, Checkpoint, CheckpointFormat, CheckpointLoadOptions, ComputeDevice, ContextualEmbedder,
+    DType, DeviceRequest, FoundationCache, LoraAdapter, ParamStore, Pretrain, Tensor,
 };
 pub use stanza_pipeline as pipeline;
 pub use stanza_pipeline::{

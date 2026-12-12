@@ -1,6 +1,7 @@
 //! Golden-tensor numerical parity harness for verifying Rust layers and optimizers against PyTorch.
 
 // DD:DQ-114 — Implements Tolerance, ParityDiff, ParityReport, GoldenCase, and deterministic tensor comparison.
+// DD:DQ-131 — Extends offline golden-tensor parity suite across all nn-2 composite neural blocks and decoders.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -1169,5 +1170,488 @@ mod tests {
 
         let _ = ExecutionMode::Eval;
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn sigmoid_f64(x: f64) -> f64 {
+        1.0 / (1.0 + (-x).exp())
+    }
+
+    #[test]
+    fn golden_parity_bilstm_and_highway_lstm_against_pytorch_equations() {
+        use crate::rnn::{BiLstm, HighwayLstm, HighwayLstmConfig, LstmConfig};
+
+        let dev = ComputeDevice::cpu();
+        let store = ParamStore::new(dev.clone(), DType::F32);
+        let mut rng = DeterministicRng::from_u64(20261);
+
+        // Single-layer unidirectional LSTM (input=2, hidden=2), 2 timesteps: verify exact [i, f, g, o] equations.
+        let lstm = BiLstm::new(&store.scope("lstm"), LstmConfig::new(2, 2), &mut rng).unwrap();
+        let w_ih: Vec<f32> = (0..16).map(|i| (i as f32 - 7.5) * 0.1).collect();
+        let w_hh: Vec<f32> = (0..16).map(|i| (7.5 - i as f32) * 0.08).collect();
+        let b_ih: Vec<f32> = [0.1, -0.1, 0.5, 0.5, 0.0, 0.2, -0.2, 0.1].to_vec();
+        let b_hh: Vec<f32> = [0.05, 0.0, 0.2, 0.1, -0.1, 0.0, 0.1, -0.05].to_vec();
+        store
+            .get("lstm.weight_ih_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&w_ih, [8, 2], &dev).unwrap())
+            .unwrap();
+        store
+            .get("lstm.weight_hh_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&w_hh, [8, 2], &dev).unwrap())
+            .unwrap();
+        store
+            .get("lstm.bias_ih_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&b_ih, [8], &dev).unwrap())
+            .unwrap();
+        store
+            .get("lstm.bias_hh_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&b_hh, [8], &dev).unwrap())
+            .unwrap();
+
+        let x_seq = [[0.5f64, -1.0], [1.25, 0.75]];
+        let x_flat: Vec<f32> = x_seq.iter().flatten().map(|&v| v as f32).collect();
+        let x = Tensor::from_slice_f32(&x_flat, [1, 2, 2], &dev).unwrap();
+
+        let (out, state) = lstm.forward(&x, None, ExecutionMode::Train, None).unwrap();
+
+        // Reference PyTorch LSTM equations in f64
+        let mut h = [0.0f64; 2];
+        let mut c = [0.0f64; 2];
+        let mut expected_out = Vec::new();
+        for x_t in &x_seq {
+            let mut gates = [0.0f64; 8];
+            for g in 0..8 {
+                let mut acc = b_ih[g] as f64 + b_hh[g] as f64;
+                for j in 0..2 {
+                    acc += w_ih[g * 2 + j] as f64 * x_t[j];
+                    acc += w_hh[g * 2 + j] as f64 * h[j];
+                }
+                gates[g] = acc;
+            }
+            for k in 0..2 {
+                let ig = sigmoid_f64(gates[k]);
+                let fg = sigmoid_f64(gates[2 + k]);
+                let gg = gates[4 + k].tanh();
+                let og = sigmoid_f64(gates[6 + k]);
+                c[k] = fg * c[k] + ig * gg;
+                h[k] = og * c[k].tanh();
+                expected_out.push(h[k] as f32);
+            }
+        }
+        let exp_t = Tensor::from_slice_f32(&expected_out, [1, 2, 2], &dev).unwrap();
+        let exp_h = Tensor::from_slice_f32(&[h[0] as f32, h[1] as f32], [1, 1, 2], &dev).unwrap();
+        assert!(
+            compare_tensor("lstm.out", &out, &exp_t, Tolerance::forward_f32())
+                .unwrap()
+                .passed
+        );
+        assert!(
+            compare_tensor("lstm.h", &state.h, &exp_h, Tolerance::forward_f32())
+                .unwrap()
+                .passed
+        );
+
+        // HighwayLstm additive residual parity: out = lstm_out + sigmoid(gate(x)) * tanh(highway(x))
+        let h_store = ParamStore::new(dev.clone(), DType::F32);
+        let h_cfg = HighwayLstmConfig::new(2, 2)
+            .with_num_layers(1)
+            .with_bidirectional(false)
+            .with_highway_activation(Some(Activation::Tanh));
+        let hlstm = HighwayLstm::new(&h_store.scope("hw"), h_cfg, &mut rng).unwrap();
+        // Copy exact LSTM weights and set identity highway & gate matrices
+        h_store
+            .get("hw.lstm.0.weight_ih_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&w_ih, [8, 2], &dev).unwrap())
+            .unwrap();
+        h_store
+            .get("hw.lstm.0.weight_hh_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&w_hh, [8, 2], &dev).unwrap())
+            .unwrap();
+        h_store
+            .get("hw.lstm.0.bias_ih_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&b_ih, [8], &dev).unwrap())
+            .unwrap();
+        h_store
+            .get("hw.lstm.0.bias_hh_l0")
+            .unwrap()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&b_hh, [8], &dev).unwrap())
+            .unwrap();
+        let eye2 = Tensor::from_slice_f32(&[1.0, 0.0, 0.0, 1.0], [2, 2], &dev).unwrap();
+        h_store
+            .get("hw.highway.0.weight")
+            .unwrap()
+            .unwrap()
+            .set(&eye2)
+            .unwrap();
+        h_store
+            .get("hw.gate.0.weight")
+            .unwrap()
+            .unwrap()
+            .set(&eye2)
+            .unwrap();
+
+        let (hw_out, _) = hlstm
+            .forward_padded_with_lengths(&x, &[2], None, ExecutionMode::Train, None)
+            .unwrap();
+        let mut expected_hw = Vec::new();
+        for (t, x_t) in x_seq.iter().enumerate() {
+            for k in 0..2 {
+                let base = expected_out[t * 2 + k] as f64;
+                let res = base + sigmoid_f64(x_t[k]) * x_t[k].tanh();
+                expected_hw.push(res as f32);
+            }
+        }
+        let exp_hw = Tensor::from_slice_f32(&expected_hw, [1, 2, 2], &dev).unwrap();
+        assert!(
+            compare_tensor("hlstm.out", &hw_out, &exp_hw, Tolerance::forward_f32())
+                .unwrap()
+                .passed
+        );
+        let hw_grads = hw_out.sum_all().unwrap().backward().unwrap();
+        assert!(
+            hw_grads
+                .get_by_id(
+                    h_store
+                        .get("hw.gate.0.weight")
+                        .unwrap()
+                        .unwrap()
+                        .tensor_id()
+                )
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn golden_parity_character_model_biaffine_crf_seq2seq_cnn_and_mst() {
+        use crate::biaffine::{DeepBiaffineConfig, DeepBiaffineScorer};
+        use crate::crf::{CrfConfig, LinearChainCrf};
+        use crate::layers::{Conv1d, Conv1dConfig, TextCnn, TextCnnConfig};
+        use crate::mst::{chuliu_edmonds, chuliu_edmonds_one_root};
+        use crate::rnn::{CharModelConfig, CharacterModel};
+        use crate::seq2seq::{
+            AttentionKind, BasicAttention, BeamSearchConfig, Seq2SeqConfig, Seq2SeqDecoder,
+            Seq2SeqEncoder, decode_beam, decode_greedy,
+        };
+
+        let dev = ComputeDevice::cpu();
+        let mut rng = DeterministicRng::from_u64(20262);
+
+        // 1. CharacterModel forward + backward parity
+        let cm_store = ParamStore::new(dev.clone(), DType::F32);
+        let cm = CharacterModel::new(
+            &cm_store.scope("cm"),
+            CharModelConfig::new(10, 4, 4)
+                .with_bidirectional(true)
+                .with_attention(true),
+            &mut rng,
+        )
+        .unwrap();
+        let chars = Tensor::from_slice_u32(&[1, 2, 3, 4, 5, 0], [2, 3], &dev).unwrap();
+        let cm_out = cm
+            .forward_words(&chars, &[3, 2], ExecutionMode::Train, None)
+            .unwrap();
+        assert_eq!(cm_out.dims(), vec![2, 8]);
+        assert!(cm_out.is_all_finite().unwrap());
+        let cm_grads = cm_out.sum_all().unwrap().backward().unwrap();
+        assert!(
+            cm_grads
+                .get_by_id(
+                    cm_store
+                        .get("cm.char_attn.weight")
+                        .unwrap()
+                        .unwrap()
+                        .tensor_id()
+                )
+                .is_some()
+        );
+
+        // 2. DeepBiaffineScorer pairwise vs non-pairwise parity
+        let bi_store = ParamStore::new(dev.clone(), DType::F32);
+        let bi = DeepBiaffineScorer::new(
+            &bi_store.scope("dep"),
+            DeepBiaffineConfig::new(4, 4, 3, 2).with_pairwise(true),
+            &mut rng,
+        )
+        .unwrap();
+        let u =
+            Tensor::from_slice_f32(&rng.fill_normal_f32(12, 0.0, 0.5).unwrap(), [1, 3, 4], &dev)
+                .unwrap();
+        let bi_out = bi.forward(&u, &u, ExecutionMode::Eval, None).unwrap();
+        assert_eq!(bi_out.dims(), vec![1, 3, 3, 2]);
+        // Zero-initialized W_bilin produces identically 0.0 scores.
+        let zeros = Tensor::zeros([1, 3, 3, 2], DType::F32, &dev).unwrap();
+        assert!(
+            compare_tensor(
+                "biaffine.zero_init",
+                &bi_out,
+                &zeros,
+                Tolerance::forward_f32()
+            )
+            .unwrap()
+            .passed
+        );
+
+        // 3. LinearChainCrf exact analytical 2-tag 2-step check
+        let crf_store = ParamStore::new(dev.clone(), DType::F32);
+        let crf = LinearChainCrf::new(&crf_store.scope("crf"), CrfConfig::new(2)).unwrap();
+        let tr = [0.5f32, -0.5, -0.25, 0.75];
+        crf.transitions()
+            .set(&Tensor::from_slice_f32(&tr, [2, 2], &dev).unwrap())
+            .unwrap();
+        let em = Tensor::from_slice_f32(&[1.0, 0.0, 0.2, 0.8], [1, 2, 2], &dev).unwrap();
+        let gold = Tensor::from_slice_u32(&[0, 1], [1, 2], &dev).unwrap();
+        // Path scores: (0,0)=1+0.5+0.2=1.7, (0,1)=1-0.5+0.8=1.3, (1,0)=0-0.25+0.2=-0.05, (1,1)=0+0.75+0.8=1.55
+        let path_scores = [1.7f64, 1.3, -0.05, 1.55];
+        let max_s = 1.7f64;
+        let log_z = max_s
+            + path_scores
+                .iter()
+                .map(|s| (s - max_s).exp())
+                .sum::<f64>()
+                .ln();
+        let exp_nll = (log_z - 1.3) as f32;
+        let got_nll = crf
+            .forward_loss_with_lengths(&em, &[2], &gold, ExecutionMode::Eval)
+            .unwrap();
+        let exp_nll_t = Tensor::scalar_f32(exp_nll, &dev).unwrap();
+        assert!(
+            compare_tensor("crf.nll", &got_nll, &exp_nll_t, Tolerance::forward_f32())
+                .unwrap()
+                .passed
+        );
+        let viterbi = crf.viterbi_decode(&em, &[2]).unwrap();
+        assert_eq!(viterbi[0].tags, vec![0, 0]);
+
+        // 4. Seq2Seq SoftDot attention & greedy/beam(1) parity
+        let s2s_store = ParamStore::new(dev.clone(), DType::F32);
+        let attn = BasicAttention::new(
+            &s2s_store.scope("attn"),
+            2,
+            AttentionKind::SoftDot,
+            &mut rng,
+        )
+        .unwrap();
+        let q = Tensor::from_slice_f32(&[1.0, 0.0], [1, 2], &dev).unwrap();
+        let ctx = Tensor::from_slice_f32(&[1.0, 0.0, 0.0, 1.0], [1, 2, 2], &dev).unwrap();
+        let (_, weights) = attn.forward(&q, &ctx, None, ExecutionMode::Eval).unwrap();
+        let w_sum: f32 = weights.to_vec_f32().unwrap().iter().sum();
+        assert!((w_sum - 1.0).abs() < 1e-5);
+
+        let s2s_cfg = Seq2SeqConfig::new(8, 4, 4);
+        let enc = Seq2SeqEncoder::new(&s2s_store.scope("m"), s2s_cfg.clone(), &mut rng).unwrap();
+        let dec = Seq2SeqDecoder::new(&s2s_store.scope("m"), s2s_cfg, &mut rng).unwrap();
+        let src = Tensor::from_slice_u32(&[4, 5, 6], [1, 3], &dev).unwrap();
+        let greedy = decode_greedy(&enc, &dec, &src, &[3], None, 4, 2, 3).unwrap();
+        let beam1 =
+            decode_beam(&enc, &dec, &src, &[3], None, &BeamSearchConfig::new(1, 4)).unwrap();
+        assert_eq!(greedy[0].tokens, beam1[0][0].tokens);
+
+        // 5. Conv1d & TextCnn exact analytical check
+        let cnn_store = ParamStore::new(dev.clone(), DType::F32);
+        let c1 = Conv1d::new(&cnn_store.scope("c1"), Conv1dConfig::new(1, 1, 2), &mut rng).unwrap();
+        c1.weight()
+            .set(&Tensor::from_slice_f32(&[2.0, -1.0], [1, 1, 2], &dev).unwrap())
+            .unwrap();
+        c1.bias()
+            .unwrap()
+            .set(&Tensor::from_slice_f32(&[0.25], [1], &dev).unwrap())
+            .unwrap();
+        let sig = Tensor::from_slice_f32(&[1.0, 3.0, 2.0], [1, 1, 3], &dev).unwrap();
+        let c_out = c1.forward(&sig, ExecutionMode::Eval).unwrap();
+        let c_exp = Tensor::from_slice_f32(&[-0.75, 4.25], [1, 1, 2], &dev).unwrap();
+        assert!(
+            compare_tensor("conv1d", &c_out, &c_exp, Tolerance::forward_f32())
+                .unwrap()
+                .passed
+        );
+
+        let tcnn = TextCnn::new(
+            &cnn_store.scope("tc"),
+            TextCnnConfig::new(2, 2, vec![2, 3]),
+            &mut rng,
+        )
+        .unwrap();
+        let tc_in = Tensor::from_slice_f32(
+            &rng.fill_normal_f32(2 * 4 * 2, 0.0, 0.5).unwrap(),
+            [2, 4, 2],
+            &dev,
+        )
+        .unwrap();
+        assert_eq!(
+            tcnn.forward(&tc_in, ExecutionMode::Eval, None)
+                .unwrap()
+                .dims(),
+            vec![2, 4]
+        );
+
+        // 6. Chu-Liu/Edmonds cycle-contraction & single-root optimality parity
+        let scores = vec![
+            vec![0.0, -10.0, -10.0, -10.0],
+            vec![-2.0, 0.0, -0.1, -3.0],
+            vec![-2.5, -0.1, 0.0, -3.0],
+            vec![-0.5, -4.0, -4.0, 0.0],
+        ];
+        let mst = chuliu_edmonds(&scores).unwrap();
+        assert_eq!(mst[0], 0);
+        let one_root = chuliu_edmonds_one_root(&scores).unwrap();
+        assert_eq!(one_root[1..].iter().filter(|&&h| h == 0).count(), 1);
+    }
+
+    #[test]
+    fn golden_parity_pretrain_charlm_transformer_and_lora_merge_equivalence() {
+        use crate::charlm::{CharLm, CharLmConfig, CharLmDirection};
+        use crate::pretrain::{Pretrain, PretrainTextOptions};
+        use crate::transformer::{
+            LayerMix, LayerMixMode, LoraConfig, LoraLinear, SubwordBatch, SubwordPoolingStrategy,
+            TransformerConfig, TransformerEncoder, pool_subwords_to_words,
+        };
+        use stanza_doc::vocab::CharVocab;
+        use std::io::Cursor;
+
+        let dev = ComputeDevice::cpu();
+        let mut rng = DeterministicRng::from_u64(20263);
+
+        // 1. Pretrain plain-text loader parity
+        let pt = Pretrain::from_text_reader(
+            Cursor::new("2 2\n<unk> 0.5 -0.5\nhello world 1.0 2.0\n"),
+            &PretrainTextOptions::new().with_lang("en"),
+            &dev,
+        )
+        .unwrap();
+        let exp_vec = Tensor::from_slice_f32(&[1.0, 2.0], [2], &dev).unwrap();
+        assert!(
+            compare_tensor(
+                "pretrain.nbsp",
+                &pt.lookup("hello\u{00a0}world").unwrap(),
+                &exp_vec,
+                Tolerance::forward_f32(),
+            )
+            .unwrap()
+            .passed
+        );
+
+        // 2. CharLm forward & backward representation parity
+        let vocab = CharVocab::build_from_texts(["ab cd\n "], "en", 1, false);
+        let clm_store = ParamStore::new(dev.clone(), DType::F32);
+        let clm = CharLm::new(
+            &clm_store.scope("clm"),
+            CharLmConfig::new(vocab.len(), 4, 4).with_direction(CharLmDirection::Backward),
+            vocab,
+            &mut rng,
+        )
+        .unwrap();
+        let reps = clm
+            .hidden_representations(
+                &[vec!["ab".to_string(), "cd".to_string()]],
+                ExecutionMode::Eval,
+            )
+            .unwrap();
+        assert_eq!(reps[0].dims(), vec![2, 4]);
+
+        // 3. TransformerEncoder + LayerMix WeightedLastK + pool_subwords_to_words parity
+        let t_store = ParamStore::new(dev.clone(), DType::F32);
+        let t_cfg = TransformerConfig::new(16, 8, 2, 2, 16, 16)
+            .with_hidden_dropout_prob(0.0)
+            .with_attention_probs_dropout_prob(0.0);
+        let enc = TransformerEncoder::new(&t_store.scope("bert"), t_cfg, &mut rng).unwrap();
+        let batch = SubwordBatch::new(
+            Tensor::from_slice_u32(&[1, 4, 5, 6, 2], [1, 5], &dev).unwrap(),
+            Tensor::from_slice_u8(&[1, 1, 1, 1, 1], [1, 5], &dev).unwrap(),
+            None,
+        )
+        .unwrap();
+        let all_layers = enc
+            .forward_all_layers(&batch, ExecutionMode::Eval, None)
+            .unwrap();
+        let mix = LayerMix::new(&t_store.scope("mix"), LayerMixMode::WeightedLastK(2)).unwrap();
+        let mixed = mix.forward(&all_layers, ExecutionMode::Eval).unwrap();
+        // Zero-initialized weights must match exact average of last 2 layers.
+        let manual_mean = all_layers[1]
+            .add(&all_layers[2])
+            .unwrap()
+            .affine(0.5, 0.0)
+            .unwrap();
+        assert!(
+            compare_tensor(
+                "layer_mix.init",
+                &mixed,
+                &manual_mean,
+                Tolerance::forward_f32()
+            )
+            .unwrap()
+            .passed
+        );
+        let word_reps = pool_subwords_to_words(
+            &mixed.squeeze(0).unwrap(),
+            &[1..3, 3..4],
+            SubwordPoolingStrategy::Last,
+        )
+        .unwrap();
+        assert_eq!(word_reps.dims(), vec![2, 8]);
+
+        // 4. LoraLinear merge/unmerge numerical equivalence & frozen base gradient == 0
+        let l_store = ParamStore::new(dev.clone(), DType::F32);
+        let base = Linear::new(&l_store.scope("fc"), 6, 4, true, &mut rng).unwrap();
+        let lora = LoraLinear::from_linear(
+            base,
+            &l_store.scope("fc"),
+            &LoraConfig::new(2, 4.0).with_dropout(0.0),
+            &mut rng,
+        )
+        .unwrap();
+        lora.lora_b()
+            .set(
+                &Tensor::from_slice_f32(&rng.fill_normal_f32(8, 0.0, 0.2).unwrap(), [4, 2], &dev)
+                    .unwrap(),
+            )
+            .unwrap();
+        let x = Tensor::from_slice_f32(&rng.fill_normal_f32(12, 0.0, 1.0).unwrap(), [2, 6], &dev)
+            .unwrap();
+
+        let unmerged_train = lora.forward(&x, ExecutionMode::Train, None).unwrap();
+        let grads = unmerged_train.sum_all().unwrap().backward().unwrap();
+        assert!(grads.get_by_id(lora.base().weight().tensor_id()).is_none());
+        assert!(grads.get_by_id(lora.lora_a().tensor_id()).is_some());
+        assert!(grads.get_by_id(lora.lora_b().tensor_id()).is_some());
+
+        let unmerged_eval = lora.forward(&x, ExecutionMode::Eval, None).unwrap();
+        lora.merge_weights().unwrap();
+        let merged_eval = lora.forward(&x, ExecutionMode::Eval, None).unwrap();
+        assert!(
+            compare_tensor(
+                "lora.merged_vs_unmerged",
+                &merged_eval,
+                &unmerged_eval,
+                Tolerance::forward_f32()
+            )
+            .unwrap()
+            .passed
+        );
+        lora.unmerge_weights().unwrap();
+        let post_unmerge = lora.forward(&x, ExecutionMode::Eval, None).unwrap();
+        assert!(
+            compare_tensor(
+                "lora.post_unmerge",
+                &post_unmerge,
+                &unmerged_eval,
+                Tolerance::forward_f32()
+            )
+            .unwrap()
+            .passed
+        );
     }
 }

@@ -18,8 +18,14 @@
       "date": "2026-12-12",
       "summary": "원본 Stanza v1.15.1의 10개 트레이너(char_model, pretrain, tokenization, mwt, pos, lemma, depparse, ner, classifiers, constituency)가 torch.save(..., _use_new_zipfile_serialization=False)로 저장하는 PyTorch 레거시 비-ZIP 순차 컨테이너(매직 0x1950a86a20f9469cfc6c)에 대한 rej:pickle-execution 준수 비실행 화이트리스트 안전 리더 확장을 후속 페이즈로 이연합니다.",
       "trigger": "nn-2(Pretrain·CharLM) 또는 6계층 models 아크에서 공식 배포 레거시 .pt 체크포인트 직접 적재 또는 일괄 safetensors 변환 요구사항이 확정될 때 발화하여 crates/stanza-nn/src/weights의 비실행 리더를 비파괴적으로 확장합니다.",
-      "status": "살아 있음",
-      "resolution": null
+      "status": "닫힘",
+      "resolution": {
+        "reason": "소비",
+        "phase": "nn-2",
+        "date": "2026-12-12",
+        "decision": "DQ-118",
+        "summary": "nn-2에서 weights/pytorch_legacy.rs 비실행 화이트리스트 리더와 CheckpointFormat::PyTorchLegacy를 구현하여 O-2를 소비·해소했습니다."
+      }
     }
   ]
 }

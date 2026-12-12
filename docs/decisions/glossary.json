@@ -295,6 +295,75 @@
         "PyTorch parity harness",
         "allclose parity test"
       ]
+    },
+    {
+      "id": "term:packed-sequence",
+      "title": "패킹된 시퀀스 (PackedSequence)",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "가변 길이 시퀀스 배치를 시간 단계별 유효 토큰과 활성 배치 크기 배열로 압축하여 패딩 위치의 순환 상태 및 역전파 기울기 오염을 방지하는 표현입니다.",
+      "definition": "길이가 서로 다른 문장이나 단어 배치를 길이 내림차순으로 정렬한 뒤 각 시간 단계의 유효 토큰만 연속 텐서(data)와 활성 배치 크기(batch_sizes)로 압축해 BiLSTM 및 HighwayLSTM에 공급하고 원래 배치 순서(unsorted_indices)로 복원하는 가변 길이 시퀀스 표현입니다.",
+      "aliases": [
+        "PackedSequence",
+        "pack_padded_sequence",
+        "pad_packed_sequence"
+      ]
+    },
+    {
+      "id": "term:biaffine-scorer",
+      "title": "바이아파인 스코어러 (Biaffine Scorer)",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "두 토큰 표현 시퀀스 사이의 쌍별 방향성 관계 점수를 이중선형 변환과 선형 보정항 결합으로 산출하는 구조 예측 계층입니다.",
+      "definition": "의존 구문 분석기의 아크·관계 점수, 품사 태거의 결합 출력, 구문 분석기의 스팬 점수 계산에 공통으로 사용되는 PairwiseBilinear, BiaffineScorer, DeepBiaffineScorer 신경망 블록을 가리킵니다.",
+      "aliases": [
+        "Biaffine",
+        "DeepBiaffine",
+        "BiaffineScorer",
+        "DeepBiaffineScorer",
+        "PairwiseBilinear"
+      ]
+    },
+    {
+      "id": "term:linear-chain-crf",
+      "title": "선형 체인 조건부 무작위장 (Linear-Chain CRF)",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "인접 태그 간 전이 점수와 위치별 방출 로짓을 결합하여 로그 공간 Forward 분할 함수 손실 학습 및 Viterbi 최적 경로 디코딩을 수행하는 시퀀스 레이블링 계층입니다.",
+      "definition": "개체명 인식(NER) 등 BIOES 태그 시퀀스 예측에서 인접 태그 전이 행렬을 학습하고, 학습 시에는 로그 공간 logsumexp 기반 음의 로그 가능도 손실을, 추론 시에는 동적 계획법 기반 Viterbi 최적 태그 경로를 산출하는 구조 예측 계층입니다.",
+      "aliases": [
+        "Linear-Chain CRF",
+        "LinearChainCrf",
+        "CRFLoss",
+        "Viterbi decoding"
+      ]
+    },
+    {
+      "id": "term:chuliu-edmonds",
+      "title": "추-류/에드먼즈 알고리즘 (Chu-Liu/Edmonds MST)",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "유향 그래프의 아크 점수 행렬에서 순환 수축을 통해 최대 가중치 신장 유향 트리(arborescence) 및 UD 단일 루트 의존 구문 트리를 복원하는 결정론적 디코딩 알고리즘입니다.",
+      "definition": "의존 구문 분석기가 산출한 단어 간 방향성 아크 점수 행렬로부터 순환 없는 최대 가중치 신장 유향 트리를 찾고, Universal Dependencies의 단일 루트 제약(chuliu_edmonds_one_root)을 만족하는 최적 지배소 배열을 복원하는 그래프 디코딩 알고리즘입니다.",
+      "aliases": [
+        "Chu-Liu/Edmonds",
+        "chuliu_edmonds",
+        "chuliu_edmonds_one_root",
+        "maximum spanning arborescence"
+      ]
+    },
+    {
+      "id": "term:foundation-cache",
+      "title": "기반 모델 공유 캐시 (FoundationCache)",
+      "phase": "nn-2",
+      "date": "2026-12-12",
+      "summary": "다수의 NLP 프로세서와 다국어 파이프라인이 Pretrain, CharLm, ContextualEmbedder를 중복 적재 없이 스레드 안전하게 공유하는 2단계 키 단위 싱글플라이트 캐시입니다.",
+      "definition": "전역 RwLock은 키 조회와 슬롯 등록 시에만 짧게 점유하고 실제 모델 파일 로딩은 키별 Mutex 안에서 병렬 수행함으로써 원본 foundation_cache.py의 전역 락 직렬화 병목을 제거한 Send + Sync 공유 임베딩 캐시 컨테이너입니다.",
+      "aliases": [
+        "FoundationCache",
+        "shared foundation cache",
+        "singleflight model cache"
+      ]
     }
   ]
 }

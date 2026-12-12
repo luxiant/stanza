@@ -1284,6 +1284,41 @@ impl Tensor {
         Ok(Self { inner })
     }
 
+    /// Computes maximum values along `dim`, retaining a size-1 dimension.
+    pub fn max_keepdim(&self, dim: usize) -> Result<Self> {
+        let inner = self
+            .inner
+            .max_keepdim(dim)
+            .map_err(|err| map_candle_err("max_keepdim", err))?;
+        Ok(Self { inner })
+    }
+
+    /// Computes a numerically stable differentiable `logsumexp` along `dim`.
+    pub fn logsumexp(&self, dim: usize, keepdim: bool) -> Result<Self> {
+        let max = self.max_keepdim(dim)?;
+        let shifted = self.broadcast_sub(&max)?;
+        let sum_exp = shifted.exp()?.sum_keepdim(dim)?;
+        let res = max.add(&sum_exp.log()?)?;
+        if keepdim { Ok(res) } else { res.squeeze(dim) }
+    }
+
+    /// Applies 1-D cross-correlation convolution (`[N, C_in, L]` with kernel `[C_out, C_in / groups, K]`).
+    pub fn conv1d(
+        &self,
+        kernel: &Self,
+        padding: usize,
+        stride: usize,
+        dilation: usize,
+        groups: usize,
+    ) -> Result<Self> {
+        ensure_same_device(self, kernel, "conv1d")?;
+        let inner = self
+            .inner
+            .conv1d(&kernel.inner, padding, stride, dilation, groups)
+            .map_err(|err| map_candle_err("conv1d", err))?;
+        Ok(Self { inner })
+    }
+
     /// Computes minimum values along `dim`.
     pub fn min_dim(&self, dim: usize) -> Result<Self> {
         let inner = self
