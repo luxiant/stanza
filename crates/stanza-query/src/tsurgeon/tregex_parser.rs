@@ -1,6 +1,7 @@
 //! Pure-Rust CoreNLP Tregex lexer, recursive-descent parser, and AST compiler.
 
 // DD:DQ-187 — Implements CoreNLP Tregex DSL lexer/parser with 1-indexed E501 diagnostics and StringMatcher reuse.
+// DD:DQ-197 — Enforces substring /regex/ matching, extended Tregex operators, and E501 rejections for negated naming and Java extensions.
 
 use std::collections::BTreeSet;
 

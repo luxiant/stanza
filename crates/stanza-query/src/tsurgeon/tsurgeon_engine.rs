@@ -3,6 +3,7 @@
 // DD:DQ-189 — Compiles immutable Send + Sync TsurgeonPattern and TsurgeonScript rule containers.
 // DD:DQ-190 — Executes iterative convergence rewriting on a cloned tree with max_iterations E502 guard, transactional safety, and Sentence::set_constituency sync.
 // DD:DQ-191 — Provides TsurgeonOptions, TsurgeonTreeReport, TsurgeonDocResult, compiled objects, and process_trees/process_doc convenience APIs.
+// DD:DQ-197 — Fixes delete-root Java NPE to return Ok(None), enforces structural E502 guards transactionally, and increments tree-wide coindex indices.
 
 use std::collections::BTreeMap;
 

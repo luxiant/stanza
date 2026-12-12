@@ -2,6 +2,7 @@
 
 // DD:DQ-187 — Executes compiled TregexPattern atop preorder-indexed IndexedTree.
 // DD:DQ-188 — Provides TregexOptions (max_steps E502 guard, dedup_by_match_node), TreeNodePath, TregexMatch, TregexPattern, and TregexMatcher.
+// DD:DQ-197 — Evaluates CollinsHeadFinder head relations, ~name label links, and #n%var capture bindings with backtracking rollback.
 
 use std::collections::{BTreeMap, BTreeSet};
 

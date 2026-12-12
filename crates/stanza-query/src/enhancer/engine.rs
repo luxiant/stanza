@@ -3,6 +3,7 @@
 // DD:DQ-192 — Implements the 5-stage Enhanced UD pipeline atop DependencyGraph and SentenceView.
 // DD:DQ-193 — Writes DEPS in canonical sorted order via Word::set_deps and Sentence::empty_words_mut with optional UD Level 2 validation.
 // DD:DQ-194 — Enforces transactional safety, overwrite/keep-empty policies, and E502 guards on unparsed sentences.
+// DD:DQ-197 — Implements UniversalEnhancer and UniversalEnglishGrammaticalStructure dual paths, overwrite/keep_empty_nodes, Empty Node field copy, and unparsed E502 guards.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 

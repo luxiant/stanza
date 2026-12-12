@@ -1,6 +1,7 @@
 //! Pure-Rust CoreNLP Tsurgeon operation DSL lexer, parser, script parser, and typed AST.
 
 // DD:DQ-189 — Implements CoreNLP Tsurgeon parser for all 13 operations, conditionals, location specifiers, relabel forms, and E501 validation.
+// DD:DQ-197 — Supports all 13 canonical TsurgeonParser.jjt operations, >0/>i/>-i/$+/$- locations, % script comments, and E501 rejection of >+i and empty rules.
 
 use std::collections::BTreeMap;
 

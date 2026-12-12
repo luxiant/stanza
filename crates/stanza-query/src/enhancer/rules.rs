@@ -1,6 +1,7 @@
 //! Language-specific rules and lexicalization normalization for the pure-Rust UD Enhancer.
 
 // DD:DQ-193 — Isolates language-specific Enhanced UD rules behind EnhancerLanguageRules with strict-mode E501 validation and Level-2 lexical normalization.
+// DD:DQ-197 — Provides universal/en/zh built-in profiles, dual-path CoreNLP toggles, strict_language handling, and validate.rs-aligned Unicode lexical normalization.
 
 use serde::{Deserialize, Serialize};
 use stanza_infra::{Result, StanzaError};
