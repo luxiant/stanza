@@ -2,6 +2,7 @@
 
 // DD:DQ-178 — Evaluates all CoreNLP Semgrex node predicates, relation operators, and @basic/@enhanced inheritance.
 // DD:DQ-179 — Traverses nodes in deterministic WordId order with cycle-safe >>/<<, max_steps E502 guard, and postprocessors.
+// DD:DQ-185 — Enforces parenthesized @basic/@enhanced inheritance, E502 on missing @enhanced, WordId-ordered postprocessors, and find/dedup modes.
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -8,6 +8,7 @@
 // DD:DQ-175 — Operates over regular Sentence::words() via SentenceView with typed results and max_steps E502 guard.
 // DD:DQ-176 — Provides TokensRegexOptions builder and dual compiled-object plus process_doc public APIs.
 // DD:DQ-184 — Verifies CoreNLP parity offline via embedded golden fixtures without any JVM dependency.
+// DD:DQ-185 — Implements 0-based half-open [begin, end) spans, filter=false default, six numeric comparators, and special predicates.
 
 mod engine;
 mod parser;

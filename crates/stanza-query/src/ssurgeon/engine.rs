@@ -1,6 +1,7 @@
 //! Iterative graph rewriting execution engine for all 18 pure-Rust Ssurgeon operations.
 
 // DD:DQ-181 — Executes Ssurgeon rules iteratively on a cloned DependencyGraph with max_iterations E502 guard and transactional safety.
+// DD:DQ-185 — Enforces structural no-ops, setRoots missing-node E502, descendant-only delete, and combineMWT changed=true reporting.
 
 use std::collections::{BTreeMap, BTreeSet};
 

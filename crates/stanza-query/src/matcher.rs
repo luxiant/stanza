@@ -6,6 +6,7 @@
 
 // DD:DQ-172 — Isolates regex::Regex and regex::Error behind StringMatcher and rejects PCRE/Java extensions with E501.
 // DD:DQ-173 — Provides immutable Send + Sync string matching predicates shared by all layer-7 query engines.
+// DD:DQ-185 — Enforces minimal-feature regex v1.13.2 isolation and CoreNLP full-string match default (\A(?:...)\z).
 
 use std::sync::Arc;
 

@@ -6,6 +6,7 @@
 //! Enhanced UD empty node to its owning [`Token`] metadata and parsed morphological features.
 
 // DD:DQ-173 — Implements SentenceView and AttrKey for O(1) Word/Token attribute lookup without modifying layer-2 stanza-doc.
+// DD:DQ-185 — Enforces strict xpos/upos separation (no xpos->upos fallback) and adjacent-offset group text joining.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;

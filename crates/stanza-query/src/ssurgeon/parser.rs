@@ -1,6 +1,7 @@
 //! Ssurgeon command-line edit parser and multi-rule text script parser.
 
 // DD:DQ-180 — Parses all 18 pure-Rust Ssurgeon edit commands case-insensitively and rejects lemmatize, illegal flags, and unknown edges with E501.
+// DD:DQ-185 — Enforces known_edges validation on removeNamedEdge and implements parse_ssurgeon_edits multi-rule block scripts.
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -6,6 +6,7 @@
 
 // DD:DQ-177 — Builds DependencyGraph and GraphViewMode (Basic, Enhanced, Auto) over canonical WordId indices with cycle and empty-node support.
 // DD:DQ-181 — Provides transactional Sentence write-back with 1-indexed ID renumbering, MWT MISC preservation, and empty_words integrity.
+// DD:DQ-185 — Defaults GraphViewMode to Auto, raises E502 on missing enhanced graphs, and supports add_missing_text MWT write-back.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};

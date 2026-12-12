@@ -1,6 +1,7 @@
 //! Lexer and recursive-descent parser for the CoreNLP Semgrex DSL.
 
 // DD:DQ-178 — Parses CoreNLP Semgrex node attributes, relations, @basic/@enhanced graph targets, named edges, and postprocessors with 1-indexed E501 errors.
+// DD:DQ-185 — Enforces canonical CoreNLP relation set, & conjunction, {#} sentinel, and E501 rejection of non-canonical/alignment operators.
 
 use std::collections::BTreeSet;
 
