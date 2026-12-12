@@ -2688,9 +2688,9 @@
       "title": "순수 Rust Hugging Face tokenizer.json 기반 SubwordTokenizer(HfSubwordTokenizer) 계약",
       "phase": "models-2",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/subword/에 5계층 DQ-129 SubwordTokenizer 트레이트를 구현하는 순수 Rust(#![deny(unsafe_code)], Send + Sync) Hugging Face tokenizer.json 실행기 HfSubwordTokenizer(from_file, from_json_str)를 배치합니다. Normalizer(BertNormalizer, Lowercase, Strip, Replace, Sequence), PreTokenizer(BertPreTokenizer, Whitespace/WhitespaceSplit, Metaspace, ByteLevel, Sequence), 3대 Model 알고리즘(WordPiece 최장 일치·## 접두사, BPE 병합 순위표·byte_level·end_of_word_suffix, Unigram 로그 확률 Viterbi 최적 분할), 그리고 added_tokens·post_processor(TemplateProcessing, BertProcessing, RobertaProcessing) 경계 토큰 추출을 지원하여 단어 시퀀스를 SubwordBatch(서브워드 ID·어텐션 마스크·word_spans)로 결정론적 변환합니다. 손상 JSON, 필수 필드 누락, 또는 미지원 model.type 입력 시 조용히 폴백하지 않고 즉시 StanzaError::Model(E406)을 반환합니다.",
+      "summary": "crates/stanza-models/src/subword/에 5계층 DQ-129 SubwordTokenizer 트레이트를 구현하는 순수 Rust(#![deny(unsafe_code)], Send + Sync) Hugging Face tokenizer.json 실행기 HfSubwordTokenizer(from_file, from_json_str)를 배치합니다. Normalizer(BertNormalizer, Lowercase, Strip, Replace, Sequence), PreTokenizer(BertPreTokenizer, Whitespace/WhitespaceSplit, Metaspace, ByteLevel, Sequence), 3대 Model 알고리즘(WordPiece 최장 일치·## 접두사, BPE 병합 순위표·byte_level·end_of_word_suffix, Unigram 로그 확률 Viterbi 최적 분할), 그리고 added_tokens·post_processor(TemplateProcessing, BertProcessing, RobertaProcessing) 경계 토큰 추출을 지원하여 단어 시퀀스를 SubwordBatch(서브워드 ID·어텐션 마스크·word_spans)로 결정론적 변환합니다. 손상 JSON, 필수 필드 누락, 또는 미지원 model.type 입력 시 조용히 폴백하지 않고 즉시 StanzaError::Model(E406)을 반환합니다. 빈 토큰 증발 방지 fix_blank_tokens(\"-\") 보정 세칙은 DQ-159를 따릅니다.",
       "rationale": "C/Oniguruma 의존성이나 외부 tokenizers 크레이트 유입 없이 BERT·RoBERTa·XLM-RoBERTa·DeBERTa 계열 사전학습 백본의 서브워드 토크나이징을 5계층 SubwordTokenizer 경계에 연결하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-2",
@@ -2707,9 +2707,9 @@
       "title": "로컬 Hugging Face 백본 자동 적재, FoundationCache 공유 및 PEFT(bert_lora) 격리 규약",
       "phase": "models-2",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/bridge.rs와 subword/에 로컬 Hugging Face 모델 디렉토리(config.json, tokenizer.json, model.safetensors 또는 pytorch_model.bin/.pt)로부터 TransformerConfig·HfSubwordTokenizer·TransformerEncoder를 조합해 Arc<dyn ContextualEmbedder>를 구축하고 5계층 FoundationCache에 등록·재사용하는 자동 적재 헬퍼(load_transformer_embedder, get_or_load_contextual_embedder)를 배치하여 pos, depparse, ner, sentiment, lemma::contextual 등이 공유 적재하도록 연결합니다. 다중 태스크가 공유하는 베이스 TransformerEncoder가 한 태스크의 LoraAdapter 가중치 병합(merge_weights)으로 오염되지 않도록, PEFT(bert_lora) 적용 백본은 공유 베이스를 직접 변형하지 않고 독립 TransformerEncoder 복제본 또는 태스크 전용 캐시 키 (model_dir, lora_checkpoint_path)로 격리합니다.",
+      "summary": "crates/stanza-models/src/bridge.rs와 subword/에 로컬 Hugging Face 모델 디렉토리(config.json, tokenizer.json, model.safetensors 또는 pytorch_model.bin/.pt)로부터 TransformerConfig·HfSubwordTokenizer·TransformerEncoder를 조합해 Arc<dyn ContextualEmbedder>를 구축하고 5계층 FoundationCache에 등록·재사용하는 자동 적재 헬퍼(load_transformer_embedder, get_or_load_contextual_embedder)를 배치하여 pos, depparse, ner, sentiment, lemma::contextual 등이 공유 적재하도록 연결합니다. 다중 태스크가 공유하는 베이스 TransformerEncoder가 한 태스크의 LoraAdapter 가중치 병합(merge_weights)으로 오염되지 않도록, PEFT(bert_lora) 적용 백본은 공유 베이스를 직접 변형하지 않고 독립 TransformerEncoder 복제본 또는 태스크 전용 캐시 키 (model_dir, lora_checkpoint_path)로 격리합니다. 로컬 HF 5종 model_type 자동 추론·접두사 제거, bert_hidden_layers 정본 키, (canonical_model_dir, canonical_lora_ckpt_path) 격리 키 및 동결 5계층 무수정 세칙은 DQ-159를 따릅니다.",
       "rationale": "FoundationCache 기반 베이스 백본 공유 이점을 유지하면서도 태스크별 LoRA 어댑터 병합 시 교차 오염을 구조적으로 차단하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "F-3",
@@ -2730,9 +2730,9 @@
       "title": "문맥 표제어 분류기(LemmaClassifierModel) 구현 및 LemmaModel·LemmaProcessor 완결 연결",
       "phase": "models-2",
       "date": "2026-12-12",
-      "summary": "DQ-147에서 models-2로 경계를 분리해 둔 lemma의 'contextual'(LemmaClassifier) 지원을 crates/stanza-models/src/lemma/contextual.rs에 추론·학습 단일 모델(LemmaClassifierModel, Send + Sync, LSTM 및 Transformer 백본 지원)로 구현하여 완결합니다. LemmaModel이 비어 있지 않은 'contextual' 체크포인트를 정상 적재하고, LemmaProcessor가 원본 lemma_processor.py 규약대로 문맥 대상 단어(target_words)를 캐시에서 제외한 뒤 최종 단계에서 update_contextual_preds로 문맥 표제어를 갱신하도록 연결합니다.",
+      "summary": "DQ-147에서 models-2로 경계를 분리해 둔 lemma의 'contextual'(LemmaClassifier) 지원을 crates/stanza-models/src/lemma/contextual.rs에 추론·학습 단일 모델(LemmaClassifierModel, Send + Sync, LSTM 및 Transformer 백본 지원)로 구현하여 완결합니다. LemmaModel이 비어 있지 않은 'contextual' 체크포인트를 정상 적재하고, LemmaProcessor가 원본 lemma_processor.py 규약대로 문맥 대상 단어(target_words)를 캐시에서 제외한 뒤 최종 단계에서 update_contextual_preds로 문맥 표제어를 갱신하도록 연결합니다. 동결 5계층 무수정 기준 정본 번들(contextual.{i}.*)·단독 .pt 적재, List-in-.pt 누락 E406 거부, BiLSTM·Multi-Head Self-Attention·Transformer 변형 및 drop_contextual·역순 우선순위 세칙은 DQ-159를 따릅니다.",
       "rationale": "models-2에서 HfSubwordTokenizer와 TransformerEmbedder 로컬 자동 적재가 완결되는 시점에 lemma의 유일한 미해소 분기(contextual 비공란 E406)를 해소하여 핵심 UD 5종을 완전히 마무리하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-138",
@@ -2747,9 +2747,9 @@
       "title": "다중 표현·CRF 기반 개체명 인식기(NerModel, NerProcessor) 및 다중 패키지 병합 계약",
       "phase": "models-2",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/ner/에 다중 입력 표현(단어 Embedding, FoundationCache 공유 동결 Pretrain, 공유 전·후방 CharLm 및 선택적 투영 또는 CharacterModel, 선택적 대소문자·보조 자질, 선택적 Arc<dyn ContextualEmbedder> 및 격리된 'bert_lora'), WordDropout·LockedDropout, 다층 양방향 BiLstm/HighwayLstm(PackedSequence), Linear 방출 계층, 그리고 5계층 LinearChainCrf를 결합한 추론·학습 단일 개체명 인식기(NerConfig, NerModel, Send + Sync)와 대응 프로세서(NerProcessor, NerProcessorFactory)를 구현합니다. 추론은 LinearChainCrf::viterbi_decode로 결정론적 최적 BIOES 태그를 복원하고, 학습 forward_loss는 LinearChainCrf::forward_loss 기반 미분 가능 스칼라 손실 Tensor를 반환합니다. NerProcessorFactory는 name = \"ner\", variant = None, requires = [tokenize], provides = [ner]를 선언하며, ProcessorConfig::model_paths()의 단일·다중 NER 패키지 순차 추론 및 병합을 수용하고 예측 태그를 token.set_ner(...)에 기록한 뒤 2계층 Sentence::build_ents()로 Span 목록을 재구축하며 bulk_process 배칭을 지원합니다.",
+      "summary": "crates/stanza-models/src/ner/에 다중 입력 표현(단어 Embedding, FoundationCache 공유 동결 Pretrain, 공유 전·후방 CharLm 및 선택적 투영 또는 CharacterModel, 선택적 대소문자·보조 자질, 선택적 Arc<dyn ContextualEmbedder> 및 격리된 'bert_lora'), WordDropout·LockedDropout, 다층 양방향 BiLstm/HighwayLstm(PackedSequence), Linear 방출 계층, 그리고 5계층 LinearChainCrf를 결합한 추론·학습 단일 개체명 인식기(NerConfig, NerModel, Send + Sync)와 대응 프로세서(NerProcessor, NerProcessorFactory)를 구현합니다. 추론은 LinearChainCrf::viterbi_decode로 결정론적 최적 BIOES 태그를 복원하고, 학습 forward_loss는 LinearChainCrf::forward_loss 기반 미분 가능 스칼라 손실 Tensor를 반환합니다. NerProcessorFactory는 name = \"ner\", variant = None, requires = [tokenize], provides = [ner]를 선언하며, ProcessorConfig::model_paths()의 단일·다중 NER 패키지 순차 추론 및 병합을 수용하고 예측 태그를 token.set_ner(...)에 기록한 뒤 2계층 Sentence::build_ents()로 Span 목록을 재구축하며 bulk_process 배칭을 지원합니다. delta_emb PAD_ID 마스킹, 다중 컬럼 tag_clfs/crits·구버전 리매핑, fix_singleton_tags, merge_tags·multi_ner 기록 및 선택적 max_sentence_length 청크 분할 세칙은 DQ-159를 따릅니다.",
       "rationale": "5계층 LinearChainCrf·FoundationCache·격리 LoraAdapter와 2계층 build_ents()를 결합해 단일·다중 패키지 NER 추론과 학습을 단일 모델 구조로 확립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-25",
@@ -2781,9 +2781,9 @@
       "title": "TextCNN·Transformer 기반 문장 감성·텍스트 분류기(SentimentModel, SentimentProcessor) 계약",
       "phase": "models-2",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/sentiment/에 FoundationCache 공유 Pretrain, 선택적 추가 학습 단어 임베딩, 선택적 전·후방 CharLm, 선택적 Arc<dyn ContextualEmbedder>(격리된 'bert_lora' 포함), 선택적 양방향 BiLstm, 5계층 TextCnn, Dropout, 다층 완전 연결 Linear 분류 헤드 및 분류기 model_type 변형 분기를 결합한 추론·학습 단일 문장 감성·텍스트 분류기(SentimentConfig, SentimentModel, Send + Sync)와 대응 프로세서(SentimentProcessor, SentimentProcessorFactory)를 구현합니다. 추론 forward/predict_labels와 교차 엔트로피 학습 forward_loss를 함께 제공하며, SentimentProcessorFactory는 name = \"sentiment\", variant = None, requires = [tokenize], provides = [sentiment]를 선언합니다. SentimentProcessor는 예측 클래스를 정수로 해석(비정수 레이블 시 조용한 0 폴백 없이 즉시 StanzaError::Model(E406) 반환)하여 sentence.set_sentiment(Some(label))에 기록함으로써 2계층 # sentiment = <n> 주석과 단일 정본으로 동기화하고 bulk_process 배칭을 지원합니다.",
+      "summary": "crates/stanza-models/src/sentiment/에 FoundationCache 공유 Pretrain, 선택적 추가 학습 단어 임베딩, 선택적 전·후방 CharLm, 선택적 Arc<dyn ContextualEmbedder>(격리된 'bert_lora' 포함), 선택적 양방향 BiLstm, 5계층 TextCnn, Dropout, 다층 완전 연결 Linear 분류 헤드 및 분류기 model_type 변형 분기를 결합한 추론·학습 단일 문장 감성·텍스트 분류기(SentimentConfig, SentimentModel, Send + Sync)와 대응 프로세서(SentimentProcessor, SentimentProcessorFactory)를 구현합니다. 추론 forward/predict_labels와 교차 엔트로피 학습 forward_loss를 함께 제공하며, SentimentProcessorFactory는 name = \"sentiment\", variant = None, requires = [tokenize], provides = [sentiment]를 선언합니다. SentimentProcessor는 예측 클래스를 정수로 해석(비정수 레이블 시 조용한 0 폴백 없이 즉시 StanzaError::Model(E406) 반환)하여 sentence.set_sentiment(Some(label))에 기록함으로써 2계층 # sentiment = <n> 주석과 단일 정본으로 동기화하고 bulk_process 배칭을 지원합니다. ModelType::Cnn 1D/2D 커널·신/구 .pt 수용, ModelType::Constituency·use_elmo E406 거부 및 엄격 i32 정수 레이블 검증 세칙은 DQ-159를 따릅니다.",
       "rationale": "5계층 TextCnn·FoundationCache·TransformerEmbedder와 2계층 Sentence::sentiment 주석 동기화 계약을 결합해 문장 분류 추론·학습을 일원화하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-24",
@@ -2809,9 +2809,9 @@
       "title": "문자 수준 신경망 언어 식별기(LangIdModel, LangIdProcessor) 및 MultilingualPipeline 기본 감지 개통 계약",
       "phase": "models-2",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/langid/에 문자 수준 신경망 언어 식별기(LangIdConfig, LangIdModel, Send + Sync)와 대응 프로세서(LangIdProcessor, LangIdProcessorFactory)를 추론·학습 단일 모델(forward/predict_languages + 교차 엔트로피 forward_loss)로 구현합니다. 선택적 허용 언어 부분 집합(lang_subset) 지정 시 비허용 언어 로짓을 음의 무한대로 마스킹하여 결정론적 언어 코드를 선택하고, LangIdProcessorFactory는 name = \"langid\", variant = None, requires = [], provides = [langid]를 선언하여 동결된 4계층 MultilingualPipeline의 기본 LanguageDetector 경로를 수정 없이 자동 개통합니다. LangIdProcessor는 예측 언어 코드를 3계층 canonicalize_lang 우선·1계층 normalize_lang_code 폴백(DQ-98)으로 정규화해 doc.set_lang(Some(lang))에 기록하고 langid_clean_text·langid_lang_subset·langid_batch_size 옵션과 bulk_process 배칭을 지원합니다.",
+      "summary": "crates/stanza-models/src/langid/에 문자 수준 신경망 언어 식별기(LangIdConfig, LangIdModel, Send + Sync)와 대응 프로세서(LangIdProcessor, LangIdProcessorFactory)를 추론·학습 단일 모델(forward/predict_languages + 교차 엔트로피 forward_loss)로 구현합니다. 선택적 허용 언어 부분 집합(lang_subset) 지정 시 비허용 언어 로짓을 음의 무한대로 마스킹하여 결정론적 언어 코드를 선택하고, LangIdProcessorFactory는 name = \"langid\", variant = None, requires = [], provides = [langid]를 선언하여 동결된 4계층 MultilingualPipeline의 기본 LanguageDetector 경로를 수정 없이 자동 개통합니다. LangIdProcessor는 예측 언어 코드를 3계층 canonicalize_lang 우선·1계층 normalize_lang_code 폴백(DQ-98)으로 정규화해 doc.set_lang(Some(lang))에 기록하고 langid_clean_text·langid_lang_subset·langid_batch_size 옵션과 bulk_process 배칭을 지원합니다. LangIDBiLSTM 시간축 합산 구조, 순수 std clean_text·이모지 치환, lang_subset 교집합 필터링(빈 교집합 E406), 빈 텍스트 <PAD> 안전 추론 및 접두사 유무 옵션 별칭 세칙은 DQ-159를 따릅니다.",
       "rationale": "4계층 MultilingualPipeline의 기본 langid 팩토리 계약을 신경망 모델로 개통하고 언어 코드 정준화 및 허용 집합 마스킹을 일관되게 보장하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-13",
@@ -2831,9 +2831,9 @@
       "title": "신경망 형태소 분절기(MorphSegModel, MorphSegProcessor) 및 Word::morphemes 갱신 계약",
       "phase": "models-2",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/morphseg/에 단어 문자 시퀀스로부터 형태소 조각 목록(Vec<String>)을 예측하는 추론·학습 단일 형태소 분절기(MorphSegConfig, MorphSegModel, Send + Sync)와 대응 프로세서(MorphSegProcessor, MorphSegProcessorFactory)를 구현합니다. MorphSegProcessorFactory는 name = \"morphseg\", variant = None, requires = [tokenize], provides = [morphseg]를 기본 선언하며, MorphSegProcessor는 Sentence::words_mut()의 일반 단어에만 word.set_morphemes(Some(morphemes))를 기록하여 Sentence::empty_words를 변경하지 않고 빈 분절 방지를 위한 원표면형 단일 요소 폴백과 bulk_process 배칭을 지원합니다.",
+      "summary": "crates/stanza-models/src/morphseg/에 단어 문자 시퀀스로부터 형태소 조각 목록(Vec<String>)을 예측하는 추론·학습 단일 형태소 분절기(MorphSegConfig, MorphSegModel, Send + Sync)와 대응 프로세서(MorphSegProcessor, MorphSegProcessorFactory)를 구현합니다. MorphSegProcessorFactory는 name = \"morphseg\", variant = None, requires = [tokenize], provides = [morphseg]를 기본 선언하며, MorphSegProcessor는 Sentence::words_mut()의 일반 단어에만 word.set_morphemes(Some(morphemes))를 기록하여 Sentence::empty_words를 변경하지 않고 빈 분절 방지를 위한 원표면형 단일 요소 폴백과 bulk_process 배칭을 지원합니다. 순수 Rust 문자 단위 BMES 경계 태깅(char_emb -> BiLstm -> Linear + 선택적 LinearChainCrf, 구분자 \" @@\", 구두점·단일 문자 비분절 보존) 정본 아키텍처 세칙은 DQ-159를 따릅니다.",
       "rationale": "2계층 Word::morphemes 주석 계약과 원본 stanza.__init__.MorphSegProcessor 표면 연속성(F-1)을 추론·학습 단일 모델로 확립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -2918,6 +2918,32 @@
         "term:text-classifier",
         "term:langid-classifier",
         "term:morphseg-segmenter"
+      ]
+    },
+    {
+      "id": "DQ-159",
+      "title": "models-2 STOP-0 원본 실측 세부 분기 및 사후 판정 7건 확정",
+      "phase": "models-2",
+      "date": "2026-12-12",
+      "summary": "models-2 STOP-0의 로컬 원본 Stanza v1.15.1(bert_embedding.py, peft_config.py, foundation_cache.py, lemma_classifier/, ner/, classifiers/, langid/, morphseg_processor.py 및 대응 pipeline/*_processor.py) 전수 실측 결과를 반영하여 일곱 가지 세부 계약을 확정합니다. 첫째, 동결된 5계층 crates/stanza-nn/src/weights/pickle_safe.rs는 수정하지 않고, 정본 safetensors 번들에서 contextual.{i}.<param_key> 접두사로 LemmaClassifier 텐서를 병합 저장·적재하며 .pt 경로에서는 단독 LemmaClassifier 파일(top_level_key = \"params\")과 Dict 구조의 내장 contextual을 지원하고, 텐서가 추출되지 않은 List-in-.pt 내장 항목은 변환·단독 파일 안내와 함께 StanzaError::Model(E406)으로 명시 거부합니다. 둘째, LemmaClassifierLSTM의 기본 BiLSTM(num_heads == 0)과 사인파 위치 인코딩·상삼각 인과 마스크 기반 Multi-Head Self-Attention(num_heads > 0), delta_embedding 말미 예비 1행 호환(known_words[:4] == VOCAB_PREFIX 분기 포함), upos_emb·upos_dropout, 전·후방 CharLm, 그리고 LemmaClassifierWithTransformer(bert_layer_mix 마지막 2층 혼합 + 2층 MLP)를 모두 구현하며, LemmaProcessor는 word.lower() in target_words && upos in target_upos 대상 단어를 LRU 캐시에서 제외(drop_contextual)하고 최종 단계에서 contextual 목록의 역순(reversed)으로 적용해 선두 분류기에 최우선 순위를 부여합니다. 셋째, NerModel은 입력 연결 순서(word_emb (+ delta_emb) -> bert -> charlm/charmodel), delta_emb 미등록 단어 PAD_ID 마스킹, input_transform, 다중 컬럼 tag_clfs.{i}·crits.{i}._transitions·connect_output_layers, 구버전 단일 컬럼(tag_clf/crit) 자동 리매핑, VOCAB_PREFIX_SIZE(4) 미만 ID 보정 및 fix_singleton_tags, 그리고 BIO·BIOES 변환 유틸을 구현합니다. NerProcessor는 앞선 모델 우선의 원자적 스팬 병합(merge_tags) 후 token.set_ner(...)와 token.set_multi_ner(Some(...))를 모두 기록하고 2계층 Sentence::build_ents()를 호출하며, 기본 배칭(batch_size 32, max_batch_words 800)과 선택적 max_sentence_length 청크 분할 옵션을 제공합니다. 넷째, SentimentModel은 ModelType::Cnn(unk 학습 벡터, extra_embedding NONE/SUM/CONCAT·extra_wordvec_max_norm, charlm 및 투영, bert_model·bert_layer_mix·격리된 'bert_lora', 2층 양방향 bilstm, 정수 filter_size의 1D Conv1d 동치 경로 및 2D 튜플 (h, w)·maxpool_width 호환 경로, fc_layers, 'params' 중첩 신버전 및 평탄 구버전 .pt 수용)을 구현하되 models-3 의존인 ModelType::Constituency와 외부 런타임 의존인 use_elmo == true는 즉시 StanzaError::Model(E406)으로 거부하며, SentimentProcessor는 labels[pred_idx].parse::<i32>()를 엄격 검증해 비정수 레이블 시 E406을 반환합니다. 다섯째, LangIdModel은 원본 LangIDBiLSTM(char_embeds -> 다층 양방향 lstm -> hidden_to_tag -> 시간축 합산 sum(dim=1))과 체크포인트 키(model_state_dict, char_to_idx, tag_to_idx, num_layers, embedding_dim, hidden_dim)를 정본 구현하고, clean_text는 순수 std로 원본 4종 패턴(https?://t.co/..., @handle, #hashtag, [!.]+)과 유니코드 이모지·픽토그램 공백 치환을 수행합니다. lang_subset은 항목을 정규화(canonicalize_lang 우선·normalize_lang_code 폴백)해 모델 어휘와의 교집합으로 필터링하되 명시적 빈 lang_subset 또는 빈 교집합에는 즉시 StanzaError::Model(E406)을 반환하며, 빈 텍스트 입력 시 <PAD> 1토큰으로 결정론적 예측을 수행하고 접두사 유무 옵션 별칭(lang_subset/langid_lang_subset, clean_text/langid_clean_text, batch_size/langid_batch_size, max_seq_length/langid_max_seq_length [기본 Some(1000)])을 모두 수용합니다. 여섯째, 원본 Stanza v1.15.1에 stanza/models/morphseg/가 부재하고 외부 Python morphseg 패키지 래퍼만 존재하므로 순수 Rust(#![deny(unsafe_code)], Send + Sync) MorphSegModel 정본 아키텍처를 문자 Embedding(char_emb.weight) -> Dropout -> 다층 양방향 BiLstm(encoder.*) -> Dropout -> Linear(tag_clf.{weight, bias}) + 선택적 LinearChainCrf(crf._transitions) 기반 문자 단위 BMES 경계 태깅 모델(구분자 기본값 \" @@\", lowercase 기본 true, 구두점·단일 문자 비분절 보존, 빈 분절 시 원표면형 폴백, empty_words 비변경, 정본 번들 및 PyTorch ZIP·레거시 .pt 왕복 호환)로 확정합니다. 일곱째, bridge::load_transformer_embedder가 로컬 HF 디렉토리에서 model_type(bert, roberta, xlm-roberta, electra, camembert)을 판별해 position_offset과 모델 접두사(bert./roberta./electra.) 제거를 자동 처리하고, HfSubwordTokenizer는 빈 토큰으로 증발하는 단어를 fix_blank_tokens 규약대로 \"-\"로 보정하며, 층 혼합 키는 실측 정본인 bert_hidden_layers로 통일하고 'bert_lora' 적용 백본은 (canonical_model_dir, canonical_lora_ckpt_path) 격리 키로 분리하며 동결 5계층 ContextualEmbedder::embed_sentences 계약과 depparse 기존 ROOT 0-패딩 경로를 무수정 유지합니다.",
+      "rationale": "원본 Stanza v1.15.1의 Transformer/PEFT·문맥 표제어·응용 4종 실측 결과를 F-1 동작 동등성, F-2 신규 외부 크레이트 0종·보안 불변식, 동결 계층(1~5계층) 무수정 원칙, 그리고 4계층 MultilingualPipeline 실물 연동 규약에 정확하게 정합화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-1",
+        "DQ-18",
+        "DQ-98",
+        "DQ-148",
+        "DQ-149",
+        "DQ-150",
+        "DQ-151",
+        "DQ-152",
+        "DQ-153",
+        "DQ-154",
+        "DQ-155",
+        "rej:pickle-execution"
       ]
     }
   ]
