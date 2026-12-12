@@ -2969,9 +2969,9 @@
       "title": "구문 트리 이진화·역이진화(binarize, debinarize) 및 전이 상태 머신(Transition, ParserState) 계약",
       "phase": "models-3",
       "date": "2026-12-12",
-      "summary": "2계층 DQ-33에서 6계층으로 위임된 구문 분석 전이 시퀀스 및 트리 이진화·역이진화 변환을 crates/stanza-models/src/constituency/에 순수 Rust(Send + Sync)로 배치합니다. 다항 구문 트리 Tree를 이진 트리로 변환하고 가상 중간 노드 표지를 제거해 원형으로 무손실 복원하는 binarize·debinarize(단일 단어 문장·연쇄 단항 축약 및 복원·루트 레이블 보존 포함)와, 강타입 전이 열거형 Transition·TransitionScheme 및 단어 버퍼·구성요소 스택·전이 이력·합법 전이 집합(legal_transitions)을 추적하는 상태 머신 ParserState를 구현합니다. 불법 전이 적용이나 미완결 상태에서의 트리 마감 요청에는 조용히 보정하지 않고 즉시 StanzaError::Model(E406)을 반환합니다.",
+      "summary": "2계층 DQ-33에서 6계층으로 위임된 구문 분석 전이 시퀀스 및 트리 이진화·역이진화 변환을 crates/stanza-models/src/constituency/에 순수 Rust(Send + Sync)로 배치합니다. 다항 구문 트리 Tree를 이진 트리로 변환하고 가상 중간 노드 표지를 제거해 원형으로 무손실 복원하는 binarize·debinarize(단일 단어 문장·연쇄 단항 축약 및 복원·루트 레이블 보존 포함)와, 강타입 전이 열거형 Transition·TransitionScheme 및 단어 버퍼·구성요소 스택·전이 이력·합법 전이 집합(legal_transitions)을 추적하는 상태 머신 ParserState를 구현합니다. 불법 전이 적용이나 미완결 상태에서의 트리 마감 요청에는 조용히 보정하지 않고 즉시 StanzaError::Model(E406)을 반환합니다. 원본 Dummy 마커 기반 N항 전이 엔진(5종 Transition·6종 TransitionScheme)과 독립 순수 binarize·debinarize 역할 분리 세칙은 DQ-169를 따릅니다.",
       "rationale": "2계층 순수 Tree 자료구조와 구문 분석 전이·이진화 로직을 단방향으로 분리 유지하면서 불법 전이에 대한 조용한 실패를 차단하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-3",
@@ -2989,9 +2989,9 @@
       "title": "전이 기반 신경망 구문 분석기(ConstituencyModel, ConstituencyProcessor) 및 앙상블 디코딩 계약",
       "phase": "models-3",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/constituency/에 다중 입력 표현(단어 Embedding, FoundationCache 공유 동결 Pretrain, 공유 전·후방 CharLm, 선택적 Arc<dyn ContextualEmbedder> 및 격리된 'bert_lora', 품사 태그 Embedding), 문장 양방향 BiLstm(PackedSequence), 단어 버퍼·구성요소 스택·전이 이력 상태 인코더 및 출력 헤드를 결합한 전이 기반 신경망 구문 분석기(ConstituencyConfig, ConstituencyModel, Send + Sync)와 대응 프로세서(ConstituencyProcessor, ConstituencyProcessorFactory)를 구현합니다. rej:java-corenlp-bridge에 따라 원본 base_model.py의 stanza.server.parser_eval·Protobuf 결합을 영구 차단하며, 추론 parse_sentences(단일 모델 및 복수 체크포인트 전이 로짓 앙상블 디코딩 포함)와 교사 강요 학습 forward_loss를 단일 구조체에서 제공합니다. ConstituencyProcessorFactory는 name = \"constituency\", variant = None, requires = [tokenize, pos], provides = [constituency]를 선언하고, ConstituencyProcessor는 예측 Tree를 sentence.set_constituency(Some(tree))에 기록하여 2계층 # constituency = <PTB> 주석과 동기화하며 bulk_process 배칭을 지원합니다.",
+      "summary": "crates/stanza-models/src/constituency/에 다중 입력 표현(단어 Embedding, FoundationCache 공유 동결 Pretrain, 공유 전·후방 CharLm, 선택적 Arc<dyn ContextualEmbedder> 및 격리된 'bert_lora', 품사 태그 Embedding), 문장 양방향 BiLstm(PackedSequence), 단어 버퍼·구성요소 스택·전이 이력 상태 인코더 및 출력 헤드를 결합한 전이 기반 신경망 구문 분석기(ConstituencyConfig, ConstituencyModel, Send + Sync)와 대응 프로세서(ConstituencyProcessor, ConstituencyProcessorFactory)를 구현합니다. rej:java-corenlp-bridge에 따라 원본 base_model.py의 stanza.server.parser_eval·Protobuf 결합을 영구 차단하며, 추론 parse_sentences(단일 모델 및 복수 체크포인트 전이 로짓 앙상블 디코딩 포함)와 교사 강요 학습 forward_loss를 단일 구조체에서 제공합니다. ConstituencyProcessorFactory는 name = \"constituency\", variant = None, requires = [tokenize, pos], provides = [constituency]를 선언하고, ConstituencyProcessor는 예측 Tree를 sentence.set_constituency(Some(tree))에 기록하여 2계층 # constituency = <PTB> 주석과 동기화하며 bulk_process 배칭을 지원합니다. 지원 6종 ConstituencyComposition·미지원 실험 분기 및 .pt children_params 리스트 E406 거부, 앙상블 weighted_sum 수식, pretagged 조건부 requires 및 uses_xpos() 태그 분기 세칙은 DQ-169를 따릅니다.",
       "rationale": "Java/Protobuf 교차 결합 없이 Stanza 전이 기반 구문 분석기의 단일·앙상블 추론과 학습을 6계층 순수 Rust 모델로 정립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-3",
@@ -3019,9 +3019,9 @@
       "title": "구문 트리 표현 추출기(TreeEmbedding) 구현 및 sentiment::ModelType::Constituency 완결 개통",
       "phase": "models-3",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/constituency/에 구문 분석 모델의 내부 구성요소 표현을 트리 노드별로 추출하는 TreeEmbedding 인터페이스를 구현하고, models-2의 DQ-153·DQ-159에서 보류해 둔 crates/stanza-models/src/sentiment/의 ModelType::Constituency(ConstituencyClassifier) 분기를 추론·학습 단일 모델로 완결 개통합니다(외부 런타임 의존인 use_elmo == true의 E406 거부는 유지). SentimentProcessorFactory::requires(config)는 일반 CNN 모델에 [tokenize]를 유지하되 구문 트리 분류기 구성 시 [tokenize, pos, constituency]를 요구하도록 조건부 정합화합니다.",
+      "summary": "crates/stanza-models/src/constituency/에 구문 분석 모델의 내부 구성요소 표현을 트리 노드별로 추출하는 TreeEmbedding 인터페이스를 구현하고, models-2의 DQ-153·DQ-159에서 보류해 둔 crates/stanza-models/src/sentiment/의 ModelType::Constituency(ConstituencyClassifier) 분기를 추론·학습 단일 모델로 완결 개통합니다(외부 런타임 의존인 use_elmo == true의 E406 거부는 유지). SentimentProcessorFactory::requires(config)는 일반 CNN 모델에 [tokenize]를 유지하되 구문 트리 분류기 구성 시 [tokenize, pos, constituency]를 요구하도록 조건부 정합화합니다. TreeEmbedding 4개 설정·node_attn 수식·단일 트리 폴백 및 SentimentProcessorFactory의 CONSTITUENCY 메타데이터 감지 조건부 requires 세칙은 DQ-169를 따릅니다.",
       "rationale": "models-3에서 constituency 모듈이 완결되는 시점에 sentiment의 유일한 미해소 모델 타입 분기(ModelType::Constituency)를 해소하여 분류기 계층을 완전히 마무리하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-153",
@@ -3037,9 +3037,9 @@
       "title": "문서 수준 신경망 상호참조 해소 모델(CorefConfig, CorefModel) 계약",
       "phase": "models-3",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/coref/에 문서 수준 문맥 인코딩(FoundationCache 공유 Arc<dyn ContextualEmbedder>·격리된 'bert_lora' 및 장문 슬라이딩 윈도우 분할), 단어·스팬 후보 제안, 1차 개략 선행사 스코어링 및 상위 K 필터링, 쌍별 자질(화자·거리 버킷 등) 결합 2차 정밀 선행사 스코어링 및 스팬 경계 예측기를 통합한 추론·학습 단일 모델(CorefConfig, CorefModel, Send + Sync)을 구현합니다. 추론 forward/predict_clusters(&self, ExecutionMode::Eval)와 선행사 주변 로그 가능도 + 스팬 경계 보조 손실 합산 학습 forward_loss(ExecutionMode::Train, ParamStore 기반 초기화 및 3종 체크포인트 왕복)를 단일 구조체에서 제공하며, 빈 문서는 빈 클러스터 목록으로 정상 처리하고 설정 누락·차원 불일치·비유한 점수에는 즉시 StanzaError::Model(E406) 또는 StanzaError::Tensor(E401)을 반환합니다.",
+      "summary": "crates/stanza-models/src/coref/에 문서 수준 문맥 인코딩(FoundationCache 공유 Arc<dyn ContextualEmbedder>·격리된 'bert_lora' 및 장문 슬라이딩 윈도우 분할), 단어·스팬 후보 제안, 1차 개략 선행사 스코어링 및 상위 K 필터링, 쌍별 자질(화자·거리 버킷 등) 결합 2차 정밀 선행사 스코어링 및 스팬 경계 예측기를 통합한 추론·학습 단일 모델(CorefConfig, CorefModel, Send + Sync)을 구현합니다. 추론 forward/predict_clusters(&self, ExecutionMode::Eval)와 선행사 주변 로그 가능도 + 스팬 경계 보조 손실 합산 학습 forward_loss(ExecutionMode::Train, ParamStore 기반 초기화 및 3종 체크포인트 왕복)를 단일 구조체에서 제공하며, 빈 문서는 빈 클러스터 목록으로 정상 처리하고 설정 누락·차원 불일치·비유한 점수에는 즉시 StanzaError::Model(E406) 또는 StanzaError::Tensor(E401)을 반환합니다. 원본 6대 서브모듈 정본 파라미터 키(genre_emb 보존 포함)·기본값, 이중 문맥 인코딩 경로(HfSubwordTokenizer + embed_subwords 대 embed_sentences 폴백) 및 외부 의존성 2종 유지 세칙은 DQ-169를 따릅니다.",
       "rationale": "문서 전체 문맥에 걸친 멘션 제안·선행사 스코어링·스팬 확장을 추론·학습 단일 6계층 모델로 정립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-105",
@@ -3062,9 +3062,9 @@
       "title": "상호참조 클러스터링(cluster_mentions) 및 CorefProcessor·CorefAttachment 문서 정합 계약",
       "phase": "models-3",
       "date": "2026-12-12",
-      "summary": "crates/stanza-models/src/coref/에 결정론적 순서(문장 인덱스 -> 시작 단어 -> 끝 단어 오름차순)로 멘션-선행사 링크를 병합하는 클러스터링(cluster_mentions, singletons 제어 및 대표 멘션 선정)과 대응 프로세서(CorefProcessor, CorefProcessorFactory, name = \"coref\", variant = None, provides = [coref])를 구현합니다. CorefProcessor는 2계층 CorefChain·CorefMention(CorefWordIndex::Word 기준)과 일반 구문 단어의 CorefAttachment(chain_index, representative_text, is_start, is_end, is_representative)를 양방향 정합 기록하되 Sentence::empty_words는 변경하지 않으며, bulk_process에서도 문서 간 상호참조 사슬이 섞이지 않도록 문서 단위로 완전히 격리합니다.",
+      "summary": "crates/stanza-models/src/coref/에 결정론적 순서(문장 인덱스 -> 시작 단어 -> 끝 단어 오름차순)로 멘션-선행사 링크를 병합하는 클러스터링(cluster_mentions, singletons 제어 및 대표 멘션 선정)과 대응 프로세서(CorefProcessor, CorefProcessorFactory, name = \"coref\", variant = None, provides = [coref])를 구현합니다. CorefProcessor는 2계층 CorefChain·CorefMention(CorefWordIndex::Word 기준)과 일반 구문 단어의 CorefAttachment(chain_index, representative_text, is_start, is_end, is_representative)를 양방향 정합 기록하되 Sentence::empty_words는 변경하지 않으며, bulk_process에서도 문서 간 상호참조 사슬이 섞이지 않도록 문서 단위로 완전히 격리합니다. requires = [tokenize], Sentence::empty_words 비변경(zeros_predictor 모델 보존), 대표 멘션 선정·MWT extract_mention_text 및 문서 단위 격리 세칙은 DQ-169를 따릅니다.",
       "rationale": "2계층 CorefChain/CorefAttachment 단일 소유 계약(DQ-25, DQ-32)과 문서 수준 격리 추론 규율을 일관되게 보증하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-22",
@@ -3147,6 +3147,31 @@
         "term:constituency-parser",
         "term:tree-embedding",
         "term:coref-resolver"
+      ]
+    },
+    {
+      "id": "DQ-169",
+      "title": "models-3 STOP-0 원본 실측 세부 분기 및 사후 판정 6건 확정",
+      "phase": "models-3",
+      "date": "2026-12-12",
+      "summary": "models-3 STOP-0의 로컬 원본 Stanza v1.15.1(constituency/, classifiers/constituency_classifier.py, coref/ 및 대응 pipeline/*_processor.py) 전수 실측 결과를 반영하여 여섯 가지 세부 계약을 확정합니다. 첫째, Transition 5종(Shift, OpenConstituent, CloseConstituent, CompoundUnary, Finalize), TransitionScheme 6종(TopDown, TopDownCompound, TopDownUnary, InOrder [기본값], InOrderCompound, InOrderUnary), 그리고 ParserState(legal_transitions, UNARY_LIMIT 기본값 4, 불법 전이 및 미완결 마감 시 StanzaError::Model(E406))는 원본 parse_transitions.py의 Dummy 마커 기반 N항 전이 엔진을 구현하며, binarize·debinarize(기본 우측 및 선택적 좌측 분기, @<parent> 가상 중간 노드 표기, 연쇄 단항 축약·복원, 단일 단어·루트 레이블 무손실 보존)는 constituency::tree_ops의 독립 순수 변환 API로 제공합니다. 둘째, 동결된 5계층 crates/stanza-nn을 수정하지 않고 ConstituencyModel에 원본 정본 구조(Pretrain, delta_embedding, tag_embedding, 전·후방 CharLm, word_{start,end}_embedding, ContextualEmbedder/bert_layer_mix/격리 'bert_lora', 양방향 word_lstm, word_to_constituent, LSTMTreeStack 2종, ConstituencyComposition 6종 [Max, BiLstm, BiLstmMax, UntiedMax, TreeLstm, TreeLstmCx], 다층 output_layers)와 정본 파라미터 키를 구현하며 미지원 실험 분기(StackHistory::ATTN, pattn, lattn, rattn, maxout_k, BIGRAM/ATTN/KEY/UNTIED_KEY)는 즉시 E406으로 거부합니다. 앙상블은 원본 결합 수식(sum_m logits_m + einsum(\"BTM,MT->BT\", logits, weighted_sum))을 다중 모델 경로 및 정본 safetensors 번들(models.{i}.* + weighted_sum)로 지원하되 .pt 내부 children_params 리스트는 변환·개별 경로 안내와 함께 E406으로 거부합니다. 셋째, ConstituencyProcessorFactory::requires(config)는 pretagged == true 시 [], 기본 [tokenize, pos]를 반환하고, ConstituencyProcessor는 model.uses_xpos()에 따라 xpos 또는 upos를 선택하며(미설정 시 UNK_ID 및 PTB 왕복 안전 폴백 \"_\") 문장 수 배치(DEFAULT_CONSTITUENCY_BATCH_SIZE = 50)·길이 정렬·역정렬을 수행하고 Sentence::empty_words는 변경하지 않습니다. 넷째, TreeEmbedding은 원본 tree_embedding.py의 4개 설정(all_words, backprop, node_attn, top_layer)과 node_attn(query/key/value Linear 3종) 수식·파라미터 키를 구현하고(단일 구성요소 트리 top_layer == false 시 last() 안전 폴백), SentimentModel은 ClassifierModelType::Constituency를 3종 체크포인트 왕복이 가능한 추론·학습 단일 모델로 개통(use_elmo == true E406 거부 유지)하며, SentimentProcessorFactory::requires(config)는 config 옵션 또는 모델 번들·체크포인트 메타데이터에서 model_type == \"CONSTITUENCY\" 감지 시 [tokenize, pos, constituency]를 반환하고 CNN 시 [tokenize]를 유지합니다. 다섯째, 동결 5계층과 crates/stanza-models 외부 의존성 2종(serde, serde_json, toml 미추가)을 유지한 채 CorefModel에 원본 6대 서브모듈 정본 키(we.*, rough_scorer.*, pw.* [genre_emb 체크포인트 키 보존 포함], a_scorer.*, sp.*, zeros_predictor.*)와 기본값(bert_window_size = 512, rough_k = 50, max_span_len = 64, singletons = true, full_pairwise = true, bce_loss_weight = 0.5), 3종 체크포인트 왕복, 그리고 CorefLoss·SpanPredictor CE·선택적 sigmoid_focal_loss 학습을 구현합니다. 로컬 HF 디렉토리(tokenizer.json) 제공 시 HfSubwordTokenizer(TOKENIZER_MAPS/TOKENIZER_FILTERS 지원)·embed_subwords·WordEncoder 경로를, 토크나이저 없이 Arc<dyn ContextualEmbedder>만 주입된 경우 문장 경계 청크 분할·embed_sentences 1:1 매핑·WordEncoder 경로를 모두 지원하며 CorefConfig는 체크포인트 메타데이터(config 맵 / config.json)를 정본 스키마로 사용합니다. 여섯째, CorefProcessorFactory는 name = \"coref\", variant = None, requires = [tokenize], provides = [coref]를 선언하고, CorefProcessor는 Sentence::empty_words를 추가·삭제·수정하지 않고 CorefWordIndex::Word 일반 단어 멘션만 생성해 2계층 Document::set_coref(chains)로 양방향 정합 기록하며(zeros_predictor는 체크포인트 호환 및 학습 손실 경로로 모델 내부 보존), 대표 멘션 선정(스팬 길이 최대 -> PROPN 개수 최대 -> 문서 선행 순)·MWT/spaces_after 존중 extract_mention_text·batch_size/singletons 옵션·bulk_process 문서 단위 완전 격리를 구현합니다.",
+      "rationale": "원본 Stanza v1.15.1의 constituency·TreeEmbedding·ConstituencyClassifier·coref 실측 결과를 F-1 동작 동등성, F-2 신규 외부 크레이트 0종·동결 1~5계층 무수정 원칙, rej:java-corenlp-bridge 영구 준수, 그리고 2계층 Document::set_coref 및 Sentence::empty_words 비변경 계약에 정확하게 정합화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-1",
+        "DQ-18",
+        "DQ-33",
+        "DQ-160",
+        "DQ-161",
+        "DQ-162",
+        "DQ-163",
+        "DQ-164",
+        "DQ-165",
+        "rej:java-corenlp-bridge",
+        "rej:pickle-execution"
       ]
     }
   ]
