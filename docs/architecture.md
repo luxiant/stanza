@@ -26,19 +26,17 @@
 
 ## 2. 단방향 8계층 워크스페이스 설계
 
-워크스페이스는 최상위 라이브러리 파사드(`stanza`) 아래 1계층부터 8계층까지의 내부 라이브러리 크레이트와 별도 진입점 크레이트(`stanza-cli`, `xtask`)로 구성됩니다. 상위 계층 크레이트는 자신보다 낮은 계층 번호의 크레이트만 의존할 수 있으며, 동일 계층이나 상위 계층으로의 역방향 의존성은 허용되지 않습니다.
+워크스페이스는 최상위 라이브러리 파사드이자 선택 피처 `cli` 바이너리를 제공하는 `stanza`(루트 `.`) 아래 1계층부터 8계층까지의 내부 라이브러리 크레이트와 거버넌스 도구(`xtask`)로 총 **10종 멤버**를 유지합니다(`DQ-2`, `DQ-240`). 상위 계층 크레이트는 자신보다 낮은 계층 번호의 크레이트만 의존할 수 있으며, 동일 계층이나 상위 계층으로의 역방향 의존성은 허용되지 않습니다.
 
 ```text
-                        +-----------------------------+
-                        |   stanza (최상위 파사드)     |
-                        +--------------+--------------+
-                                       | (각 아크 완료 시 순차 재노출)
-          +----------------------------+----------------------------+
-          v                                                         v
-[CLI] stanza-cli                                       [거버넌스] xtask (독립 도구)
-          |
-          v
-[8계층] stanza-training  (모델 학습 루프, 데이터셋 준비, 체크포인트 저장)
+                        +-------------------------------------------+
+                        |   stanza (최상위 파사드 + 선택 피처 cli)    |
+                        |   src/lib.rs · src/cli/ · src/bin/stanza  |
+                        +---------------------+---------------------+
+                                              | (1~8계층 완결 재노출)
+          +-----------------------------------+-----------------------------------+
+          v                                                                       v
+[8계층] stanza-training  (학습 코어, 11종 트레이너, 평가기, UD L1~5, 릴리스)  [거버넌스] xtask (독립 도구)
           |
           v
 [7계층] stanza-query     (순수 Rust Semgrex, Ssurgeon, Tsurgeon, TokensRegex, UD Enhancer)
@@ -62,9 +60,9 @@
 [1계층] stanza-infra     (StanzaError, 버전·프로세서 상수, 기본 경로 해석, 결정론적 JSON/TOML, 진단 파사드)
 ```
 
-| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`training-3` 공식 동결 기준) | 주요 책임 |
+| 계층 | 크레이트 이름 | 담당 아크 | 상태 (`training-4` 완결 기준) | 주요 책임 |
 |---|---|---|---|---|
-| 최상위 파사드 | `stanza` (루트 `.`) | 전 아크 | 구축 완료 (1~8계층 최종 완결 개통) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출, `cuda`/`metal` 선택 피처 5·6·8계층 전달) |
+| 최상위 파사드 · CLI | `stanza` (루트 `.`) | 전 아크 · `training-4` | 구축 완료 (1~8계층 완결 개통 + `cli` 선택 피처·통합 `stanza` 바이너리) | 사용자 단일 진입점(`prelude` 없이 루트 직접 재노출, `default = []` 무오염, `cuda`/`metal` 선택 피처 전달, 비기본 `cli` 피처로 `src/cli/` 및 `src/bin/stanza.rs` 9대 서브커맨드 제공) |
 | 1계층 | `crates/stanza-infra` | `infra` | 구축 완료 (`infra-1`, `doc-1`~`training-1` 에러 확장, 동결) | 통합 에러(`E001`~`E099`, `E101`~`E104`, `E201`~`E205`, `E301`~`E303`, `E401`~`E406`, `E501`~`E502`, `E510`~`E512`), 상수, 기본 경로 해석, 직렬화 보조, 진단 |
 | 2계층 | `crates/stanza-doc` | `doc` | 구축 완료 (`doc-1`·`doc-2` 완결, 동결) | UD 핵심 문서 모델, 개체명·상호참조 모델, `to_dict`/`from_dict`, CoNLL-U 코덱, 구문 트리(`Tree`)·PTB 코덱, 어휘 사전 계층(`Vocab`·`MultiVocab`), CoNLL-U Level 1·2 구조 검증기 |
 | 3계층 | `crates/stanza-resources` | `resources` | 구축 완료 (`resources-1`·`resources-2` 9대 모듈 완결, 동결) | `DownloadMethod` 정본, 호스팅·환경 설정(`ResourceConfig`), 전체 언어 카탈로그(`LanguageCatalog`), 강타입 매니페스트(`ResourceManifest`), 로컬 캐시·인벤토리(`ResourceCache`), 순수 해석 엔진(`DownloadPlan`·`ResolvedPipelineResources`), 순수 Rust MD5 검증(`checksum`), 2단계 안전 ZIP 추출(`archive`), 동기 HTTP 전송 어댑터(`transport`), 원자적 다운로더·4계층 리소스 준비기(`download`) |
@@ -73,8 +71,7 @@
 | 6계층 | `crates/stanza-models` | `models` | 구축 완료 (`models-1`~`models-3` 15대 모듈 완결, 동결) | 4·5계층 및 HF/LoRA 격리 브릿지(`bridge`), 공통 어휘·번들·배칭(`common`), 순수 Rust `HfSubwordTokenizer`(`subword`), 핵심 UD 5종(`tokenize`, `mwt`, `pos`, `lemma`[`lemma::contextual` 포함], `depparse`), 응용 4종(`ner`, `sentiment`[`ModelType::Constituency` 개통], `langid`, `morphseg`), 구조·문서 2종(`constituency`[`TreeEmbedding` 포함], `coref`), 표준 11종 일괄 레지스트리(`registry`) |
 | 7계층 | `crates/stanza-query` | `query` | 구축 완료 (`query-1`·`query-2` 7대 모듈 완결, 동결) | 순수 Rust 패턴 매칭·구문 트리 및 의존 그래프 재작성·Enhanced UD 변환 엔진(`matcher`, `attr`, `tokensregex`, `semgrex`, `ssurgeon`, `tsurgeon`, `enhancer`) |
 | 8계층 | `crates/stanza-training` | `training` | 구축 완료 (`training-1`~`training-3` 9대 모듈 최종 완결, 동결) | `default_paths.py` 24종 경로(`paths`), Burn 참고 Candle 적응 공통 데이터 파이프라인(`dataset`)·학습 엔진 코어 및 보조 `ParamStore`/LoRA 확장(`engine`), 표준 평가기 스위트(`eval`, `confusion`), `O-1` 소비 UD Level 1~5 확장 검증기(`ud_validate`), 코퍼스 전처리·`Pretrain` 변환기(`prep`), `CharLm`·전체 11종 태스크(`tokenize`, `mwt`, `pos`, `lemma`[`LemmaClassifier` 포함], `depparse`, `ner`, `sentiment`[CNN·Constituency], `langid`, `morphseg`, `constituency`[+앙상블 빌더], `coref`) 트레이너(`trainers`), 일괄 `.pt`→`safetensors` 변환기 및 `resources_<ver>.json` 매니페스트 빌더(`release`) |
-| CLI | `crates/stanza-cli` | `training-4` (`cli`) | 예정 | 명령줄 인터페이스 선택 피처 및 바이너리 |
-| 거버넌스 | `xtask` | `infra` | 구축 완료 (`infra-1`) | 원장·`DD:`·금지 패턴·`unsafe` 검증 및 5단계 CI 실행기 |
+| 거버넌스 | `xtask` | `infra` · `training-4` | 구축 완료 (`infra-1`, `training-4` `--features cli` 교차 검증 연계) | 원장·`DD:`·금지 패턴·`unsafe` 검증 및 5단계 CI 실행기(기본 + `--features cli`) |
 
 ### 영구 기각 항목 (원장 `rejected.json`, 총 4종)
 
@@ -85,13 +82,14 @@
 
 ---
 
-## 3. 현재 구축된 크레이트 및 모듈 경계 (`training-3` 공식 동결 기준)
+## 3. 현재 구축된 크레이트 및 모듈 경계 (`training-4` 전체 8계층 + CLI 완결 기준)
 
-`infra-1`부터 `training-2`까지의 공식 동결 기준선 위에 8계층 `training` 아크 3차 페이즈(`training-3`)를 완결·공식 동결하여 **10종 멤버 워크스페이스**(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `crates/stanza-pipeline`, `crates/stanza-nn`, `crates/stanza-models`, `crates/stanza-query`, `crates/stanza-training`, `xtask`) 체제를 유지합니다. `crates/stanza-training`은 기존 8대 모듈(`paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`, `prep`, `trainers`)에 응용 4종(`ner`, `sentiment`, `langid`, `morphseg`)·구조/문서 2종(`constituency`[+앙상블 빌더], `coref`) 트레이너와 9번째 모듈 `release`(`convert`, `manifest`)를 증설하여 **최종 9대 모듈** 및 전체 11종 태스크 트레이너 구조를 완결했습니다. 최상위 `stanza` 파사드에는 8계층 최종 대표 기호 19종을 추가해 8계층 루트 대표 기호를 총 **51종**으로 완결 개통했고, 원장은 `DQ-239` 종료 전사까지 마쳐 총 **302건**(활성 이연 항목 **0건**)으로 공식 동결했습니다. 승인 외부 크레이트는 `training-3`에서도 신규 외부 크레이트를 **0종**으로 유지하여 총 **12종**(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`, `candle-core`, `candle-nn`, `safetensors`, `regex`) 체제를 보존했습니다(`DQ-198`, `DQ-200`, `DQ-212`, `DQ-213`, `DQ-215`, `DQ-216`, `DQ-225`, `DQ-227`, `DQ-228`, `DQ-237`, `DQ-239`).
+`infra-1`부터 `training-3`까지의 공식 동결 1~8계층 하위 크레이트(`crates/*`)를 **0줄 무수정**으로 보존한 상태에서 최종 마감 페이즈인 **`training-4`**(`cli` 선택 피처 및 통합 `stanza` 바이너리)를 완결하여 **10종 멤버 워크스페이스**(`stanza`, `crates/stanza-infra`, `crates/stanza-doc`, `crates/stanza-resources`, `crates/stanza-pipeline`, `crates/stanza-nn`, `crates/stanza-models`, `crates/stanza-query`, `crates/stanza-training`, `xtask`) 체제로 1~8계층 + CLI 전체 프로젝트를 마감했습니다. 원장은 `ENTRY_CARD_training_4.json` 병합 완료 기준 총 **315건**(활성 이연 항목 **0건**)이며, 승인 외부 크레이트는 최소 피처 `clap`(`v4.6.10`, `cli` 선택 피처 한정) 1종만 신규 편입해 총 **13종**(`thiserror`, `serde`, `serde_json`, `toml`, `directories`, `tracing`, `ureq`, `zip`, `candle-core`, `candle-nn`, `safetensors`, `regex`, `clap`)으로 마감했습니다(`DQ-240`~`DQ-250`).
 
-### 3.1 최상위 파사드 크레이트: `stanza` (`src/lib.rs`)
+### 3.1 최상위 파사드 및 통합 CLI 크레이트: `stanza` (`src/lib.rs`, `src/cli/`, `src/bin/stanza.rs`)
 
-- `DQ-5`, `DQ-29`, `DQ-32`, `DQ-43`, `DQ-58`, `DQ-72`, `DQ-86`, `DQ-97`, `DQ-115`, `DQ-132`, `DQ-145`, `DQ-157`, `DQ-167`, `DQ-183`, `DQ-195`, `DQ-213`, `DQ-225`, `DQ-237`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 공개 기호를 직접 재노출하며, 기본 CPU 경로(`default = []`)와 선택 가속 피처(`cuda = ["stanza-nn/cuda", "stanza-models/cuda", "stanza-training/cuda"]`, `metal = ["stanza-nn/metal", "stanza-models/metal", "stanza-training/metal"]`)를 전달합니다. 순수 CPU 크레이트인 `stanza-query`는 가속 피처에 편입하지 않습니다.
+- `DQ-5`, `DQ-29`, `DQ-32`, `DQ-43`, `DQ-58`, `DQ-72`, `DQ-86`, `DQ-97`, `DQ-115`, `DQ-132`, `DQ-145`, `DQ-157`, `DQ-167`, `DQ-183`, `DQ-195`, `DQ-213`, `DQ-225`, `DQ-237`, `DQ-240`, `DQ-250`에 따라 `stanza::prelude` 모듈을 신설하지 않고 루트 네임스페이스에서 1~8계층 공개 기호를 직접 재노출합니다.
+- 기본 피처(`default = []`)는 내부 8개 라이브러리 크레이트만 의존하여 `clap`과 `stanza` 바이너리가 전혀 유입되지 않으며, 선택 피처 `cli = ["dep:clap", "dep:serde", "dep:serde_json", "dep:toml", "dep:tracing"]`를 활성화할 때에만 `#[cfg(feature = "cli")] pub mod cli;`와 `[[bin]] name = "stanza"` (`src/bin/stanza.rs`)가 컴파일됩니다(`DQ-240`, `DQ-241`, `DQ-250`). 선택 가속 피처 `cuda`·`metal`은 5·6·8계층으로 전달합니다.
 - `training-3` 기준 공개 재노출 기호:
   - 1계층 에러·상수·경로·직렬화·진단: `StanzaError`, `Result`, `constants`, `CRATE_VERSION`, `STANZA_BASELINE_VERSION`, `RESOURCES_VERSION`, `ProcessorName`, `normalize_lang_code`, `paths`, `ENV_RESOURCES_DIR`, `resolve_resources_dir`, `default_resources_dir`, `serde`, `diag`
   - 2계층 문서·코덱·구문 트리·어휘 사전·구조 검증기 (`doc-1`·`doc-2` 완결 개통, 모듈 5종 및 타입·함수 31종): `doc`, `conll`, `tree`, `vocab`, `validate`, `Document`, `Sentence`, `Token`, `Word`, `Span`, `CorefChain`, `CorefMention`, `CorefAttachment`, `CorefWordIndex`, `TokenId`, `WordId`, `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`, `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, `ValidationLevel`, `ValidationOptions`, `ValidationIssue`, `ValidationReport`, `validate_conllu_str`, `validate_conllu_str_with_options`, `validate_conllu_file`, `validate_conllu_file_with_options`, `validate_document`, `validate_sentence`
@@ -101,7 +99,17 @@
   - 6계층 신경망 모델 및 표준 11종 프로세서 (`models-1`~`models-3` 최종 완결 개통, 모듈 1종 [`stanza::models` 15대 모듈 전체] 및 루트 대표 기호 총 29종): `models` (`pub use stanza_models as models`), `default_registry`, `register_models`, `default_pipeline_options`, `default_multilingual_options`, `TokenizerModel`, `MwtModel`, `PosModel`, `LemmaModel`, `DepparseModel`, `TokenizeProcessor`, `MwtProcessor`, `PosProcessor`, `LemmaProcessor`, `DepparseProcessor`, `HfSubwordTokenizer`, `LemmaClassifierModel`, `NerModel`, `SentimentModel`, `LangIdModel`, `MorphSegModel`, `NerProcessor`, `SentimentProcessor`, `LangIdProcessor`, `MorphSegProcessor`, `ConstituencyModel`, `ConstituencyProcessor`, `TreeEmbedding`, `CorefModel`, `CorefProcessor`
   - 7계층 순수 Rust 패턴 쿼리, 구문 트리·의존 그래프 재작성 및 UD 확장 변환 엔진 (`query-1`·`query-2` 완결 개통, 모듈 1종 [`stanza::query` 7대 모듈 `attr`, `enhancer`, `matcher`, `tokensregex`, `semgrex`, `ssurgeon`, `tsurgeon`] 및 루트 대표 기호 총 27종): `query` (`pub use stanza_query as query`), `TokensRegexPattern`, `TokensRegexMatcher`, `TokensRegexOptions`, `TokensRegexDocResult`, `GraphViewMode`, `SemgrexPattern`, `SemgrexMatcher`, `SemgrexOptions`, `SemgrexDocResult`, `SsurgeonPattern`, `SsurgeonRuleSet`, `SsurgeonRuleSpec`, `SsurgeonOptions`, `SsurgeonDocResult`, `TregexPattern`, `TregexMatcher`, `TregexOptions`, `TregexMatch`, `TsurgeonPattern`, `TsurgeonScript`, `TsurgeonRuleSpec`, `TsurgeonOptions`, `TsurgeonDocResult`, `UdEnhancer`, `UdEnhancerOptions`, `EnhancerLanguageRules`, `UdEnhancerDocResult`
   - 8계층 순수 Rust 학습 코어, 코퍼스 전처리·`Pretrain` 변환기, 전체 11종 태스크 트레이너, 표준 평가기 스위트, 확장 UD 검증기 및 릴리스 도구 (`training-1`~`training-3` 최종 완결 개통, 모듈 1종 [`stanza::training` 9대 모듈 `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`, `prep`, `trainers`, `release`] 및 루트 대표 기호 총 51종): `training` (`pub use stanza_training as training`), `TrainingPaths`, `Dataset`, `Batcher`, `DataLoader`, `DataLoaderConfig`, `TrainableModel`, `TrainStep`, `EvalStep`, `TrainingConfig`, `TrainingEngine`, `TrainingCheckpointer`, `EarlyStoppingConfig`, `TrainingReport`, `ConfusionMatrix`, `UdLanguageMetadata`, `UdExtendedValidationReport`, `PretrainBuildConfig`, `build_pretrain_from_text`, `CharLmTrainerConfig`, `CharLmTrainer`, `TokenizerTrainerConfig`, `TokenizerTrainer`, `MwtTrainerConfig`, `MwtTrainer`, `PosTrainerConfig`, `PosTrainer`, `LemmaTrainerConfig`, `LemmaTrainer`, `LemmaClassifierTrainerConfig`, `LemmaClassifierTrainer`, `DepparseTrainerConfig`, `DepparseTrainer`, `NerTrainerConfig`, `NerTrainer`, `SentimentTrainerConfig`, `SentimentTrainer`, `LangIdTrainerConfig`, `LangIdTrainer`, `MorphSegTrainerConfig`, `MorphSegTrainer`, `ConstituencyTrainerConfig`, `ConstituencyTrainer`, `build_constituency_ensemble`, `CorefTrainerConfig`, `CorefTrainer`, `BatchConvertConfig`, `BatchConvertReport`, `batch_convert_directory`, `ManifestBuildConfig`, `ManifestBuildReport`, `build_resource_manifest`
-- 기존 1~7계층 재노출을 그대로 보존하며, `cli` 선택 피처 및 바이너리 기호는 미구현 스텁으로 선노출하지 않고 차기 예정 페이즈인 `training-4`(`cli` 선택 피처 및 바이너리)에서 개통합니다.
+- 기존 1~8계층 기본 피처 재노출을 그대로 보존하면서 `#[cfg(feature = "cli")] pub mod cli;`와 통합 바이너리 `src/bin/stanza.rs`로 9대 서브커맨드 CLI를 제공합니다(`DQ-240`~`DQ-250`):
+  - **CLI 코어 (`src/cli/{mod,args,error,io,logging}.rs`, `src/bin/stanza.rs`)**: `clap v4.6.10`을 내부 격리하고 공개 타입(`CliExitCode` [`0` Success / `1` RuntimeError / `2` UsageError / `3` ValidationFailed], `CliErrorFormat` [`Text`/`Json`, `DD:` 비노출], `CliLogLevel`, `CliTracingSubscriber` [순수 `std` `stderr` 전용, 바이너리에서만 등록하여 `DQ-15` 준수], `CliContext` [순수 `Read`/`Write`/`ResourceTransport`/환경 클로저 주입], `run_cli`, `run_cli_with_context`, `parse_log_level_from_args`) 전부가 `Send + Sync`를 만족하며 파일 출력은 원자적 임시 파일 교체로 보호합니다.
+  - **9대 서브커맨드 (`src/cli/{resources,run,query,validate,eval,train/,release}.rs`)**:
+    1. `download` · 2. `list-installed` (`DQ-243`): 3계층 `DownloadOptions`·`ResourceCache::list_installed` 연계 및 `CliContext` 목 전송·환경 클로저 주입 지원.
+    3. `run` (별칭 `annotate`, `DQ-244`): 단일 `Pipeline` 및 `--multilingual` `MultilingualPipeline`, `--input-format text|conllu|pretokenized`, `--option <k=v>`(`str:` 강제 문자열 및 `Bool`→`Int`→유한 `Float`→`String` 추론), `--stream`/`--batch-size`, `--threads`, `--format conllu|json|text|ptb`(트리 누락 `E301`).
+    4. `query` (`DQ-245`): 7계층 6대 하위 명령(`tokensregex`, `semgrex`, `ssurgeon`, `tregex`, `tsurgeon`, `enhance`).
+    5. `validate` (`DQ-245`): 2·8계층 통합 UD CoNLL-U Level 1~5 검증(정상 `0`, 위반 검출 `3`, 오류 `1`).
+    6. `eval` (`DQ-246`): 8계층 9개 하위 명령(`conll18`, `evalb`, `ner`, `classification`, `mwt`, `lemma`, `morphseg`, `coref`, `confusion`).
+    7. `train` (`DQ-247`): 8계층 15개 하위 명령(`pretrain`, `charlm`, `tokenize`, `mwt`, `pos`, `lemma`, `lemma-classifier`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`, `constituency`, `constituency-ensemble`, `coref`), `--print-default-config [toml|json]`, 부분 `--config` 재귀 키 병합(미지 키 `UsageError` `2`), CLI 플래그 오버라이드, 태스크별 입력 포맷, 순수 환경 클로저 기반 `TrainingPaths` 조립.
+    8. `convert` · 9. `manifest` (`DQ-248`): 8계층 파일·디렉토리 자동 분기 `.pt`→`safetensors` 일괄 변환(`--continue-on-error` 시 전체 리포트 출력 후 실패 존재 시 종료 코드 `1`) 및 `--spec <toml|json>` 기반 `resources_<ver>.json` 릴리스 매니페스트 빌더(`ResourceManifest::validate()` 통과 후 원자적 저장).
+  - **오프라인 CLI E2E 통합 테스트 (`tests/cli_facade.rs`, `required-features = ["cli"]`)**: 인-프로세스 목 주입 테스트와 실제 컴파일 바이너리(`env!("CARGO_BIN_EXE_stanza")`) 프로세스 종단 간 검증을 수행합니다(`DQ-249`).
 
 ### 3.2 1계층 라이브러리: `crates/stanza-infra`
 
@@ -263,8 +271,8 @@
 
 ### 3.10 거버넌스 및 CI 도구: `xtask`
 
-- `DQ-9`에 따라 외부 의존성을 `serde`와 `serde_json` 두 종으로만 제한하고, 순수 Rust 렉서(`xtask/src/lexer.rs`)와 정적 스캐너(`xtask/src/scanner.rs`)를 통해 원장·소스 무결성을 검증합니다.
-- `doc-1`에서 `DQ-18`에 따라 프로덕션 정적 스캔에 `#[allow(deprecated)]`(공백·복합 인자·내부 속성 변형 포함)와 `#![feature(` 탐지를 편입했습니다.
+- `DQ-9`에 따라 외부 의존성을 `serde`와 `serde_json` 두 종으로만 제한하고, 순수 Rust 렉서(`xtask/src/lexer.rs`)와 정적 스캐너(`xtask/src/scanner.rs`)를 통해 원장·소스 무결성을 검증합니다(`src/bin/**/*.rs`와 `src/cli/**/*.rs`도 프로덕션 스캔 대상에 자동 포함).
+- `doc-1`에서 `DQ-18`에 따라 프로덕션 정적 스캔에 `#[allow(deprecated)]`(공백·복합 인자·내부 속성 변형 포함)와 `#![feature(` 탐지를 편입했고, `training-4`에서는 `DQ-250`에 따라 `xtask/src/ci.rs` 3~5단계에 루트 `stanza` 크레이트 `--features cli` 교차 검증(`clippy`, `test`, `doc`)을 비파괴적으로 연계했습니다.
 - `.cargo/config.toml`의 `xtask` 별칭을 통해 `cargo xtask check-ledger`와 `cargo xtask ci` 명령을 제공합니다.
 
 ---
@@ -311,7 +319,7 @@
 
 ### 4.2 `F-2`·`DQ-18` 시점 중립성 및 외부 의존성 격리 원칙
 
-- 공개 함수와 메서드의 반환 타입은 항상 `stanza_infra::Result<T>`를 사용하며, `serde_json::Value`, `serde_json::Error`, `toml::de::Error`, `ureq::Error`, `zip::result::ZipError`, `candle_core::Error`, `candle_core::Tensor`, `safetensors::SafeTensorError`, `regex::Regex`, `regex::Error` 같은 외부 크레이트의 구체 타입과 에러를 공개 시그니처나 `StanzaError` 공개 필드에 직접 노출하지 않습니다(`DQ-11`, `DQ-21`, `DQ-61`, `DQ-62`, `DQ-64`, `DQ-101`, `DQ-102`, `DQ-171`, `DQ-172`).
+- 공개 함수와 메서드의 반환 타입은 항상 `stanza_infra::Result<T>`를 사용하며, `serde_json::Value`, `serde_json::Error`, `toml::de::Error`, `ureq::Error`, `zip::result::ZipError`, `candle_core::Error`, `candle_core::Tensor`, `safetensors::SafeTensorError`, `regex::Regex`, `regex::Error`, `clap::Error` 같은 외부 크레이트의 구체 타입과 에러를 공개 시그니처나 `StanzaError` 공개 필드에 직접 노출하지 않습니다(`DQ-11`, `DQ-21`, `DQ-61`, `DQ-62`, `DQ-64`, `DQ-101`, `DQ-102`, `DQ-171`, `DQ-172`, `DQ-240`, `DQ-241`).
 - 표준 라이브러리 타입인 `std::io::Error`만 `StanzaError::Io`의 `#[source]` 필드로 예외 허용합니다.
 - 모든 외부 의존성은 워크스페이스 루트 `Cargo.toml`의 `[workspace.dependencies]` 한 곳에서만 선언하며, `[workspace.lints.rust]`에서 `unsafe_code = "deny"`, `missing_docs = "warn"`, `deprecated = "deny"`, `future_incompatible = { level = "deny", priority = -1 }`을 워크스페이스 전역에 상속합니다(`DQ-3`, `DQ-4`, `DQ-18`).
 - 표준 라이브러리(`std`)로 해결할 수 있는 기능은 신규 외부 크레이트 없이 직접 구현하며, 확장 가능한 공개 열거형과 옵션 구조체(`ConllReadOptions`, `ConllWriteOptions` 등)에는 `#[non_exhaustive]`를 기본 적용합니다(`DQ-18`).
@@ -341,6 +349,6 @@
    - 프로덕션 `.rs` 파일(`src/**`, `crates/*/src/**`, `#[cfg(test)]` 및 `tests/` 제외)의 `StanzaError::Unimplemented` 이연 ID 활성 상태 검증
    - 프로덕션 `.rs` 파일의 금지 패턴(`.unwrap()`, `panic!`, `todo!`, `unimplemented!`, `.unwrap_or_default()`, `let _ = `, 직전 줄 `// INVARIANT:` 없는 `.expect(`, `#[allow(deprecated)]`, `#![feature(`) 및 `unsafe` 출현(`#[allow(unsafe_code)]`, `unsafe {`, `unsafe fn`, `// SAFETY:` 누락) 정적 스캔
 2. **`cargo fmt --all -- --check`**: 워크스페이스 전역 코드 서식 일관성 확인
-3. **`cargo clippy --workspace --all-targets -- -D warnings`**: 모든 타겟(라이브러리, 바이너리, 단위·통합 테스트)의 경고 0건 확인
-4. **`cargo test --workspace`**: 워크스페이스 전체 단위·통합·문서 테스트 통과 확인
-5. **`RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`**: 공개 API 영어 Rustdoc 누락 및 내부 링크 깨짐 0건 확인
+3. **`cargo clippy --workspace --all-targets -- -D warnings`** 및 **`cargo clippy -p stanza --features cli --all-targets -- -D warnings`**: 기본 피처와 `cli` 선택 피처 모든 타겟(라이브러리, 바이너리, 단위·통합 테스트)의 경고 0건 확인(`DQ-250`)
+4. **`cargo test --workspace`** 및 **`cargo test -p stanza --features cli`**: 기본 피처 워크스페이스 전체 및 `cli` 선택 피처 단위·통합(`tests/cli_facade.rs`)·문서 테스트 통과 확인(`DQ-250`)
+5. **`RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`** 및 **`RUSTDOCFLAGS="-D warnings" cargo doc -p stanza --features cli --no-deps`**: 기본 피처 및 `cli` 선택 피처 공개 API 영어 Rustdoc 누락과 내부 링크 깨짐 0건 확인(`DQ-250`)

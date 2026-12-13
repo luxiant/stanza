@@ -40,6 +40,7 @@ candle-core = { version = "0.11", default-features = false }
 candle-nn = { version = "0.11", default-features = false }
 safetensors = "0.8"
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl", "unicode-gencat", "unicode-bool", "unicode-script"] }
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
 stanza-infra = { path = "crates/stanza-infra" }
 stanza-doc = { path = "crates/stanza-doc" }
 stanza-resources = { path = "crates/stanza-resources" }
@@ -60,10 +61,26 @@ workspace = true
 
 [features]
 default = []
+cli = ["dep:clap", "dep:serde", "dep:serde_json", "dep:toml", "dep:tracing"]
 cuda = ["stanza-nn/cuda", "stanza-models/cuda", "stanza-training/cuda"]
 metal = ["stanza-nn/metal", "stanza-models/metal", "stanza-training/metal"]
 
+[[bin]]
+name = "stanza"
+path = "src/bin/stanza.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_facade"
+path = "tests/cli_facade.rs"
+required-features = ["cli"]
+
 [dependencies]
+clap = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+toml = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
 stanza-infra.workspace = true
 stanza-doc.workspace = true
 stanza-resources.workspace = true

@@ -77,6 +77,11 @@
 // DD:DQ-195 — Complete layer-7 facade with 7-module query surface and 13 Tregex/Tsurgeon/UD Enhancer root re-exports (27 total) without prelude.
 // DD:DQ-213 — Open layer-8 stage-1 facade with training module and 16 core training/eval/UD-validation root re-exports without prelude.
 // DD:DQ-225 — Open layer-8 stage-2 facade adding 16 Pretrain/CharLm/core-UD trainer root re-exports (32 total) without prelude.
+// DD:DQ-240 — Conditionally exposes the optional cli module without adding a prelude or polluting default features.
+// DD:DQ-250 — Keeps default facade exports unchanged while gating pub mod cli behind feature = "cli".
+
+#[cfg(feature = "cli")]
+pub mod cli;
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
