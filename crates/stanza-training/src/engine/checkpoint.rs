@@ -34,6 +34,8 @@ const BEST_DIR_NAME: &str = "best";
 const CHECKPOINTS_DIR_NAME: &str = "checkpoints";
 const MODEL_SUBDIR_NAME: &str = "model";
 const OPTIMIZER_SUBDIR_NAME: &str = "optimizer";
+const AUX_MODEL_SUBDIR_NAME: &str = "aux_model";
+const AUX_OPTIMIZER_SUBDIR_NAME: &str = "aux_optimizer";
 const MANIFEST_FILENAME: &str = "training_state.json";
 const STEP_RNG_DOMAIN_SALT: u64 = 0x51A2_57E9_0000_0003;
 
@@ -173,6 +175,9 @@ pub struct TrainingStateManifest {
     pub epoch_metric: Option<f64>,
     /// Serialized learning-rate scheduler state, if a scheduler was active.
     pub scheduler_state: Option<SchedulerState>,
+    /// Serialized auxiliary learning-rate scheduler state (e.g., LoRA differential LR), if active.
+    #[serde(default)]
+    pub aux_scheduler_state: Option<SchedulerState>,
     /// Serialized early-stopping runtime state.
     pub early_stopping_state: EarlyStoppingState,
     /// Deterministic PRNG cursor for reproducible resume.
@@ -194,6 +199,7 @@ impl TrainingStateManifest {
             best_epoch: None,
             epoch_metric: None,
             scheduler_state: None,
+            aux_scheduler_state: None,
             early_stopping_state: EarlyStoppingState::new(),
             rng_cursor,
             extra_metadata: BTreeMap::new(),
@@ -211,6 +217,10 @@ pub struct LoadedTrainingSnapshot {
     pub model_checkpoint: Checkpoint,
     /// Restored per-parameter optimizer moment buffers and counters.
     pub optimizer_state: OptimizerState,
+    /// Optional restored auxiliary checkpoint (e.g., LoRA weights) when persisted in the snapshot.
+    pub aux_checkpoint: Option<Checkpoint>,
+    /// Optional restored auxiliary optimizer state when persisted in the snapshot.
+    pub aux_optimizer_state: Option<OptimizerState>,
 }
 
 /// Manages dual-layout atomic persistence (`best/` + `checkpoints/`) and snapshot retention.
@@ -267,6 +277,17 @@ impl TrainingCheckpointer {
 
     /// Atomically persists the inference-ready `best/` canonical `safetensors` bundle.
     pub fn save_best_bundle(&self, checkpoint: &Checkpoint) -> Result<PathBuf> {
+        self.save_best_bundle_with_aux(checkpoint, None)
+    }
+
+    /// Atomically persists the inference-ready `best/` bundle together with an optional companion
+    /// auxiliary checkpoint file (such as `bert_lora.safetensors`).
+    pub fn save_best_bundle_with_aux(
+        &self,
+        checkpoint: &Checkpoint,
+        aux_companion: Option<(&str, &Checkpoint)>,
+    ) -> Result<PathBuf> {
+        // DD:DQ-216 — Stages main bundle and optional companion LoRA safetensors together for atomic swap.
         fs::create_dir_all(&self.root_dir).map_err(|err| {
             StanzaError::io(
                 "create checkpoint root directory",
@@ -279,6 +300,18 @@ impl TrainingCheckpointer {
         let mut guard = TempDirCleanupGuard::new(staging.clone());
 
         save_checkpoint(&staging, checkpoint)?;
+        if let Some((filename, aux_ckpt)) = aux_companion {
+            if filename.trim().is_empty()
+                || filename.contains('/')
+                || filename.contains('\\')
+                || filename.contains("..")
+            {
+                return Err(StanzaError::training(format!(
+                    "invalid auxiliary checkpoint filename '{filename}'"
+                )));
+            }
+            save_checkpoint(staging.join(filename), aux_ckpt)?;
+        }
         replace_dir_atomically(&staging, &target)?;
         guard.disarm();
         Ok(target)
@@ -289,6 +322,19 @@ impl TrainingCheckpointer {
         &self,
         checkpoint: &Checkpoint,
         optimizer_state: &OptimizerState,
+        manifest: &TrainingStateManifest,
+    ) -> Result<PathBuf> {
+        self.save_snapshot_with_aux(checkpoint, optimizer_state, None, None, manifest)
+    }
+
+    /// Atomically persists a full resumable snapshot including optional auxiliary weights and
+    /// auxiliary optimizer state (e.g., for LoRA fine-tuning), then applies retention pruning.
+    pub fn save_snapshot_with_aux(
+        &self,
+        checkpoint: &Checkpoint,
+        optimizer_state: &OptimizerState,
+        aux_checkpoint: Option<&Checkpoint>,
+        aux_optimizer_state: Option<&OptimizerState>,
         manifest: &TrainingStateManifest,
     ) -> Result<PathBuf> {
         let checkpoints_root = self.checkpoints_dir();
@@ -308,6 +354,15 @@ impl TrainingCheckpointer {
         let optim_dir = staging.join(OPTIMIZER_SUBDIR_NAME);
         save_checkpoint(&model_dir, checkpoint)?;
         optimizer_state.save_checkpoint(&optim_dir)?;
+
+        if let Some(aux_ckpt) = aux_checkpoint {
+            let aux_model_dir = staging.join(AUX_MODEL_SUBDIR_NAME);
+            save_checkpoint(&aux_model_dir, aux_ckpt)?;
+        }
+        if let Some(aux_opt) = aux_optimizer_state {
+            let aux_optim_dir = staging.join(AUX_OPTIMIZER_SUBDIR_NAME);
+            aux_opt.save_checkpoint(&aux_optim_dir)?;
+        }
 
         let manifest_path = staging.join(MANIFEST_FILENAME);
         write_json_file_atomic(&manifest_path, manifest)?;
@@ -340,10 +395,25 @@ impl TrainingCheckpointer {
         let optimizer_state =
             OptimizerState::load_checkpoint(dir.join(OPTIMIZER_SUBDIR_NAME), &load_opts)?;
 
+        let aux_model_dir = dir.join(AUX_MODEL_SUBDIR_NAME);
+        let aux_checkpoint = if aux_model_dir.exists() {
+            Some(load_checkpoint(&aux_model_dir, &load_opts)?)
+        } else {
+            None
+        };
+        let aux_optim_dir = dir.join(AUX_OPTIMIZER_SUBDIR_NAME);
+        let aux_optimizer_state = if aux_optim_dir.exists() {
+            Some(OptimizerState::load_checkpoint(&aux_optim_dir, &load_opts)?)
+        } else {
+            None
+        };
+
         Ok(LoadedTrainingSnapshot {
             manifest,
             model_checkpoint,
             optimizer_state,
+            aux_checkpoint,
+            aux_optimizer_state,
         })
     }
 

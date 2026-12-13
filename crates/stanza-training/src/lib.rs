@@ -1,13 +1,16 @@
 #![deny(unsafe_code)]
-//! Layer-8 pure-Rust training engine core, workspace paths, evaluators, and extended UD validation.
+//! Layer-8 pure-Rust training engine, corpus preprocessing, auxiliary/UD trainers, evaluators, and extended UD validation.
 //!
 //! Adapts Burn's composable dataset, step separation, checkpointer, and early-stopping patterns to
 //! the workspace's layer-5 Candle backend (`ParamStore`, `GradStore`, `ExecutionMode`,
 //! `DeterministicRng`) while maintaining strictly unidirectional dependencies on layers 1–7.
+//! Exposes 8 modules: `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`,
+//! `prep`, and `trainers` (`common`, `charlm`, `tokenize`, `mwt`, `pos`, `lemma`, `depparse`).
 
 // DD:DQ-4 — Enforces memory safety at the crate root via deny(unsafe_code).
 // DD:DQ-198 — Establishes layer-8 crates/stanza-training with unidirectional layer 1–7 dependencies.
 // DD:DQ-200 — Isolates third-party concrete types and maintains Send + Sync public contracts.
+// DD:DQ-216 — Exposes stage-2 corpus preprocessing, Pretrain builder, CharLm, and core UD 5 trainers across 8 crate modules.
 
 /// Deterministic confusion matrix aggregation and `confusion.py`-compatible rendering.
 pub mod confusion;
@@ -19,6 +22,10 @@ pub mod engine;
 pub mod eval;
 /// 24 canonical training and dataset workspace paths matching Stanford Stanza `default_paths.py`.
 pub mod paths;
+/// Corpus preprocessing utilities and static pretrained word-vector (`Pretrain`) builders.
+pub mod prep;
+/// Task-specific neural model trainers built atop the Burn-to-Candle training engine.
+pub mod trainers;
 /// Extended Universal Dependencies CoNLL-U Level 1–5 validator consuming deferred item `O-1`.
 pub mod ud_validate;
 
@@ -60,6 +67,35 @@ pub use paths::{
     ENV_NERBASE, ENV_POS_DATA_DIR, ENV_SENTIMENT_BASE, ENV_SENTIMENT_DATA_DIR,
     ENV_STANZA_EXTERN_DIR, ENV_TOKENIZE_DATA_DIR, ENV_UDBASE, ENV_UDBASE_GIT, ENV_WORDVEC_DIR,
     TrainingPaths,
+};
+pub use prep::{
+    AnnotationStripTarget, CorpusSplit, CorpusSplitOptions, CorpusTransformConfig,
+    PretrainBuildConfig, PretrainBuildReport, build_pretrain_from_reader, build_pretrain_from_text,
+    convert_pretrain_checkpoint, extract_text_from_document, load_conllu_corpus,
+    load_conllu_corpus_str, split_document_sentences, split_items, strip_annotations,
+    transform_document,
+};
+pub use trainers::{
+    CharLmBatch, CharLmBatcher, CharLmDataset, CharLmSequenceSample, CharLmTrainer,
+    CharLmTrainerConfig, CharLmTrainingReport, DEFAULT_PRETRAIN_CUTOFF_THRESHOLD,
+    DEFAULT_WORD_CUTOFF, DepparseBatch, DepparseBatcher, DepparseDataset, DepparseSentenceSample,
+    DepparseTrainer, DepparseTrainerConfig, DepparseTrainingReport, LemmaBatch, LemmaBatcher,
+    LemmaClassifierBatch, LemmaClassifierBatcher, LemmaClassifierDataset, LemmaClassifierExample,
+    LemmaClassifierTrainer, LemmaClassifierTrainerConfig, LemmaClassifierTrainingReport,
+    LemmaDataset, LemmaExample, LemmaTrainer, LemmaTrainerConfig, LemmaTrainingReport,
+    LrScheduleConfig, MwtBatch, MwtBatcher, MwtDataset, MwtExample, MwtTrainer, MwtTrainerConfig,
+    MwtTrainingReport, OptimizerConfig, ParamGroupRule, PlateauMode, PosBatch, PosBatcher,
+    PosDataset, PosSentenceSample, PosTrainer, PosTrainerConfig, PosTrainingReport, TokenizerBatch,
+    TokenizerBatcher, TokenizerDataset, TokenizerSample, TokenizerTrainer, TokenizerTrainerConfig,
+    TokenizerTrainingReport, XPOS_AUTO_COMPOSITE_THRESHOLD, XPOS_COMPOSITE_SEPARATORS,
+    XposVocabMode, attach_contextual_classifiers, build_char_vocab_from_words, build_charlm_vocab,
+    build_depparse_vocab, build_frequency_vocab, build_lemma_pos_dict, build_lemma_vocabs,
+    build_lora_contextual_embedder, build_lr_scheduler, build_mwt_expansion_dict, build_mwt_vocab,
+    build_optimizer, build_pos_vocab, build_tokenizer_lexicon, build_tokenizer_vocab,
+    build_training_engine, build_word_vocab_with_unk_drop, check_has_informative_lemmas,
+    choose_simplest_xpos_vocab, export_lora_checkpoint, extract_lemma_examples,
+    extract_mwt_examples, harmonic_mean, mwts_composed_of_words, resolve_compute_device,
+    resolve_word_cutoff, select_pos_primary_metric,
 };
 pub use ud_validate::{
     UD_LEVEL3_TESTIDS, UD_LEVEL4_TESTIDS, UD_LEVEL5_TESTIDS, UD_METADATA_FILES,

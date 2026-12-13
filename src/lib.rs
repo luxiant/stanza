@@ -41,12 +41,16 @@
 //! `SsurgeonDocResult`, `TregexPattern`, `TregexMatcher`, `TregexOptions`, `TregexMatch`,
 //! `TsurgeonPattern`, `TsurgeonScript`, `TsurgeonRuleSpec`, `TsurgeonOptions`,
 //! `TsurgeonDocResult`, `UdEnhancer`, `UdEnhancerOptions`, `EnhancerLanguageRules`, and
-//! `UdEnhancerDocResult`), and the layer-8 stage-1 training foundation surface (`training`
-//! exposing all 6 stage-1 modules `paths`, `dataset`, `engine`, `eval`, `confusion`, and
-//! `ud_validate`, plus 16 root re-exports: `TrainingPaths`, `Dataset`, `Batcher`, `DataLoader`,
+//! `UdEnhancerDocResult`), and the layer-8 stage-2 training surface (`training` exposing all
+//! 8 stage-2 modules `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`, `prep`,
+//! and `trainers`, plus 32 root re-exports: `TrainingPaths`, `Dataset`, `Batcher`, `DataLoader`,
 //! `DataLoaderConfig`, `TrainableModel`, `TrainStep`, `EvalStep`, `TrainingConfig`,
 //! `TrainingEngine`, `TrainingCheckpointer`, `EarlyStoppingConfig`, `TrainingReport`,
-//! `ConfusionMatrix`, `UdLanguageMetadata`, and `UdExtendedValidationReport`).
+//! `ConfusionMatrix`, `UdLanguageMetadata`, `UdExtendedValidationReport`, `PretrainBuildConfig`,
+//! `build_pretrain_from_text`, `CharLmTrainerConfig`, `CharLmTrainer`, `TokenizerTrainerConfig`,
+//! `TokenizerTrainer`, `MwtTrainerConfig`, `MwtTrainer`, `PosTrainerConfig`, `PosTrainer`,
+//! `LemmaTrainerConfig`, `LemmaTrainer`, `LemmaClassifierTrainerConfig`,
+//! `LemmaClassifierTrainer`, `DepparseTrainerConfig`, and `DepparseTrainer`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -67,6 +71,7 @@
 // DD:DQ-183 — Open layer-7 stage-1 facade with query module and 14 TokensRegex/Semgrex/Ssurgeon root re-exports without prelude.
 // DD:DQ-195 — Complete layer-7 facade with 7-module query surface and 13 Tregex/Tsurgeon/UD Enhancer root re-exports (27 total) without prelude.
 // DD:DQ-213 — Open layer-8 stage-1 facade with training module and 16 core training/eval/UD-validation root re-exports without prelude.
+// DD:DQ-225 — Open layer-8 stage-2 facade adding 16 Pretrain/CharLm/core-UD trainer root re-exports (32 total) without prelude.
 
 pub use stanza_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
@@ -124,7 +129,11 @@ pub use stanza_resources::{
 };
 pub use stanza_training as training;
 pub use stanza_training::{
-    Batcher, ConfusionMatrix, DataLoader, DataLoaderConfig, Dataset, EarlyStoppingConfig, EvalStep,
-    TrainStep, TrainableModel, TrainingCheckpointer, TrainingConfig, TrainingEngine, TrainingPaths,
-    TrainingReport, UdExtendedValidationReport, UdLanguageMetadata,
+    Batcher, CharLmTrainer, CharLmTrainerConfig, ConfusionMatrix, DataLoader, DataLoaderConfig,
+    Dataset, DepparseTrainer, DepparseTrainerConfig, EarlyStoppingConfig, EvalStep,
+    LemmaClassifierTrainer, LemmaClassifierTrainerConfig, LemmaTrainer, LemmaTrainerConfig,
+    MwtTrainer, MwtTrainerConfig, PosTrainer, PosTrainerConfig, PretrainBuildConfig,
+    TokenizerTrainer, TokenizerTrainerConfig, TrainStep, TrainableModel, TrainingCheckpointer,
+    TrainingConfig, TrainingEngine, TrainingPaths, TrainingReport, UdExtendedValidationReport,
+    UdLanguageMetadata, build_pretrain_from_text,
 };

@@ -1202,7 +1202,9 @@ impl PosModel {
                     .as_ref()
                     .ok_or_else(|| StanzaError::model(POS_MODEL_KIND, "missing backward CharLm"))?;
 
-                let fwd_reps = fwd.build_char_representation(&sorted_sents, mode, None)?;
+                // DD:DQ-216 — Evaluate frozen CharLm in Eval mode to avoid dropout E404 and graph accumulation.
+                let fwd_reps =
+                    fwd.build_char_representation(&sorted_sents, ExecutionMode::Eval, None)?;
                 let fwd_transformed = if let Some(tr) = &self.charmodel_forward_transform {
                     fwd_reps
                         .iter()
@@ -1218,7 +1220,8 @@ impl PosModel {
                 }
                 packed_inputs.push(fwd_packed.data().clone());
 
-                let bwd_reps = bwd.build_char_representation(&sorted_sents, mode, None)?;
+                let bwd_reps =
+                    bwd.build_char_representation(&sorted_sents, ExecutionMode::Eval, None)?;
                 let bwd_transformed = if let Some(tr) = &self.charmodel_backward_transform {
                     bwd_reps
                         .iter()

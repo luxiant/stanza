@@ -1397,7 +1397,9 @@ impl DepparseModel {
                 })?;
                 // Upstream depparse prepends "\n" as the neutral ROOT word for CharLm.
                 let charlm_texts = build_rooted_word_texts(&sorted_sents, "\n");
-                let fwd_reps = fwd.build_char_representation(&charlm_texts, mode, None)?;
+                // DD:DQ-216 — Evaluate frozen CharLm in Eval mode to avoid dropout E404 and graph accumulation.
+                let fwd_reps =
+                    fwd.build_char_representation(&charlm_texts, ExecutionMode::Eval, None)?;
                 let fwd_padded = pad_sentence_tensors(&fwd_reps, max_len, &self.device)?;
                 let fwd_packed = pack_padded_sequence(&fwd_padded, &sorted_lens, true, true)?;
                 if reference_packed.is_none() {
@@ -1405,7 +1407,8 @@ impl DepparseModel {
                 }
                 packed_inputs.push(fwd_packed.data().clone());
 
-                let bwd_reps = bwd.build_char_representation(&charlm_texts, mode, None)?;
+                let bwd_reps =
+                    bwd.build_char_representation(&charlm_texts, ExecutionMode::Eval, None)?;
                 let bwd_padded = pad_sentence_tensors(&bwd_reps, max_len, &self.device)?;
                 let bwd_packed = pack_padded_sequence(&bwd_padded, &sorted_lens, true, true)?;
                 packed_inputs.push(bwd_packed.data().clone());

@@ -576,10 +576,21 @@ impl LemmaNeuralCore {
         ctx_mask: &Tensor,
         mode: ExecutionMode,
     ) -> Result<(Tensor, Tensor, Tensor, Tensor, Tensor)> {
-        let w_ih = self.dec_weight_ih.as_eval_tensor().t()?;
-        let w_hh = self.dec_weight_hh.as_eval_tensor().t()?;
-        let b_ih = self.dec_bias_ih.as_eval_tensor();
-        let b_hh = self.dec_bias_hh.as_eval_tensor();
+        // DD:DQ-216 — Branch decoder LSTM parameters on ExecutionMode so training gradients flow cleanly.
+        let (w_ih, w_hh, b_ih, b_hh) = match mode {
+            ExecutionMode::Train => (
+                self.dec_weight_ih.as_tensor().t()?,
+                self.dec_weight_hh.as_tensor().t()?,
+                self.dec_bias_ih.as_tensor(),
+                self.dec_bias_hh.as_tensor(),
+            ),
+            ExecutionMode::Eval => (
+                self.dec_weight_ih.as_eval_tensor().t()?,
+                self.dec_weight_hh.as_eval_tensor().t()?,
+                self.dec_bias_ih.as_eval_tensor(),
+                self.dec_bias_hh.as_eval_tensor(),
+            ),
+        };
 
         let gates = step_emb
             .matmul(&w_ih)?

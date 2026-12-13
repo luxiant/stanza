@@ -666,6 +666,32 @@
         "CoNLL F1",
         "LEA"
       ]
+    },
+    {
+      "id": "term:ud-trainer-pipeline",
+      "title": "핵심 UD 5종 트레이너 파이프라인 (Core UD Trainer Pipeline)",
+      "phase": "training-2",
+      "date": "2026-12-13",
+      "summary": "Pretrain·전/후방 CharLm 기반 표현과 Burn→Candle 공통 학습 엔진 위에서 tokenize, mwt, pos, lemma, depparse 5종 모델을 순차 학습·검증하고 Pipeline 즉시 적재 가능한 safetensors 번들을 산출하는 8계층 학습 파이프라인입니다.",
+      "definition": "crates/stanza-training/src/trainers/에 구현된 TokenizerTrainer, MwtTrainer, PosTrainer, LemmaTrainer, DepparseTrainer 체계로, CoNLL-U 골드 코퍼스로부터 어휘 구축, 데이터셋·배치 조립, 중단·재개 학습, CoNLL-18 공식 지표 검증, 그리고 6계층 프로세서와 4계층 Pipeline에 즉시 투입되는 정본 safetensors 번들 저장을 종단 간으로 수행합니다.",
+      "aliases": [
+        "Core UD trainers",
+        "UD training pipeline",
+        "tokenize/mwt/pos/lemma/depparse trainers"
+      ]
+    },
+    {
+      "id": "term:contextual-lemma-trainer",
+      "title": "문맥 표제어 분류기 학습 및 병합 (Contextual Lemma Trainer)",
+      "phase": "training-2",
+      "date": "2026-12-13",
+      "summary": "동형이의어 등 문맥 의존 표제어 대상 단어에 대해 LemmaClassifierModel(BiLSTM·Multi-Head Self-Attention·Transformer)을 학습하고 주 LemmaModel 정본 번들의 contextual.{i}.* 네임스페이스로 병합하는 8계층 학습·패키징 절차입니다.",
+      "definition": "crates/stanza-training/src/trainers/lemma.rs의 LemmaClassifierTrainer와 attach_contextual_classifiers 조합으로, 대상 단어(target_words)·품사(target_upos) 필터에 해당하는 문맥 표본으로 분류기를 학습·검증한 뒤 DQ-159 정본 safetensors 번들 규약에 맞추어 주 표제어 번들에 병합함으로써 LemmaProcessor의 역순 우선순위 문맥 표제어 갱신 경로를 완결합니다.",
+      "aliases": [
+        "LemmaClassifierTrainer",
+        "contextual lemmatizer training",
+        "attach_contextual_classifiers"
+      ]
     }
   ]
 }

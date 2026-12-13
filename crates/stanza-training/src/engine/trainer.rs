@@ -61,6 +61,37 @@ pub trait TrainableModel: Send + Sync {
         let _report = checkpoint.load_into_store(self.param_store(), true)?;
         Ok(())
     }
+
+    /// Optional auxiliary [`ParamStore`] trained jointly with [`Self::param_store`] (e.g., LoRA adapters).
+    fn aux_param_store(&self) -> Option<&ParamStore> {
+        None
+    }
+
+    /// Companion filename written inside `best/` when [`Self::export_aux_checkpoint`] returns `Some`.
+    fn aux_best_filename(&self) -> &'static str {
+        "bert_lora.safetensors"
+    }
+
+    /// Exports detached parameter snapshots for [`Self::aux_param_store`], if present.
+    fn export_aux_checkpoint(&self) -> Result<Option<Checkpoint>> {
+        let Some(store) = self.aux_param_store() else {
+            return Ok(None);
+        };
+        let mut checkpoint = Checkpoint::new(CheckpointFormat::SafetensorsFile)
+            .with_metadata(CheckpointMetadata::new().with_model_kind("bert_lora"));
+        for (name, tensor) in store.export_tensors()? {
+            checkpoint.insert_tensor(name, tensor);
+        }
+        Ok(Some(checkpoint))
+    }
+
+    /// Loads auxiliary parameter tensors strictly from `checkpoint` into [`Self::aux_param_store`].
+    fn load_aux_checkpoint(&self, checkpoint: &Checkpoint) -> Result<()> {
+        if let Some(store) = self.aux_param_store() {
+            let _report = checkpoint.load_into_store(store, true)?;
+        }
+        Ok(())
+    }
 }
 
 /// Output produced by a single training micro-batch forward pass.
@@ -387,7 +418,42 @@ impl TrainingEngine {
         &mut self,
         model: &M,
         optimizer: &mut dyn Optimizer,
+        scheduler: Option<&mut dyn LrScheduler>,
+        train_loader: &dyn EpochDataLoader<B>,
+        eval_loader: Option<&dyn EpochDataLoader<B>>,
+        resume_from: Option<&Path>,
+    ) -> Result<TrainingReport>
+    where
+        M: TrainStep<B> + EvalStep<B>,
+    {
+        self.fit_or_resume_with_aux(
+            model,
+            optimizer,
+            scheduler,
+            None,
+            None,
+            train_loader,
+            eval_loader,
+            resume_from,
+        )
+    }
+
+    /// Runs training or resumes with an optional auxiliary optimizer and scheduler for joint
+    /// differential fine-tuning of [`TrainableModel::aux_param_store`] (such as `bert_lora`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StanzaError::Training`] (`E510`) if the configuration is invalid, total trainable
+    /// parameters are zero, an auxiliary optimizer is supplied without an auxiliary `ParamStore`,
+    /// or a non-finite loss/gradient triggers `FailFast`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn fit_or_resume_with_aux<M, B>(
+        &mut self,
+        model: &M,
+        optimizer: &mut dyn Optimizer,
         mut scheduler: Option<&mut dyn LrScheduler>,
+        mut aux_optimizer: Option<&mut dyn Optimizer>,
+        mut aux_scheduler: Option<&mut dyn LrScheduler>,
         train_loader: &dyn EpochDataLoader<B>,
         eval_loader: Option<&dyn EpochDataLoader<B>>,
         resume_from: Option<&Path>,
@@ -396,8 +462,21 @@ impl TrainingEngine {
         M: TrainStep<B> + EvalStep<B>,
     {
         // DD:DQ-203 — Validates config and rejects zero trainable parameters with E510 upfront.
+        // DD:DQ-216 — Supports optional auxiliary ParamStore (e.g., LoRA) with differential optimizer and companion best/ save.
         self.config.validate()?;
-        let trainable_params = model.param_store().trainable_param_count()?;
+        let primary_trainable = model.param_store().trainable_param_count()?;
+        let aux_trainable = match model.aux_param_store() {
+            Some(store) => store.trainable_param_count()?,
+            None => {
+                if aux_optimizer.is_some() {
+                    return Err(StanzaError::training(
+                        "auxiliary optimizer supplied for a model without an auxiliary ParamStore",
+                    ));
+                }
+                0
+            }
+        };
+        let trainable_params = primary_trainable.saturating_add(aux_trainable);
         if trainable_params == 0 {
             return Err(StanzaError::training(
                 "cannot run TrainingEngine on a model with zero trainable parameters",
@@ -432,6 +511,22 @@ impl TrainingEngine {
             {
                 sched.load_state(sched_state)?;
                 optimizer.set_learning_rate(sched.current_lr())?;
+            }
+            if let Some(aux_ckpt) = &snapshot.aux_checkpoint {
+                model.load_aux_checkpoint(aux_ckpt)?;
+            }
+            if let (Some(aux_opt), Some(aux_opt_state)) =
+                (aux_optimizer.as_deref_mut(), &snapshot.aux_optimizer_state)
+            {
+                aux_opt.load_state(aux_opt_state)?;
+            }
+            if let (Some(aux_opt), Some(aux_sched), Some(aux_sched_state)) = (
+                aux_optimizer.as_deref_mut(),
+                aux_scheduler.as_deref_mut(),
+                &snapshot.manifest.aux_scheduler_state,
+            ) {
+                aux_sched.load_state(aux_sched_state)?;
+                aux_opt.set_learning_rate(aux_sched.current_lr())?;
             }
             completed_epochs = snapshot.manifest.epoch;
             start_epoch = completed_epochs.saturating_add(1);
@@ -556,6 +651,11 @@ impl TrainingEngine {
                     };
 
                     let step_stats = optimizer.step(model.param_store(), &grads)?;
+                    if let (Some(aux_store), Some(aux_opt)) =
+                        (model.aux_param_store(), aux_optimizer.as_deref_mut())
+                    {
+                        let _aux_stats = aux_opt.step(aux_store, &grads)?;
+                    }
                     drop(grads);
 
                     global_step = step_stats.global_step;
@@ -569,11 +669,17 @@ impl TrainingEngine {
                     accum_loss_sum = 0.0;
                     accum_items = 0;
 
-                    if !self.config.step_scheduler_on_eval
-                        && let Some(sched) = scheduler.as_deref_mut()
-                    {
-                        let next_lr = sched.step(None)?;
-                        optimizer.set_learning_rate(next_lr)?;
+                    if !self.config.step_scheduler_on_eval {
+                        if let Some(sched) = scheduler.as_deref_mut() {
+                            let next_lr = sched.step(None)?;
+                            optimizer.set_learning_rate(next_lr)?;
+                        }
+                        if let (Some(aux_opt), Some(aux_sched)) =
+                            (aux_optimizer.as_deref_mut(), aux_scheduler.as_deref_mut())
+                        {
+                            let next_lr = aux_sched.step(None)?;
+                            aux_opt.set_learning_rate(next_lr)?;
+                        }
                     }
 
                     self.emit(&TrainingEvent::TrainStep {
@@ -608,7 +714,11 @@ impl TrainingEngine {
                             epoch_is_best = true;
                             if let Some(ck) = &self.checkpointer {
                                 let ckpt = model.export_checkpoint()?;
-                                let saved_path = ck.save_best_bundle(&ckpt)?;
+                                let aux_ckpt = model.export_aux_checkpoint()?;
+                                let saved_path = ck.save_best_bundle_with_aux(
+                                    &ckpt,
+                                    aux_ckpt.as_ref().map(|c| (model.aux_best_filename(), c)),
+                                )?;
                                 self.emit(&TrainingEvent::CheckpointSaved {
                                     epoch,
                                     global_step,
@@ -664,7 +774,11 @@ impl TrainingEngine {
                     epoch_is_best = true;
                     if let Some(ck) = &self.checkpointer {
                         let ckpt = model.export_checkpoint()?;
-                        let saved_path = ck.save_best_bundle(&ckpt)?;
+                        let aux_ckpt = model.export_aux_checkpoint()?;
+                        let saved_path = ck.save_best_bundle_with_aux(
+                            &ckpt,
+                            aux_ckpt.as_ref().map(|c| (model.aux_best_filename(), c)),
+                        )?;
                         self.emit(&TrainingEvent::CheckpointSaved {
                             epoch,
                             global_step,
@@ -695,7 +809,11 @@ impl TrainingEngine {
                     epoch_is_best = true;
                     if let Some(ck) = &self.checkpointer {
                         let ckpt = model.export_checkpoint()?;
-                        let saved_path = ck.save_best_bundle(&ckpt)?;
+                        let aux_ckpt = model.export_aux_checkpoint()?;
+                        let saved_path = ck.save_best_bundle_with_aux(
+                            &ckpt,
+                            aux_ckpt.as_ref().map(|c| (model.aux_best_filename(), c)),
+                        )?;
                         self.emit(&TrainingEvent::CheckpointSaved {
                             epoch,
                             global_step,
@@ -718,11 +836,18 @@ impl TrainingEngine {
             );
 
             if self.config.step_scheduler_on_eval
-                && let (Some(sched), Some(metric_val)) =
-                    (scheduler.as_deref_mut(), epoch_monitored_value)
+                && let Some(metric_val) = epoch_monitored_value
             {
-                let next_lr = sched.step(Some(metric_val))?;
-                optimizer.set_learning_rate(next_lr)?;
+                if let Some(sched) = scheduler.as_deref_mut() {
+                    let next_lr = sched.step(Some(metric_val))?;
+                    optimizer.set_learning_rate(next_lr)?;
+                }
+                if let (Some(aux_opt), Some(aux_sched)) =
+                    (aux_optimizer.as_deref_mut(), aux_scheduler.as_deref_mut())
+                {
+                    let next_lr = aux_sched.step(Some(metric_val))?;
+                    aux_opt.set_learning_rate(next_lr)?;
+                }
             }
 
             if let (Some(es_cfg), Some(es_val)) = (
@@ -753,6 +878,8 @@ impl TrainingEngine {
             if let Some(ck) = &self.checkpointer {
                 let ckpt = model.export_checkpoint()?;
                 let opt_state = optimizer.export_state();
+                let aux_ckpt = model.export_aux_checkpoint()?;
+                let aux_opt_state = aux_optimizer.as_deref().map(Optimizer::export_state);
                 let mut manifest = TrainingStateManifest::new(
                     epoch,
                     global_step,
@@ -764,8 +891,16 @@ impl TrainingEngine {
                 manifest.best_epoch = best_epoch;
                 manifest.epoch_metric = epoch_monitored_value;
                 manifest.scheduler_state = scheduler.as_deref().map(LrScheduler::export_state);
+                manifest.aux_scheduler_state =
+                    aux_scheduler.as_deref().map(LrScheduler::export_state);
                 manifest.early_stopping_state = early_stopping_state.clone();
-                let saved_path = ck.save_snapshot(&ckpt, &opt_state, &manifest)?;
+                let saved_path = ck.save_snapshot_with_aux(
+                    &ckpt,
+                    &opt_state,
+                    aux_ckpt.as_ref(),
+                    aux_opt_state.as_ref(),
+                    &manifest,
+                )?;
                 self.emit(&TrainingEvent::CheckpointSaved {
                     epoch,
                     global_step,
@@ -1518,5 +1653,194 @@ mod tests {
         assert!(report.early_stopped);
         assert_eq!(report.completed_epochs, 3);
         assert!((report.final_learning_rate - 0.05).abs() < 1e-12);
+    }
+
+    struct DualStoreToyModel {
+        primary: ParamStore,
+        aux: ParamStore,
+        w_primary: Param,
+        w_aux: Param,
+    }
+
+    impl DualStoreToyModel {
+        fn new(dev: &ComputeDevice) -> Self {
+            let primary = ParamStore::new(dev.clone(), DType::F32);
+            let aux = ParamStore::new(dev.clone(), DType::F32);
+            let w_primary = primary
+                .get_or_init("w", [2, 1], DType::F32, true, |_, _, d| {
+                    Tensor::from_slice_f32(&[0.5, -0.5], [2, 1], d)
+                })
+                .unwrap();
+            let w_aux = aux
+                .get_or_init("lora_a", [2, 1], DType::F32, true, |_, _, d| {
+                    Tensor::from_slice_f32(&[0.25, 0.25], [2, 1], d)
+                })
+                .unwrap();
+            Self {
+                primary,
+                aux,
+                w_primary,
+                w_aux,
+            }
+        }
+
+        fn forward_loss(&self, batch: &LinBatch, mode: ExecutionMode) -> Result<Tensor> {
+            let (wp, wa) = match mode {
+                ExecutionMode::Train => (self.w_primary.as_tensor(), self.w_aux.as_tensor()),
+                ExecutionMode::Eval => {
+                    (self.w_primary.as_eval_tensor(), self.w_aux.as_eval_tensor())
+                }
+            };
+            let w = wp.add(&wa)?;
+            let pred = batch.x.matmul(&w)?;
+            let diff = pred.sub(&batch.y)?;
+            diff.sqr()?.mean_all()
+        }
+    }
+
+    impl TrainableModel for DualStoreToyModel {
+        fn param_store(&self) -> &ParamStore {
+            &self.primary
+        }
+
+        fn model_kind(&self) -> &str {
+            "dual_toy"
+        }
+
+        fn aux_param_store(&self) -> Option<&ParamStore> {
+            Some(&self.aux)
+        }
+    }
+
+    impl TrainStep<LinBatch> for DualStoreToyModel {
+        fn train_step(
+            &self,
+            batch: &LinBatch,
+            mode: ExecutionMode,
+            _rng: Option<&mut DeterministicRng>,
+        ) -> Result<TrainStepOutput> {
+            let loss = self.forward_loss(batch, mode)?;
+            Ok(TrainStepOutput::new(loss, batch.x.dims()[0]))
+        }
+    }
+
+    impl EvalStep<LinBatch> for DualStoreToyModel {
+        fn eval_step(&self, batch: &LinBatch, mode: ExecutionMode) -> Result<EvalStepOutput> {
+            let loss = self.forward_loss(batch, mode)?;
+            EvalStepOutput::from_loss_tensor(&loss, batch.x.dims()[0])
+        }
+    }
+
+    #[test]
+    fn auxiliary_param_store_trains_with_differential_lr_saves_lora_and_resumes_identically() {
+        let dev = ComputeDevice::cpu();
+        let base_dir = std::env::temp_dir().join(format!(
+            "stanza_engine_aux_lora_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base_dir);
+        let full_dir = base_dir.join("full");
+        let split_dir = base_dir.join("split");
+
+        let loader = DataLoader::new(
+            synthetic_dataset(),
+            LinBatcher {
+                inject_nan_on_x0_lt: None,
+            },
+            DataLoaderConfig::new(2).with_shuffle(true).with_seed(9),
+            dev.clone(),
+        )
+        .unwrap();
+
+        let m_full = DualStoreToyModel::new(&dev);
+        let mut opt_p = Sgd::new(0.05).unwrap();
+        let mut opt_a = Sgd::new(0.01).unwrap();
+        let ckptr_full = TrainingCheckpointer::new(
+            &full_dir,
+            CheckpointingStrategy::KeepAll,
+            MetricDirection::Minimize,
+        )
+        .unwrap();
+        let mut eng_full = TrainingEngine::new(TrainingConfig::new(4).with_seed(9))
+            .unwrap()
+            .with_checkpointer(ckptr_full);
+        let rep_full = eng_full
+            .fit_or_resume_with_aux(
+                &m_full,
+                &mut opt_p,
+                None,
+                Some(&mut opt_a),
+                None,
+                &loader,
+                Some(&loader),
+                None,
+            )
+            .unwrap();
+        assert!(rep_full.history[3].train_loss < rep_full.history[0].train_loss);
+        assert!(
+            full_dir
+                .join("best")
+                .join("bert_lora.safetensors")
+                .is_file()
+        );
+
+        // Split run (2 + 2 epochs) must match continuous run bit-for-bit.
+        let m_p1 = DualStoreToyModel::new(&dev);
+        let mut opt_p1 = Sgd::new(0.05).unwrap();
+        let mut opt_a1 = Sgd::new(0.01).unwrap();
+        let ckptr_p1 = TrainingCheckpointer::new(
+            &split_dir,
+            CheckpointingStrategy::KeepAll,
+            MetricDirection::Minimize,
+        )
+        .unwrap();
+        let mut eng_p1 = TrainingEngine::new(TrainingConfig::new(2).with_seed(9))
+            .unwrap()
+            .with_checkpointer(ckptr_p1);
+        eng_p1
+            .fit_or_resume_with_aux(
+                &m_p1,
+                &mut opt_p1,
+                None,
+                Some(&mut opt_a1),
+                None,
+                &loader,
+                Some(&loader),
+                None,
+            )
+            .unwrap();
+
+        let m_p2 = DualStoreToyModel::new(&dev);
+        let mut opt_p2 = Sgd::new(0.05).unwrap();
+        let mut opt_a2 = Sgd::new(0.01).unwrap();
+        let ckptr_p2 = TrainingCheckpointer::new(
+            &split_dir,
+            CheckpointingStrategy::KeepAll,
+            MetricDirection::Minimize,
+        )
+        .unwrap();
+        let mut eng_p2 = TrainingEngine::new(TrainingConfig::new(4).with_seed(9))
+            .unwrap()
+            .with_checkpointer(ckptr_p2);
+        let snap2 = split_dir.join("checkpoints").join("epoch_000002");
+        let rep_p2 = eng_p2
+            .fit_or_resume_with_aux(
+                &m_p2,
+                &mut opt_p2,
+                None,
+                Some(&mut opt_a2),
+                None,
+                &loader,
+                Some(&loader),
+                Some(&snap2),
+            )
+            .unwrap();
+
+        for (a, b) in rep_full.history[2..].iter().zip(rep_p2.history.iter()) {
+            assert_eq!(a.train_loss.to_bits(), b.train_loss.to_bits());
+            assert_eq!(a.eval_loss.map(f64::to_bits), b.eval_loss.map(f64::to_bits));
+        }
+
+        let _ = std::fs::remove_dir_all(&base_dir);
     }
 }
