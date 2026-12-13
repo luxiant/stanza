@@ -1,16 +1,20 @@
 #![deny(unsafe_code)]
-//! Layer-8 pure-Rust training engine, corpus preprocessing, auxiliary/UD trainers, evaluators, and extended UD validation.
+//! Layer-8 pure-Rust training engine, corpus preprocessing, full 11-task neural trainers,
+//! evaluators, extended UD validation, and release engineering utilities.
 //!
 //! Adapts Burn's composable dataset, step separation, checkpointer, and early-stopping patterns to
 //! the workspace's layer-5 Candle backend (`ParamStore`, `GradStore`, `ExecutionMode`,
 //! `DeterministicRng`) while maintaining strictly unidirectional dependencies on layers 1–7.
-//! Exposes 8 modules: `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`,
-//! `prep`, and `trainers` (`common`, `charlm`, `tokenize`, `mwt`, `pos`, `lemma`, `depparse`).
+//! Exposes all 9 modules: `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`,
+//! `prep`, `trainers` (`common`, `charlm`, `tokenize`, `mwt`, `pos`, `lemma`, `depparse`,
+//! `ner`, `sentiment`, `langid`, `morphseg`, `constituency`, `coref`), and `release`
+//! (`convert`, `manifest`).
 
 // DD:DQ-4 — Enforces memory safety at the crate root via deny(unsafe_code).
 // DD:DQ-198 — Establishes layer-8 crates/stanza-training with unidirectional layer 1–7 dependencies.
 // DD:DQ-200 — Isolates third-party concrete types and maintains Send + Sync public contracts.
-// DD:DQ-216 — Exposes stage-2 corpus preprocessing, Pretrain builder, CharLm, and core UD 5 trainers across 8 crate modules.
+// DD:DQ-216 — Exposes stage-2 corpus preprocessing, Pretrain builder, CharLm, and core UD 5 trainers.
+// DD:DQ-228 — Completes the 9-module layer-8 stanza-training architecture with all 11 task trainers and release tools.
 
 /// Deterministic confusion matrix aggregation and `confusion.py`-compatible rendering.
 pub mod confusion;
@@ -24,6 +28,8 @@ pub mod eval;
 pub mod paths;
 /// Corpus preprocessing utilities and static pretrained word-vector (`Pretrain`) builders.
 pub mod prep;
+/// Batch `.pt` -> `safetensors` checkpoint conversion and `resources_<ver>.json` manifest builders.
+pub mod release;
 /// Task-specific neural model trainers built atop the Burn-to-Candle training engine.
 pub mod trainers;
 /// Extended Universal Dependencies CoNLL-U Level 1–5 validator consuming deferred item `O-1`.
@@ -75,27 +81,50 @@ pub use prep::{
     load_conllu_corpus_str, split_document_sentences, split_items, strip_annotations,
     transform_document,
 };
+pub use release::{
+    BatchConvertConfig, BatchConvertReport, ConvertFailureRecord, ConvertOutputFormat,
+    ConvertedArtifactReport, LanguageReleaseSpec, ManifestBuildConfig, ManifestBuildReport,
+    batch_convert_directory, build_resource_manifest, compute_artifact_md5,
+    convert_checkpoint_file, write_resource_manifest,
+};
 pub use trainers::{
     CharLmBatch, CharLmBatcher, CharLmDataset, CharLmSequenceSample, CharLmTrainer,
-    CharLmTrainerConfig, CharLmTrainingReport, DEFAULT_PRETRAIN_CUTOFF_THRESHOLD,
-    DEFAULT_WORD_CUTOFF, DepparseBatch, DepparseBatcher, DepparseDataset, DepparseSentenceSample,
-    DepparseTrainer, DepparseTrainerConfig, DepparseTrainingReport, LemmaBatch, LemmaBatcher,
-    LemmaClassifierBatch, LemmaClassifierBatcher, LemmaClassifierDataset, LemmaClassifierExample,
-    LemmaClassifierTrainer, LemmaClassifierTrainerConfig, LemmaClassifierTrainingReport,
-    LemmaDataset, LemmaExample, LemmaTrainer, LemmaTrainerConfig, LemmaTrainingReport,
-    LrScheduleConfig, MwtBatch, MwtBatcher, MwtDataset, MwtExample, MwtTrainer, MwtTrainerConfig,
-    MwtTrainingReport, OptimizerConfig, ParamGroupRule, PlateauMode, PosBatch, PosBatcher,
-    PosDataset, PosSentenceSample, PosTrainer, PosTrainerConfig, PosTrainingReport, TokenizerBatch,
+    CharLmTrainerConfig, CharLmTrainingReport, ConstituencyBatch, ConstituencyBatcher,
+    ConstituencyDataset, ConstituencyEnsembleConfig, ConstituencyEnsembleReport,
+    ConstituencyExample, ConstituencySentimentBatch, ConstituencySentimentBatcher,
+    ConstituencySentimentDataset, ConstituencySentimentExample, ConstituencyTrainer,
+    ConstituencyTrainerConfig, ConstituencyTrainingReport, CorefBatch, CorefBatcher, CorefDataset,
+    CorefDevMetric, CorefDocumentSample, CorefHeadStrategy, CorefTrainer, CorefTrainerConfig,
+    CorefTrainingReport, DEFAULT_PRETRAIN_CUTOFF_THRESHOLD, DEFAULT_RARE_WORD_PROB,
+    DEFAULT_RARE_WORD_THRESHOLD, DEFAULT_WORD_CUTOFF, DepparseBatch, DepparseBatcher,
+    DepparseDataset, DepparseSentenceSample, DepparseTrainer, DepparseTrainerConfig,
+    DepparseTrainingReport, FrozenEvalEmbedder, LangIdBatch, LangIdBatcher, LangIdDataset,
+    LangIdDevMetric, LangIdExample, LangIdTrainer, LangIdTrainerConfig, LangIdTrainingReport,
+    LangIdVocabs, LemmaBatch, LemmaBatcher, LemmaClassifierBatch, LemmaClassifierBatcher,
+    LemmaClassifierDataset, LemmaClassifierExample, LemmaClassifierTrainer,
+    LemmaClassifierTrainerConfig, LemmaClassifierTrainingReport, LemmaDataset, LemmaExample,
+    LemmaTrainer, LemmaTrainerConfig, LemmaTrainingReport, LrScheduleConfig, MorphSegBatch,
+    MorphSegBatcher, MorphSegDataset, MorphSegDevMetric, MorphSegExample, MorphSegTrainer,
+    MorphSegTrainerConfig, MorphSegTrainingReport, MwtBatch, MwtBatcher, MwtDataset, MwtExample,
+    MwtTrainer, MwtTrainerConfig, MwtTrainingReport, NerBatch, NerBatcher, NerDataset,
+    NerSentenceSample, NerTagScheme, NerTrainer, NerTrainerConfig, NerTrainingReport,
+    OptimizerConfig, ParamGroupRule, PlateauMode, PosBatch, PosBatcher, PosDataset,
+    PosSentenceSample, PosTrainer, PosTrainerConfig, PosTrainingReport, SentimentBatch,
+    SentimentBatcher, SentimentDataset, SentimentDevMetric, SentimentExample, SentimentLossKind,
+    SentimentTrainer, SentimentTrainerConfig, SentimentTrainingReport, TokenizerBatch,
     TokenizerBatcher, TokenizerDataset, TokenizerSample, TokenizerTrainer, TokenizerTrainerConfig,
     TokenizerTrainingReport, XPOS_AUTO_COMPOSITE_THRESHOLD, XPOS_COMPOSITE_SEPARATORS,
     XposVocabMode, attach_contextual_classifiers, build_char_vocab_from_words, build_charlm_vocab,
-    build_depparse_vocab, build_frequency_vocab, build_lemma_pos_dict, build_lemma_vocabs,
-    build_lora_contextual_embedder, build_lr_scheduler, build_mwt_expansion_dict, build_mwt_vocab,
+    build_constituency_ensemble, build_constituency_ensemble_from_models,
+    build_constituency_vocabs, build_depparse_vocab, build_frequency_vocab, build_langid_vocabs,
+    build_lemma_pos_dict, build_lemma_vocabs, build_lora_contextual_embedder, build_lr_scheduler,
+    build_morphseg_vocab, build_mwt_expansion_dict, build_mwt_vocab, build_ner_vocab,
     build_optimizer, build_pos_vocab, build_tokenizer_lexicon, build_tokenizer_vocab,
     build_training_engine, build_word_vocab_with_unk_drop, check_has_informative_lemmas,
     choose_simplest_xpos_vocab, export_lora_checkpoint, extract_lemma_examples,
-    extract_mwt_examples, harmonic_mean, mwts_composed_of_words, resolve_compute_device,
-    resolve_word_cutoff, select_pos_primary_metric,
+    extract_mwt_examples, harmonic_mean, mwts_composed_of_words, normalize_ner_tag_column,
+    resolve_compute_device, resolve_word_cutoff, select_pos_primary_metric,
+    summarize_ner_tag_counts, wrap_frozen_contextual_embedder,
 };
 pub use ud_validate::{
     UD_LEVEL3_TESTIDS, UD_LEVEL4_TESTIDS, UD_LEVEL5_TESTIDS, UD_METADATA_FILES,

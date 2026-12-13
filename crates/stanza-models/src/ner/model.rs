@@ -724,7 +724,7 @@ impl NerModel {
 
         // 2. Contextual Transformer embeddings (keep_endpoints = false).
         if let Some(ref embedder) = self.bert_embedder {
-            let bert_reps = embedder.embed_sentences(sentences, ExecutionMode::Eval)?;
+            let bert_reps = embedder.embed_sentences(sentences, mode)?;
             channel_tensors.push(pad_sent_reps(&bert_reps, max_len, &self.device)?);
         }
 

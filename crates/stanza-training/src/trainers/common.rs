@@ -374,6 +374,79 @@ pub fn choose_simplest_xpos_vocab(
     }
 }
 
+/// Contextual embedder wrapper that freezes an arbitrary [`ContextualEmbedder`] into
+/// deterministic evaluation mode (`ExecutionMode::Eval`) and detaches all output tensors.
+///
+/// Prevents `E404` missing-RNG dropout errors and eliminates unnecessary autograd tape
+/// retention when a frozen Hugging Face backbone (with `dropout > 0`) is attached to any
+/// trainer whose forward pass propagates `ExecutionMode::Train`.
+pub struct FrozenEvalEmbedder {
+    inner: Arc<dyn ContextualEmbedder>,
+}
+
+impl std::fmt::Debug for FrozenEvalEmbedder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FrozenEvalEmbedder")
+            .field("model_name", &self.inner.model_name())
+            .field("hidden_size", &self.inner.hidden_size())
+            .field("num_layers", &self.inner.num_layers())
+            .finish()
+    }
+}
+
+impl FrozenEvalEmbedder {
+    /// Wraps `inner` so every embedding call runs in `ExecutionMode::Eval` and returns
+    /// detached tensors.
+    pub fn new(inner: Arc<dyn ContextualEmbedder>) -> Self {
+        // DD:DQ-228 — Isolates frozen contextual backbones in Eval mode with detached outputs.
+        Self { inner }
+    }
+
+    /// Returns a shared reference to the wrapped [`ContextualEmbedder`].
+    pub fn inner(&self) -> &Arc<dyn ContextualEmbedder> {
+        &self.inner
+    }
+}
+
+impl ContextualEmbedder for FrozenEvalEmbedder {
+    fn model_name(&self) -> &str {
+        self.inner.model_name()
+    }
+
+    fn hidden_size(&self) -> usize {
+        self.inner.hidden_size()
+    }
+
+    fn num_layers(&self) -> usize {
+        self.inner.num_layers()
+    }
+
+    fn device(&self) -> &ComputeDevice {
+        self.inner.device()
+    }
+
+    fn embed_subwords(&self, batch: &SubwordBatch, _mode: ExecutionMode) -> Result<Tensor> {
+        let out = self.inner.embed_subwords(batch, ExecutionMode::Eval)?;
+        Ok(out.detach())
+    }
+
+    fn embed_sentences(
+        &self,
+        sentences: &[Vec<String>],
+        _mode: ExecutionMode,
+    ) -> Result<Vec<Tensor>> {
+        let reps = self.inner.embed_sentences(sentences, ExecutionMode::Eval)?;
+        Ok(reps.into_iter().map(|t| t.detach()).collect())
+    }
+}
+
+/// Wraps a frozen [`ContextualEmbedder`] inside a [`FrozenEvalEmbedder`] trait object.
+pub fn wrap_frozen_contextual_embedder(
+    inner: Arc<dyn ContextualEmbedder>,
+) -> Arc<dyn ContextualEmbedder> {
+    Arc::new(FrozenEvalEmbedder::new(inner))
+}
+
 /// Contextual embedder wrapping a frozen Hugging Face [`TransformerEncoder`] with trainable
 /// PEFT/LoRA adapters stored in a dedicated auxiliary [`ParamStore`].
 struct TrainableLoraEmbedder {
@@ -900,5 +973,254 @@ mod tests {
             )
             .unwrap();
         assert!(dep_loss.to_scalar_f32().unwrap().is_finite());
+    }
+
+    #[test]
+    fn frozen_eval_embedder_and_training_3_layer6_fixes_regression() {
+        use stanza_doc::Tree;
+        use stanza_doc::vocab::MultiVocab;
+        use stanza_models::constituency::{
+            ConstituencyConfig, ConstituencyModel, ConstituencyVocabs,
+        };
+        use stanza_models::ner::{NerConfig, NerModel};
+        use stanza_models::sentiment::{ConvFilterSpec, SentimentConfig, SentimentModel};
+        use stanza_nn::{
+            CharLm, CharLmConfig, CharLmDirection, Pretrain, TransformerConfig, save_safetensors,
+        };
+
+        assert_send_sync::<FrozenEvalEmbedder>();
+
+        let dev = ComputeDevice::cpu();
+        let mut rng = DeterministicRng::from_u64(303);
+
+        // 1. Build a tiny local HF directory WITH dropout > 0 to verify FrozenEvalEmbedder
+        //    and TrainableLoraEmbedder gradient propagation on NerModel & SentimentModel.
+        let dir = std::env::temp_dir().join(format!(
+            "stanza_training_common_l6_fix_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let cfg_json = r#"{
+            "model_type": "bert",
+            "vocab_size": 16,
+            "hidden_size": 8,
+            "num_hidden_layers": 1,
+            "num_attention_heads": 2,
+            "intermediate_size": 16,
+            "max_position_embeddings": 32,
+            "type_vocab_size": 2,
+            "pad_token_id": 0,
+            "hidden_dropout_prob": 0.2,
+            "attention_probs_dropout_prob": 0.2
+        }"#;
+        std::fs::write(dir.join("config.json"), cfg_json).unwrap();
+        let tok_json = r#"{
+            "normalizer": { "type": "Lowercase" },
+            "pre_tokenizer": { "type": "BertPreTokenizer" },
+            "model": {
+                "type": "WordPiece",
+                "unk_token": "[UNK]",
+                "vocab": {
+                    "[PAD]": 0, "[CLS]": 1, "[SEP]": 2, "[UNK]": 3,
+                    "alice": 4, "met": 5, "bob": 6, "great": 7, "movie": 8
+                }
+            },
+            "post_processor": {
+                "type": "BertProcessing",
+                "cls": ["[CLS]", 1],
+                "sep": ["[SEP]", 2]
+            }
+        }"#;
+        std::fs::write(dir.join("tokenizer.json"), tok_json).unwrap();
+        let base_store = ParamStore::new(dev.clone(), DType::F32);
+        let tcfg = TransformerConfig::new(16, 8, 1, 2, 16, 32)
+            .with_type_vocab_size(2)
+            .with_pad_token_id(0)
+            .with_hidden_dropout_prob(0.2)
+            .with_attention_probs_dropout_prob(0.2);
+        let _enc = TransformerEncoder::new(&base_store.scope(""), tcfg, &mut rng).unwrap();
+        save_safetensors(
+            dir.join("model.safetensors"),
+            &base_store.export_tensors().unwrap(),
+            &stanza_nn::CheckpointMetadata::new(),
+        )
+        .unwrap();
+
+        // FrozenEvalEmbedder must succeed even in ExecutionMode::Train with dropout > 0.
+        let raw_frozen = stanza_models::load_transformer_embedder(&dir, Some(1), &dev).unwrap();
+        let wrapped_frozen = wrap_frozen_contextual_embedder(raw_frozen);
+        let frozen_reps = wrapped_frozen
+            .embed_sentences(
+                &[vec!["Alice".to_string(), "met".to_string()]],
+                ExecutionMode::Train,
+            )
+            .unwrap();
+        assert_eq!(frozen_reps[0].dims(), vec![2, 8]);
+
+        // LoRA gradient flow on NerModel (previously blocked by hardcoded ExecutionMode::Eval).
+        let lora_cfg = LoraConfig::new(2, 4.0)
+            .with_dropout(0.0)
+            .with_target_modules(["query", "value"]);
+        let (ner_embedder, ner_lora_store) =
+            build_lora_contextual_embedder(&dir, &lora_cfg, Some(1), &dev, 11).unwrap();
+        let mut ner_mv = MultiVocab::new();
+        ner_mv.insert(
+            "char",
+            VocabEntry::Char(CharVocab::build_from_texts(
+                ["Alice", "met", "Bob"],
+                "en",
+                0,
+                false,
+            )),
+        );
+        ner_mv.insert(
+            "tag",
+            VocabEntry::Composite(
+                CompositeVocab::from_positional_vocabs(
+                    "en",
+                    "",
+                    vec![Vocab::from_units(["S-PER", "O"], "en", false)],
+                )
+                .unwrap(),
+            ),
+        );
+        let mut ner_cfg = NerConfig::new("en");
+        ner_cfg.word_emb_dim = 0;
+        ner_cfg.char = false;
+        ner_cfg.hidden_dim = 8;
+        ner_cfg.dropout = 0.0;
+        ner_cfg.word_dropout = 0.0;
+        ner_cfg.locked_dropout = 0.0;
+        ner_cfg.bert_model = Some(dir.to_string_lossy().to_string());
+        let ner_model = NerModel::new(
+            ner_cfg,
+            ner_mv,
+            None,
+            None,
+            None,
+            Some(ner_embedder),
+            dev.clone(),
+            &mut rng,
+        )
+        .unwrap();
+        let ner_loss = ner_model
+            .forward_loss(
+                &[vec![
+                    "Alice".to_string(),
+                    "met".to_string(),
+                    "Bob".to_string(),
+                ]],
+                &[vec![
+                    vec!["S-PER".to_string()],
+                    vec!["O".to_string()],
+                    vec!["S-PER".to_string()],
+                ]],
+                &mut rng,
+            )
+            .unwrap();
+        let ner_grads = ner_loss.backward().unwrap();
+        let ner_lora_has_grad = ner_lora_store
+            .named_params()
+            .unwrap()
+            .values()
+            .any(|p| ner_grads.get(&p.as_tensor()).is_some());
+        assert!(
+            ner_lora_has_grad,
+            "NerModel::forward_loss must propagate gradients into bert_lora"
+        );
+
+        // LoRA gradient flow on SentimentModel CNN (previously blocked by hardcoded ExecutionMode::Eval).
+        let (sent_embedder, sent_lora_store) =
+            build_lora_contextual_embedder(&dir, &lora_cfg, Some(1), &dev, 22).unwrap();
+        let pt_vocab = Vocab::from_units(["great", "movie", "alice", "bob"], "en", false);
+        let pt_mat = Tensor::ones([pt_vocab.len(), 6], DType::F32, &dev).unwrap();
+        let pretrain = Arc::new(Pretrain::from_parts(pt_vocab, pt_mat).unwrap());
+        let mut sent_cfg = SentimentConfig::new(2);
+        sent_cfg.filter_sizes = vec![ConvFilterSpec::OneDim(1), ConvFilterSpec::OneDim(2)];
+        sent_cfg.filter_channels = vec![4, 4];
+        sent_cfg.fc_shapes = vec![4];
+        sent_cfg.dropout = 0.0;
+        sent_cfg.bilstm = false;
+        sent_cfg.bert_model = Some(dir.to_string_lossy().to_string());
+        let sent_model = SentimentModel::new(
+            sent_cfg,
+            vec!["0".to_string(), "1".to_string()],
+            Arc::clone(&pretrain),
+            None,
+            None,
+            None,
+            Some(sent_embedder),
+            dev.clone(),
+            &mut rng,
+        )
+        .unwrap();
+        let sent_loss = sent_model
+            .forward_loss(
+                &[vec!["great".to_string(), "movie".to_string()]],
+                &[1],
+                &mut rng,
+            )
+            .unwrap();
+        let sent_grads = sent_loss.backward().unwrap();
+        let sent_lora_has_grad = sent_lora_store
+            .named_params()
+            .unwrap()
+            .values()
+            .any(|p| sent_grads.get(&p.as_tensor()).is_some());
+        assert!(
+            sent_lora_has_grad,
+            "SentimentModel::forward_loss must propagate gradients into bert_lora"
+        );
+
+        // ConstituencyModel with dropout > 0 CharLm must succeed in forward_loss (Eval-pinned CharLm).
+        let cv = CharVocab::build_from_texts(["great", "movie", " "], "en", 0, false);
+        let fwd_store = ParamStore::new(dev.clone(), DType::F32);
+        let bwd_store = ParamStore::new(dev.clone(), DType::F32);
+        let fwd_cfg = CharLmConfig::new(cv.len(), 6, 8)
+            .with_dropout(0.3)
+            .with_direction(CharLmDirection::Forward);
+        let bwd_cfg = CharLmConfig::new(cv.len(), 6, 8)
+            .with_dropout(0.3)
+            .with_direction(CharLmDirection::Backward);
+        let fwd_clm =
+            Arc::new(CharLm::new(&fwd_store.scope(""), fwd_cfg, cv.clone(), &mut rng).unwrap());
+        let bwd_clm = Arc::new(CharLm::new(&bwd_store.scope(""), bwd_cfg, cv, &mut rng).unwrap());
+        let tree = Tree::from_ptb_str("(ROOT (NP (JJ great) (NN movie)))").unwrap();
+        let mut con_cfg = ConstituencyConfig::new();
+        con_cfg.hidden_size = 8;
+        con_cfg.transition_embedding_dim = 4;
+        con_cfg.transition_hidden_size = 6;
+        con_cfg.tag_embedding_dim = 4;
+        con_cfg.delta_embedding_dim = 4;
+        con_cfg.num_lstm_layers = 1;
+        con_cfg.num_tree_lstm_layers = 1;
+        con_cfg.num_output_layers = 1;
+        con_cfg.word_dropout = 0.0;
+        con_cfg.predict_dropout = 0.0;
+        con_cfg.lstm_input_dropout = 0.0;
+        con_cfg.lstm_layer_dropout = 0.0;
+        let con_vocabs = ConstituencyVocabs::from_trees(
+            std::slice::from_ref(&tree),
+            con_cfg.transition_scheme,
+            con_cfg.reversed,
+        )
+        .unwrap();
+        let con_model = ConstituencyModel::new(
+            con_cfg,
+            con_vocabs,
+            pretrain,
+            Some(fwd_clm),
+            Some(bwd_clm),
+            None,
+            dev,
+            &mut rng,
+        )
+        .unwrap();
+        let con_loss = con_model.forward_loss(&[tree], &mut rng).unwrap();
+        assert!(con_loss.to_scalar_f32().unwrap().is_finite());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

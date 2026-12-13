@@ -1248,7 +1248,7 @@ impl SentimentModel {
             all_inputs.push(rep);
         }
         if let Some(ref embedder) = cnn.bert_embedder {
-            let bert_reps = embedder.embed_sentences(sentences, ExecutionMode::Eval)?;
+            let bert_reps = embedder.embed_sentences(sentences, mode)?;
             let padded = pad_with_begin_offsets(
                 &bert_reps,
                 max_phrase_len,

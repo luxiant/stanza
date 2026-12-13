@@ -1906,11 +1906,15 @@ impl ConstituencyModel {
             .collect();
 
         let fwd_chars = match &self.forward_charlm {
-            Some(lm) => Some(lm.build_char_representation(&all_words, mode, rng.as_deref_mut())?),
+            Some(lm) => {
+                Some(lm.build_char_representation(&all_words, ExecutionMode::Eval, None)?)
+            }
             None => None,
         };
         let bwd_chars = match &self.backward_charlm {
-            Some(lm) => Some(lm.build_char_representation(&all_words, mode, rng.as_deref_mut())?),
+            Some(lm) => {
+                Some(lm.build_char_representation(&all_words, ExecutionMode::Eval, None)?)
+            }
             None => None,
         };
         let bert_embs = match &self.bert_embedder {

@@ -41,16 +41,21 @@
 //! `SsurgeonDocResult`, `TregexPattern`, `TregexMatcher`, `TregexOptions`, `TregexMatch`,
 //! `TsurgeonPattern`, `TsurgeonScript`, `TsurgeonRuleSpec`, `TsurgeonOptions`,
 //! `TsurgeonDocResult`, `UdEnhancer`, `UdEnhancerOptions`, `EnhancerLanguageRules`, and
-//! `UdEnhancerDocResult`), and the layer-8 stage-2 training surface (`training` exposing all
-//! 8 stage-2 modules `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`, `prep`,
-//! and `trainers`, plus 32 root re-exports: `TrainingPaths`, `Dataset`, `Batcher`, `DataLoader`,
-//! `DataLoaderConfig`, `TrainableModel`, `TrainStep`, `EvalStep`, `TrainingConfig`,
+//! `UdEnhancerDocResult`), and the complete layer-8 training surface (`training` exposing all
+//! 9 modules `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`, `prep`,
+//! `trainers`, and `release`, plus 51 root re-exports: `TrainingPaths`, `Dataset`, `Batcher`,
+//! `DataLoader`, `DataLoaderConfig`, `TrainableModel`, `TrainStep`, `EvalStep`, `TrainingConfig`,
 //! `TrainingEngine`, `TrainingCheckpointer`, `EarlyStoppingConfig`, `TrainingReport`,
 //! `ConfusionMatrix`, `UdLanguageMetadata`, `UdExtendedValidationReport`, `PretrainBuildConfig`,
 //! `build_pretrain_from_text`, `CharLmTrainerConfig`, `CharLmTrainer`, `TokenizerTrainerConfig`,
 //! `TokenizerTrainer`, `MwtTrainerConfig`, `MwtTrainer`, `PosTrainerConfig`, `PosTrainer`,
 //! `LemmaTrainerConfig`, `LemmaTrainer`, `LemmaClassifierTrainerConfig`,
-//! `LemmaClassifierTrainer`, `DepparseTrainerConfig`, and `DepparseTrainer`).
+//! `LemmaClassifierTrainer`, `DepparseTrainerConfig`, `DepparseTrainer`, `NerTrainerConfig`,
+//! `NerTrainer`, `SentimentTrainerConfig`, `SentimentTrainer`, `LangIdTrainerConfig`,
+//! `LangIdTrainer`, `MorphSegTrainerConfig`, `MorphSegTrainer`, `ConstituencyTrainerConfig`,
+//! `ConstituencyTrainer`, `build_constituency_ensemble`, `CorefTrainerConfig`, `CorefTrainer`,
+//! `BatchConvertConfig`, `BatchConvertReport`, `batch_convert_directory`, `ManifestBuildConfig`,
+//! `ManifestBuildReport`, and `build_resource_manifest`).
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -128,12 +133,18 @@ pub use stanza_resources::{
     download_with_options, prepare_pipeline_resources,
 };
 pub use stanza_training as training;
+// DD:DQ-237 — Completes layer-8 top-level facade with 19 stage-3 symbols (51 layer-8 root symbols total).
 pub use stanza_training::{
-    Batcher, CharLmTrainer, CharLmTrainerConfig, ConfusionMatrix, DataLoader, DataLoaderConfig,
-    Dataset, DepparseTrainer, DepparseTrainerConfig, EarlyStoppingConfig, EvalStep,
+    BatchConvertConfig, BatchConvertReport, Batcher, CharLmTrainer, CharLmTrainerConfig,
+    ConfusionMatrix, ConstituencyTrainer, ConstituencyTrainerConfig, CorefTrainer,
+    CorefTrainerConfig, DataLoader, DataLoaderConfig, Dataset, DepparseTrainer,
+    DepparseTrainerConfig, EarlyStoppingConfig, EvalStep, LangIdTrainer, LangIdTrainerConfig,
     LemmaClassifierTrainer, LemmaClassifierTrainerConfig, LemmaTrainer, LemmaTrainerConfig,
-    MwtTrainer, MwtTrainerConfig, PosTrainer, PosTrainerConfig, PretrainBuildConfig,
-    TokenizerTrainer, TokenizerTrainerConfig, TrainStep, TrainableModel, TrainingCheckpointer,
-    TrainingConfig, TrainingEngine, TrainingPaths, TrainingReport, UdExtendedValidationReport,
-    UdLanguageMetadata, build_pretrain_from_text,
+    ManifestBuildConfig, ManifestBuildReport, MorphSegTrainer, MorphSegTrainerConfig, MwtTrainer,
+    MwtTrainerConfig, NerTrainer, NerTrainerConfig, PosTrainer, PosTrainerConfig,
+    PretrainBuildConfig, SentimentTrainer, SentimentTrainerConfig, TokenizerTrainer,
+    TokenizerTrainerConfig, TrainStep, TrainableModel, TrainingCheckpointer, TrainingConfig,
+    TrainingEngine, TrainingPaths, TrainingReport, UdExtendedValidationReport, UdLanguageMetadata,
+    batch_convert_directory, build_constituency_ensemble, build_pretrain_from_text,
+    build_resource_manifest,
 };

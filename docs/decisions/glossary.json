@@ -692,6 +692,45 @@
         "contextual lemmatizer training",
         "attach_contextual_classifiers"
       ]
+    },
+    {
+      "id": "term:oracle-transition-training",
+      "title": "전이 오라클 기반 구문 분석 학습 (Oracle Transition Training)",
+      "phase": "training-3",
+      "date": "2026-12-13",
+      "summary": "골드 Penn Treebank 구문 트리를 지정된 TransitionScheme의 합법 전이 시퀀스(오라클)로 변환하여 교사 강요 방식으로 ConstituencyModel을 학습하고 Evalb Labeled F1으로 검증하는 절차입니다.",
+      "definition": "crates/stanza-training/src/trainers/constituency.rs에서 골드 구문 트리(Tree)를 Shift·OpenConstituent·CloseConstituent·CompoundUnary·Finalize 전이 시퀀스로 투영해 교사 강요 교차 엔트로피로 모델을 최적화하고, 검증 시 ParserState 디코딩 결과와 골드 트리를 Evalb로 대조해 최고 성능 번들 및 다중 체크포인트 앙상블을 산출하는 8계층 구문 분석 학습 방식입니다.",
+      "aliases": [
+        "oracle transition training",
+        "transition-based constituency training",
+        "constituency oracle"
+      ]
+    },
+    {
+      "id": "term:checkpoint-batch-conversion",
+      "title": "체크포인트 일괄 안전 변환 (Checkpoint Batch Conversion)",
+      "phase": "training-3",
+      "date": "2026-12-13",
+      "summary": "PyTorch ZIP 및 레거시 .pt 체크포인트 디렉토리 전체를 비실행 화이트리스트 리더로 읽어 개방형 정본 safetensors 단일 파일 또는 번들로 일괄 변환하고 라운드트립 무결성을 검증하는 절차입니다.",
+      "definition": "rej:pickle-execution 보안 불변식을 준수하면서 crates/stanza-training/src/release/convert.rs의 batch_convert_directory를 통해 다국어 모델 저장소의 .pt 파일들을 사전순·원자적으로 safetensors 포맷으로 이관하고, 재적재 검증 및 실패 리포트를 산출하는 8계층 마이그레이션 체계입니다.",
+      "aliases": [
+        "batch .pt to safetensors conversion",
+        "checkpoint migration",
+        "batch_convert_directory"
+      ]
+    },
+    {
+      "id": "term:release-manifest-builder",
+      "title": "릴리스 매니페스트 빌더 (Release Manifest Builder)",
+      "phase": "training-3",
+      "date": "2026-12-13",
+      "summary": "로컬 모델 아티팩트 디렉토리를 결정론적으로 스캔해 RFC 1321 MD5 체크섬과 롤링 이전 해시(alternate_md5)를 계산하고 3계층 ResourceManifest::validate()를 통과한 resources_<ver>.json을 원자적으로 생성하는 8계층 릴리스 도구입니다.",
+      "definition": "DQ-48에서 3계층 런타임과 분리해 8계층으로 위임한 prepare_resources.py 대응 순수 Rust 릴리스 도구(crates/stanza-training/src/release/manifest.rs)로, 언어별 패키지·프로세서·의존성 명세와 체크섬을 조합해 배포용 리소스 매니페스트를 검증·저장합니다.",
+      "aliases": [
+        "prepare_resources",
+        "build_resource_manifest",
+        "release manifest builder"
+      ]
     }
   ]
 }
