@@ -4827,9 +4827,9 @@
       "title": "최상위 stanza 크레이트 선택 피처 cli 및 통합 바이너리 배치 구조 계약",
       "phase": "training-4",
       "date": "2026-12-13",
-      "summary": "별도 11번째 크레이트를 신설하지 않고 최상위 파사드 크레이트 stanza(루트 Cargo.toml)에 비기본 선택 피처 cli = [\"dep:clap\"]와 [[bin]] name = \"stanza\", path = \"src/bin/stanza.rs\", required-features = [\"cli\"]를 선언하여 기존 10종 멤버 워크스페이스를 유지합니다. 기본 피처(default = []) 소비자에게는 CLI 의존성과 바이너리가 유입되지 않도록 격리하고, CLI 로직은 src/cli/(#[cfg(feature = \"cli\")] pub mod cli;)에 배치하며 src/bin/stanza.rs는 인자 취득·구독자 초기화·cli::run 호출·종료 코드 반환만 담당하는 얇은 진입점으로 유지합니다. 동결된 1~8계층 하위 크레이트(crates/stanza-infra ~ crates/stanza-training)는 0줄 무수정을 기본 원칙으로 유지하며, #![deny(unsafe_code)], 워크스페이스 린트 상속, 외부 구체 타입(clap 등) 비노출, 프로덕션 금지 패턴 0건, 그리고 공개 CLI 타입의 Send + Sync 정적 단언을 보증합니다.",
+      "summary": "별도 11번째 크레이트를 신설하지 않고 최상위 파사드 크레이트 stanza(루트 Cargo.toml)에 비기본 선택 피처 cli = [\"dep:clap\"]와 [[bin]] name = \"stanza\", path = \"src/bin/stanza.rs\", required-features = [\"cli\"]를 선언하여 기존 10종 멤버 워크스페이스를 유지합니다. 기본 피처(default = []) 소비자에게는 CLI 의존성과 바이너리가 유입되지 않도록 격리하고, CLI 로직은 src/cli/(#[cfg(feature = \"cli\")] pub mod cli;)에 배치하며 src/bin/stanza.rs는 인자 취득·구독자 초기화·cli::run 호출·종료 코드 반환만 담당하는 얇은 진입점으로 유지합니다. 동결된 1~8계층 하위 크레이트(crates/stanza-infra ~ crates/stanza-training)는 0줄 무수정을 기본 원칙으로 유지하며, #![deny(unsafe_code)], 워크스페이스 린트 상속, 외부 구체 타입(clap 등) 비노출, 프로덕션 금지 패턴 0건, 그리고 공개 CLI 타입의 Send + Sync 정적 단언을 보증합니다. 루트 cli 피처의 optional 5종 의존성(clap·serde·serde_json·toml·tracing) 격리 및 동결 1~8계층 0줄 무수정 세칙은 DQ-251을 따릅니다.",
       "rationale": "기본 라이브러리 소비자의 의존성 부담을 0으로 유지하면서 1~8계층 공개 표면을 단일 stanza 바이너리로 일관되게 통합하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-2",
@@ -4850,9 +4850,9 @@
       "title": "DQ-18 4대 기준 기반 clap 1종 선택 편입(승인 외부 크레이트 13종) 및 순수 std CliTracingSubscriber 계약",
       "phase": "training-4",
       "date": "2026-12-13",
-      "summary": "DQ-18 외부 크레이트 4대 채택 기준에 따라 루트 [workspace.dependencies]에 clap = { version = \"4\", default-features = false, features = [\"std\", \"derive\", \"help\", \"usage\", \"error-context\"] } 1종을 신규 편입하여 승인 외부 크레이트를 총 13종으로 확장하고, 루트 stanza의 [dependencies]에 clap = { workspace = true, optional = true }로 연결해 cli 피처 활성화 시에만 컴파일되도록 내부 격리합니다(정확한 버전·의존성 트리·edition = \"2024\" 경고 0건 여부는 training-4 STOP-0 실측 확정). 로그 구독자는 tracing-subscriber 등 추가 크레이트를 편입하지 않고 src/bin/stanza.rs에서만 등록하는 순수 std CliTracingSubscriber(--log-level, -q/--quiet, -v/--verbose, stderr 출력)로 구현하여 DQ-15의 라이브러리 전역 구독자 비초기화 원칙을 유지합니다.",
+      "summary": "DQ-18 외부 크레이트 4대 채택 기준에 따라 루트 [workspace.dependencies]에 clap = { version = \"4\", default-features = false, features = [\"std\", \"derive\", \"help\", \"usage\", \"error-context\"] } 1종을 신규 편입하여 승인 외부 크레이트를 총 13종으로 확장하고, 루트 stanza의 [dependencies]에 clap = { workspace = true, optional = true }로 연결해 cli 피처 활성화 시에만 컴파일되도록 내부 격리합니다(정확한 버전·의존성 트리·edition = \"2024\" 경고 0건 여부는 training-4 STOP-0 실측 확정). 로그 구독자는 tracing-subscriber 등 추가 크레이트를 편입하지 않고 src/bin/stanza.rs에서만 등록하는 순수 std CliTracingSubscriber(--log-level, -q/--quiet, -v/--verbose, stderr 출력)로 구현하여 DQ-15의 라이브러리 전역 구독자 비초기화 원칙을 유지합니다. 실측 확정 clap v4.6.10(Cargo.lock 순증 5종, 기본 피처 0유입) 및 기존 승인 4종 optional 연결 세칙은 DQ-251을 따릅니다.",
       "rationale": "최소 피처 clap으로 9대 서브커맨드의 안정적 인자 파싱과 도움말을 제공하되, 로깅 구독자는 순수 std로 구현하여 전이 의존성 확산을 차단하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-3",
@@ -4908,9 +4908,9 @@
       "title": "추론 실행 서브커맨드(stanza run, 별칭 annotate) 단일·다국어·배치·스트리밍 계약",
       "phase": "training-4",
       "date": "2026-12-13",
-      "summary": "4·6계층 Pipeline·MultilingualPipeline·default_registry()를 연결하는 추론 서브커맨드 stanza run(별칭 annotate)을 구현합니다. 기본 단일 언어 Pipeline과 --multilingual/--lang multilingual(--max-cache-size, --restrict, --allow-lang) 다국어 분기를 지원하며, --input <path|->, --input-format text|conllu|pretokenized, --lang, --processors, --package, --model-dir, --download-method, --offline, --no-resources, --device/--use-gpu/--cpu, --pretagged, --tokenize-pretokenized, 반복 --option <key=value>(평탄 옵션 파싱, 잘못된 형식은 UsageError [2]), --stream/--batch-size, --threads <n>(n > 1 병렬 배치, n == 0 UsageError)를 수용합니다. 출력은 --format conllu|json|text|ptb(기본 conllu)로 stdout 또는 --output 원자적 저장을 수행합니다.",
+      "summary": "4·6계층 Pipeline·MultilingualPipeline·default_registry()를 연결하는 추론 서브커맨드 stanza run(별칭 annotate)을 구현합니다. 기본 단일 언어 Pipeline과 --multilingual/--lang multilingual(--max-cache-size, --restrict, --allow-lang) 다국어 분기를 지원하며, --input <path|->, --input-format text|conllu|pretokenized, --lang, --processors, --package, --model-dir, --download-method, --offline, --no-resources, --device/--use-gpu/--cpu, --pretagged, --tokenize-pretokenized, 반복 --option <key=value>(평탄 옵션 파싱, 잘못된 형식은 UsageError [2]), --stream/--batch-size, --threads <n>(n > 1 병렬 배치, n == 0 UsageError)를 수용합니다. 출력은 --format conllu|json|text|ptb(기본 conllu)로 stdout 또는 --output 원자적 저장을 수행합니다. --option <k=v>의 str: 강제 문자열 및 Bool→Int→Float→String 추론, pretokenized 줄당 1문장, 그리고 --format ptb 트리 누락 E301 반환 세칙은 DQ-251을 따릅니다.",
       "rationale": "단일·다국어·오프라인 로컬 번들·CoNLL-U·병렬·스트리밍 추론 전 경로를 단일 표준 명령으로 통합 노출하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-30",
@@ -4991,9 +4991,9 @@
       "title": "통합 학습·사전준비 서브커맨드(stanza train 15개 하위 명령) 및 설정 파일·플래그 오버라이드 계약",
       "phase": "training-4",
       "date": "2026-12-13",
-      "summary": "8계층 stanza-training::{prep, trainers} 전체를 노출하는 stanza train <pretrain|charlm|tokenize|mwt|pos|lemma|lemma-classifier|depparse|ner|sentiment|langid|morphseg|constituency|constituency-ensemble|coref> 15개 하위 명령을 구현합니다. 모든 학습 하위 명령은 --config <toml|json>(설정 파일 적재) 및 --print-default-config [toml|json](기본 설정 템플릿 출력 후 종료 코드 0)을 지원하며, 핵심 하이퍼파라미터·경로 플래그(--lang, --train, --dev, --output-dir, --resume, --device, --epochs, --batch-size, --lr, --seed, --pretrain, --forward-charlm, --backward-charlm, --bert-model, --lora, --paths-config, --attach-to, --model-type, --constituency-model, --models 등)로 설정 파일 값을 덮어쓸 수 있습니다. 필수 입력 누락·비정상 값은 UsageError(2)를 반환하며, 완료 후 --format text|json으로 최종 리포트를 출력합니다.",
+      "summary": "8계층 stanza-training::{prep, trainers} 전체를 노출하는 stanza train <pretrain|charlm|tokenize|mwt|pos|lemma|lemma-classifier|depparse|ner|sentiment|langid|morphseg|constituency|constituency-ensemble|coref> 15개 하위 명령을 구현합니다. 모든 학습 하위 명령은 --config <toml|json>(설정 파일 적재) 및 --print-default-config [toml|json](기본 설정 템플릿 출력 후 종료 코드 0)을 지원하며, 핵심 하이퍼파라미터·경로 플래그(--lang, --train, --dev, --output-dir, --resume, --device, --epochs, --batch-size, --lr, --seed, --pretrain, --forward-charlm, --backward-charlm, --bert-model, --lora, --paths-config, --attach-to, --model-type, --constituency-model, --models 등)로 설정 파일 값을 덮어쓸 수 있습니다. 필수 입력 누락·비정상 값은 UsageError(2)를 반환하며, 완료 후 --format text|json으로 최종 리포트를 출력합니다. 부분 --config 재귀 키 병합(deep-merge)·미지 키 UsageError(2) 거부, 태스크별 표준 입력 포맷, 그리고 CliContext 순수 환경 클로저 기반 TrainingPaths 조립 세칙은 DQ-251을 따릅니다.",
       "rationale": "11종 태스크와 보조 모델·앙상블 학습 전체를 재현 가능한 설정 파일과 간편한 CLI 오버라이드 양쪽으로 일관되게 구동하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-15",
@@ -5023,9 +5023,9 @@
       "title": "체크포인트 일괄 변환(stanza convert) 및 릴리스 매니페스트 빌더(stanza manifest) 서브커맨드 계약",
       "phase": "training-4",
       "date": "2026-12-13",
-      "summary": "8계층 stanza-training::release의 일괄 변환기와 릴리스 매니페스트 빌더를 노출하는 stanza convert <input> <output> 및 stanza manifest 서브커맨드를 구현합니다. stanza convert는 입력의 파일·디렉토리 여부에 따라 convert_checkpoint_file 또는 batch_convert_directory로 자동 분기하며 --output-format bundle|file, --no-verify, --continue-on-error, --overwrite, --flat, --allow-non-finite, --format text|json, --report-output을 지원합니다. stanza manifest는 --models-dir, --spec <toml|json>, --url, --resources-version, --previous-manifest, --clear-alternate-md5, --output, --format text|json을 수용해 3계층 ResourceManifest::validate() 통과 후 원자적으로 저장·출력합니다.",
+      "summary": "8계층 stanza-training::release의 일괄 변환기와 릴리스 매니페스트 빌더를 노출하는 stanza convert <input> <output> 및 stanza manifest 서브커맨드를 구현합니다. stanza convert는 입력의 파일·디렉토리 여부에 따라 convert_checkpoint_file 또는 batch_convert_directory로 자동 분기하며 --output-format bundle|file, --no-verify, --continue-on-error, --overwrite, --flat, --allow-non-finite, --format text|json, --report-output을 지원합니다. stanza manifest는 --models-dir, --spec <toml|json>, --url, --resources-version, --previous-manifest, --clear-alternate-md5, --output, --format text|json을 수용해 3계층 ResourceManifest::validate() 통과 후 원자적으로 저장·출력합니다. convert --continue-on-error의 전체 리포트 출력 후 실패 존재 시 종료 코드 1 반환 및 manifest --spec 내부 DTO 조립 세칙은 DQ-251을 따릅니다.",
       "rationale": ".pt → safetensors 일괄 마이그레이션과 prepare_resources.py 대응 릴리스 매니페스트 생성을 독립 CLI 도구로 완결하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-48",
@@ -5074,9 +5074,9 @@
       "title": "xtask ci --features cli 교차 검증 연계, 파사드 조건부 개통 및 도메인 용어집 2종 보강",
       "phase": "training-4",
       "date": "2026-12-13",
-      "summary": "xtask/src/ci.rs를 비파괴적으로 확장하여 기존 기본 피처(default = []) 5단계 CI를 유지하면서도 3~5단계(clippy, test, doc)에서 루트 stanza 크레이트의 --features cli 경로를 교차 검증하고, xtask/src/scanner.rs가 src/bin/**/*.rs와 src/cli/**/*.rs 프로덕션 경로를 동일하게 스캔함을 보장합니다. 최상위 src/lib.rs에는 stanza::prelude를 신설하지 않고(DQ-5) #[cfg(feature = \"cli\")] pub mod cli;만 조건부 개통하며, docs/decisions/glossary.json에 도메인 어휘 2종(term:stanza-cli, term:cli-exit-code)을 추가 등재합니다.",
+      "summary": "xtask/src/ci.rs를 비파괴적으로 확장하여 기존 기본 피처(default = []) 5단계 CI를 유지하면서도 3~5단계(clippy, test, doc)에서 루트 stanza 크레이트의 --features cli 경로를 교차 검증하고, xtask/src/scanner.rs가 src/bin/**/*.rs와 src/cli/**/*.rs 프로덕션 경로를 동일하게 스캔함을 보장합니다. 최상위 src/lib.rs에는 stanza::prelude를 신설하지 않고(DQ-5) #[cfg(feature = \"cli\")] pub mod cli;만 조건부 개통하며, docs/decisions/glossary.json에 도메인 어휘 2종(term:stanza-cli, term:cli-exit-code)을 추가 등재합니다. xtask/src/scanner.rs 무수정(src/bin·src/cli 자동 스캔 실측) 및 xtask/src/ci.rs 3~5단계 -p stanza --features cli 3개 명령 추가 세칙은 DQ-251을 따릅니다.",
       "rationale": "기본 피처 무오염과 cli 선택 피처의 지속적 CI 회귀 차단을 동시에 보증하고 CLI 도메인 어휘를 원장에 정립하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-5",
@@ -5088,6 +5088,34 @@
         "DQ-249",
         "term:stanza-cli",
         "term:cli-exit-code"
+      ]
+    },
+    {
+      "id": "DQ-251",
+      "title": "training-4 STOP-0 clap 최소 피처·xtask 교차 검증·8계층 설정 직렬화 및 CLI 세부 분기 사후 판정 5건 확정",
+      "phase": "training-4",
+      "date": "2026-12-13",
+      "summary": "training-4 STOP-0의 xtask 스캔·CI 경계, clap v4.6.10 최소 피처 호환성, 동결 8계층 설정·리포트 직렬화 경계 및 CLI 세부 동작 실측 결과를 반영하여 다섯 가지 세부 계약을 확정합니다. 첫째, 동결된 1~8계층 하위 크레이트(crates/*)는 0줄 무수정을 유지하고, 루트 Cargo.toml의 [workspace.dependencies]에 clap = { version = \"4\", default-features = false, features = [\"std\", \"derive\", \"help\", \"usage\", \"error-context\"] } 1종을 신규 편입(실측 v4.6.10, Cargo.lock 순증 5종, 승인 외부 크레이트 총 13종)하며, 루트 [dependencies]에 clap 및 기존 승인 4종(serde, serde_json, toml, tracing)을 모두 workspace = true, optional = true로 연결하여 cli = [\"dep:clap\", \"dep:serde\", \"dep:serde_json\", \"dep:toml\", \"dep:tracing\"]으로 선언합니다(기본 피처 default = []에서 clap 비유입 무오염 보장). xtask/src/ci.rs 3~5단계에는 -p stanza --features cli 교차 검증 3개 명령(clippy --all-targets -- -D warnings, test, RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps)을 추가하며, xtask/src/scanner.rs는 src/bin/ 및 src/cli/가 이미 프로덕션 정적 스캔 대상에 자동 포함됨을 확인하여 무수정 유지합니다. 둘째, 동결 8계층 15종 학습·사전준비 설정 구조체가 이미 Serialize/Deserialize를 구현하고 비직렬화 필드가 없음을 확인하여 중복 설정 DTO를 신설하지 않고, src/cli/ 내부 구현 상세(공개 시그니처 비노출)로 Default::default()(ConstituencyEnsembleConfig는 예시 기본 템플릿 생성)에 사용자 --config <toml|json>을 재귀적 키 병합(deep-merge)하여 부분 설정 파일을 지원하며 대상 스키마에 없는 미지 키는 UsageError(종료 코드 2)로 엄격 거부한 뒤 최종 CLI 플래그로 덮어씁니다. 셋째, stanza convert --continue-on-error는 전체 파일을 끝까지 변환하고 최종 BatchConvertReport를 stdout(및 선택 --report-output)에 완전히 출력한 뒤 failures가 0건이면 종료 코드 0(Success), 1건 이상이면 종료 코드 1(RuntimeError)을 반환하며, stanza manifest --spec <toml|json>은 src/cli/release.rs 내부 소형 DTO(languages, 선택 aliases·url·resources_version)로 파싱한 뒤 CLI 플래그(--url, --resources-version, --previous-manifest, --clear-alternate-md5)와 결합해 ManifestBuildConfig를 조립합니다. 넷째, stanza train 각 하위 명령에 적합한 표준 파일 형식을 확장자 또는 명시적 --input-format으로 지원하고(pretrain 텍스트 벡터, charlm 평문, tokenize/mwt/pos/lemma/depparse/ner/coref CoNLL-U [ner·coref JSONL 병행], lemma-classifier CoNLL-U[--target-words/--target-upos] 또는 JSONL, sentiment JSONL 또는 CoNLL-U, langid·morphseg JSONL 또는 TSV [morphseg CoNLL-U 병행], constituency PTB 또는 CoNLL-U, constituency-ensemble --models·--pretrain), TrainingPaths는 --paths-config <toml|json> 미지정 시 CliContext의 순수 환경 조회 클로저로 24종 키를 직접 조립합니다. 다섯째, stanza run --option <k=v>는 첫 '='로 분리(빈 키·'=' 누락 시 UsageError 종료 코드 2)하며 str:<raw> 접두사는 강제 ConfigValue::String(raw)로 처리하고 그 외에는 true/false -> Bool, i64 -> Int, 유한 f64 -> Float, 나머지 -> String 순으로 추론합니다. --input-format pretokenized는 줄당 1문장(공백 분리 토큰)을 PipelineInput::Pretokenized로 구성하며, --format ptb는 문장별 Sentence::constituency()를 출력하되 구문 트리가 누락된 문장이 있으면 런타임 오류(E301, 종료 코드 1)를 반환합니다.",
+      "rationale": "동결된 1~8계층 0줄 무수정과 기본 라이브러리 피처 무오염을 유지하면서 clap 최소 피처 정합성, 부분 설정 파일 deep-merge 및 미지 키 차단, 배치 변환 실패 종료 코드 정합성, 그리고 순수 환경 주입 테스트 경계를 일관되게 완결하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-15",
+        "DQ-18",
+        "DQ-48",
+        "DQ-53",
+        "DQ-64",
+        "DQ-201",
+        "DQ-240",
+        "DQ-241",
+        "DQ-242",
+        "DQ-244",
+        "DQ-247",
+        "DQ-248",
+        "DQ-249",
+        "DQ-250"
       ]
     }
   ]
