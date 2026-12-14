@@ -5344,9 +5344,9 @@
       "title": "v1.0.0 공개 API SemVer 5대 전수 감사 기준, 동결 경계 및 missing_docs = \"deny\" 승격",
       "phase": "parity-2",
       "date": "2026-12-14",
-      "summary": "v1.0.0 정식 발행에 앞서 9개 배포 크레이트(stanza-resf 및 stanza-infra~stanza-training) 전량을 대상으로 5대 공개 API SemVer 감사를 수행하여 공개 표면을 동결합니다: (1) 향후 1.x 확장 여지가 있는 모든 공개 열거형과 공개 필드 구조체의 #[non_exhaustive] 완비성(TokenId, WordId, ExecutionMode, CharLmDirection, CliExitCode 등 완전 match가 필수인 고정 값 타입은 parity-2 STOP-0 감사 목록에서 예외 확인), (2) 공개 시그니처와 필드의 외부 구체 타입·에러 비노출(F-2, DQ-11), (3) 루트 파사드(src/lib.rs) 재노출 정합성·prelude 미신설(DQ-5)·핵심 공개 타입 Send + Sync 정적 단언 확인, (4) StanzaError 전 변형(E001~E512)·CLI 오류의 DD: 비노출 확인 및 루트 [workspace.lints.rust]의 missing_docs = \"deny\" 승격(parity-2 STOP-0 실측 확인 후 적용), (5) 감사에서 공개 API 시그니처·노출 변경이 필요한 항목이 발견되면 임의로 수정하지 않고 parity-2 STOP-0 사후 판정 승인을 받아 반영합니다.",
+      "summary": "v1.0.0 정식 발행에 앞서 9개 배포 크레이트(stanza-resf 및 stanza-infra~stanza-training) 전량을 대상으로 5대 공개 API SemVer 감사를 수행하여 공개 표면을 동결합니다: (1) 향후 1.x 확장 여지가 있는 모든 공개 열거형과 공개 필드 구조체의 #[non_exhaustive] 완비성(TokenId, WordId, ExecutionMode, CharLmDirection, CliExitCode 등 완전 match가 필수인 고정 값 타입은 parity-2 STOP-0 감사 목록에서 예외 확인), (2) 공개 시그니처와 필드의 외부 구체 타입·에러 비노출(F-2, DQ-11), (3) 루트 파사드(src/lib.rs) 재노출 정합성·prelude 미신설(DQ-5)·핵심 공개 타입 Send + Sync 정적 단언 확인, (4) StanzaError 전 변형(E001~E512)·CLI 오류의 DD: 비노출 확인 및 루트 [workspace.lints.rust]의 missing_docs = \"deny\" 승격(parity-2 STOP-0 실측 확인 후 적용), (5) 감사에서 공개 API 시그니처·노출 변경이 필요한 항목이 발견되면 임의로 수정하지 않고 parity-2 STOP-0 사후 판정 승인을 받아 반영합니다. STOP-0 전수 감사 결과에 따른 #[non_exhaustive] 26종 보강·고정 예외 확정, 루트 구체 타입 7종 Send + Sync 정적 단언 보강 및 missing_docs = \"deny\" 즉시 승격 세칙은 DQ-266을 따릅니다.",
       "rationale": "v1.0.0 발행 이후 파괴적 변경 위험을 사전에 차단하고 공개 API 문서화 기준선을 컴파일러 수준에서 강제하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-2",
@@ -5365,9 +5365,9 @@
       "title": "x86_64-pc-windows-gnu 직렬 크로스 컴파일 검증 및 플랫폼 분기 정합화 규약",
       "phase": "parity-2",
       "date": "2026-12-14",
-      "summary": "로컬 도구 체인에 설치된 x86_64-pc-windows-gnu 타깃을 대상으로 직렬 크로스 컴파일 점검(CARGO_BUILD_JOBS=1 cargo check --workspace --target x86_64-pc-windows-gnu 및 CARGO_BUILD_JOBS=1 cargo check -p stanza-resf --features cli --target x86_64-pc-windows-gnu)을 수행하여 조건부 컴파일(cfg(unix)/cfg(windows)), 경로 구분자, 원자적 파일 교체 분기 결함을 교정합니다. 이 점검은 크로스 컴파일 호환성 검증에 한정되며 Windows 네이티브 런타임 실행 테스트를 대체하지 않으므로 Windows 네이티브 실행 테스트는 미검증 항목 정본 목록에 사실대로 유지합니다.",
+      "summary": "로컬 도구 체인에 설치된 x86_64-pc-windows-gnu 타깃을 대상으로 직렬 크로스 컴파일 점검(CARGO_BUILD_JOBS=1 cargo check --workspace --target x86_64-pc-windows-gnu 및 CARGO_BUILD_JOBS=1 cargo check -p stanza-resf --features cli --target x86_64-pc-windows-gnu)을 수행하여 조건부 컴파일(cfg(unix)/cfg(windows)), 경로 구분자, 원자적 파일 교체 분기 결함을 교정합니다. 이 점검은 크로스 컴파일 호환성 검증에 한정되며 Windows 네이티브 런타임 실행 테스트를 대체하지 않으므로 Windows 네이티브 실행 테스트는 미검증 항목 정본 목록에 사실대로 유지합니다. 정적 점검에서 포착된 단일 파일 교체 4개소(src/cli/io.rs, checkpoint.rs, manifest.rs, convert.rs)의 #[cfg(windows)] 덮어쓰기 폴백 보강 및 크로스 컴파일 재확인 세칙은 DQ-266을 따릅니다.",
       "rationale": "Windows 타깃의 조건부 컴파일 오류를 사전에 차단하면서도 컴파일 검증과 네이티브 실행 검증의 경계를 사실대로 구분하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-14",
@@ -5395,6 +5395,29 @@
         "DQ-259",
         "DQ-264",
         "term:real-model-parity"
+      ]
+    },
+    {
+      "id": "DQ-266",
+      "title": "parity-2 STOP-0 SemVer 전수 감사, Send + Sync 보강 및 Windows 파일 교체 폴백 사후 판정 확정",
+      "phase": "parity-2",
+      "date": "2026-12-14",
+      "summary": "parity-2 STOP-0의 9개 배포 크레이트 공개 API SemVer 5대 전수 감사와 Windows 크로스 컴파일 정적 점검 결과를 반영하여 네 가지 세부 계약을 확정합니다. 첫째, #[non_exhaustive] 미부여 공개 타입(열거형 8종, 공개 필드 구조체 40종)에 대해 최소 일관성 보강(안 A)을 채택하여 총 26종에 #[non_exhaustive]를 부여합니다: 열거형 1종(ProcessorName)과 공개 필드 구조체 25종(CorefConfig, query-2 출력·결과·규칙 8종 [UdEnhancerSentenceReport, TreeNodePath, TregexMatch, TsurgeonTreeReport, TsurgeonDocResult, TreeLocation, AuxiliaryTreeSpec, TsurgeonRuleSpec], 모델 출력·진단 10종 [ScoredTree, ParseResult, CorefForwardOutput, HeadConstraintViolation, DepparsePrediction, DepparseBatchScores, PosPrediction, PosBatchLogits, Seq2SeqEncoded, CorefSpanKey], 그리고 new() 기보유 6종 [LangIdExample, MorphSegExample, SentimentExample, ConstituencySentimentExample, CorefDocMention, DepparseWordInput]). 나머지 열거형 7종(TokenId, WordId, CorefWordIndex, ExecutionMode, EditOperation, StackItem, SplitPiece)과 공개 필드 구조체 15종(LstmState, TokenDict, WordDict, SpanDict, 그리고 new() 미보유 입력·배치 구조체 11종)은 완전 match 또는 평면 DTO 리터럴 사용을 위한 고정 예외로 확정합니다. 둘째, 외부 구체 타입·에러 노출 0건, prelude 0건, 루트 파사드 재노출 212개 고유 기호 중복 0건, StanzaError 29종 및 CLI 오류 DD: 노출 0건을 확인하고, 루트 파사드 재노출 구체 타입 중 명시적 정적 단언이 누락된 7종(StanzaError, ProcessorName, CoNLL, ConllReadOptions, ConllWriteOptions, Dependency<'static>, PipelineStream<'static, std::iter::Empty<PipelineInput>>)의 컴파일 타임 Send + Sync 정적 단언 테스트를 tests/{infra_facade,doc_facade,pipeline_facade}.rs에 보강합니다. 셋째, RUSTFLAGS=\"-D missing-docs\" 실측에서 배포 크레이트 9종 및 xtask 포함 --all-targets(기본 피처 및 --features cli)의 경고·오류 0건을 확인하고 루트 Cargo.toml의 [workspace.lints.rust] 항목을 missing_docs = \"deny\"로 즉시 승격합니다. 넷째, x86_64-pc-windows-gnu 직렬 크로스 컴파일 통과를 확인한 데 더해 정적 점검에서 포착된 단일 파일 교체 4개소(src/cli/io.rs, crates/stanza-training/src/engine/checkpoint.rs, crates/stanza-training/src/release/manifest.rs, crates/stanza-training/src/release/convert.rs)에 archive.rs·safetensors_io.rs와 동일한 #[cfg(windows)] 기존 대상 덮어쓰기 폴백 분기를 보강하고 x86_64-pc-windows-gnu 크로스 컴파일 2종(--workspace 및 -p stanza-resf --features cli) 0오류 재통과를 확인합니다(Windows 네이티브 런타임 실행 테스트는 미검증 항목 정본 목록 유지).",
+      "rationale": "v1.0.0 정식 배포 전 공개 API의 확장성과 문서화·스레드 안전 보장을 컴파일러 및 테스트 수준에서 완결하고, Windows 환경의 기존 파일 덮어쓰기 실패 위험을 공개 API 변경 없이 사전 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-4",
+        "DQ-5",
+        "DQ-11",
+        "DQ-18",
+        "DQ-68",
+        "DQ-260",
+        "DQ-261",
+        "DQ-263",
+        "DQ-264",
+        "DQ-265"
       ]
     }
   ]
