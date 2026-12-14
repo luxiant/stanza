@@ -2,7 +2,19 @@
 name = "stanza-infra"
 edition.workspace = true
 version.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Shared error taxonomy, constants, cache paths, and deterministic serialization for stanza-resf."
+keywords = ["nlp", "stanza", "error-handling", "serialization"]
+categories = ["text-processing"]
+include = [
+    "/Cargo.toml",
+    "/README.md",
+    "/src/**",
+]
 
 [lints]
 workspace = true

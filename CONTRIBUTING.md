@@ -4,7 +4,7 @@ Thank you for your interest in contributing to `stanza-resf`. This guide describ
 
 ## Development & Local Verification
 
-The workspace targets Rust stable (`edition = "2024"`). On memory-constrained hosts, serialize Cargo jobs and test threads with `CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1`.
+The workspace requires Rust 1.95.0 or later (`edition = "2024"`). On memory-constrained hosts, serialize Cargo jobs and test threads with `CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1`.
 
 Run the standard verification sequence before opening a pull request:
 

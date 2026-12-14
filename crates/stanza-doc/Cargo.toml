@@ -2,7 +2,19 @@
 name = "stanza-doc"
 edition.workspace = true
 version.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Universal Dependencies document model, PTB constituency trees, vocabularies, and CoNLL-U codec for stanza-resf."
+keywords = ["nlp", "conllu", "universal-dep", "linguistics", "stanza"]
+categories = ["text-processing", "parsing"]
+include = [
+    "/Cargo.toml",
+    "/README.md",
+    "/src/**",
+]
 
 [lints]
 workspace = true

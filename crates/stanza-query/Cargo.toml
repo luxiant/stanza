@@ -2,7 +2,19 @@
 name = "stanza-query"
 edition.workspace = true
 version.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Pure-Rust TokensRegex, Semgrex, Ssurgeon, Tregex, Tsurgeon, and UD enhanced dependency engines for stanza-resf."
+keywords = ["nlp", "semgrex", "tregex", "tokensregex", "stanza"]
+categories = ["text-processing", "parsing"]
+include = [
+    "/Cargo.toml",
+    "/README.md",
+    "/src/**",
+]
 
 [lints]
 workspace = true

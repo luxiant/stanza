@@ -2,7 +2,19 @@
 name = "stanza-resources"
 edition.workspace = true
 version.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Resource manifests, language catalog, MD5 verification, safe ZIP extraction, and model downloads for stanza-resf."
+keywords = ["nlp", "stanza", "download", "manifest", "zip"]
+categories = ["text-processing", "network-programming"]
+include = [
+    "/Cargo.toml",
+    "/README.md",
+    "/src/**",
+]
 
 [lints]
 workspace = true

@@ -204,7 +204,8 @@ mod tests {
 
     #[test]
     fn version_constants_match_baseline() {
-        assert_eq!(CRATE_VERSION, "0.1.0");
+        // DD:DQ-279 — Aligns version baseline assertion with the v1.0.0 workspace release.
+        assert_eq!(CRATE_VERSION, "1.0.0");
         assert_eq!(STANZA_BASELINE_VERSION, "1.15.1");
         assert_eq!(RESOURCES_VERSION, "1.15.0");
     }

@@ -15,8 +15,11 @@ members = [
 
 [workspace.package]
 edition = "2024"
-version = "0.1.0"
+version = "1.0.0"
+rust-version = "1.95.0"
 license = "Apache-2.0"
+repository = "https://github.com/luxiant/stanza"
+homepage = "https://github.com/luxiant/stanza"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -41,20 +44,38 @@ candle-nn = { version = "0.11", default-features = false }
 safetensors = "0.8"
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl", "unicode-gencat", "unicode-bool", "unicode-script"] }
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
-stanza-infra = { path = "crates/stanza-infra" }
-stanza-doc = { path = "crates/stanza-doc" }
-stanza-resources = { path = "crates/stanza-resources" }
-stanza-pipeline = { path = "crates/stanza-pipeline" }
-stanza-nn = { path = "crates/stanza-nn" }
-stanza-models = { path = "crates/stanza-models" }
-stanza-query = { path = "crates/stanza-query" }
-stanza-training = { path = "crates/stanza-training" }
+stanza-infra = { version = "1.0.0", path = "crates/stanza-infra" }
+stanza-doc = { version = "1.0.0", path = "crates/stanza-doc" }
+stanza-resources = { version = "1.0.0", path = "crates/stanza-resources" }
+stanza-pipeline = { version = "1.0.0", path = "crates/stanza-pipeline" }
+stanza-nn = { version = "1.0.0", path = "crates/stanza-nn" }
+stanza-models = { version = "1.0.0", path = "crates/stanza-models" }
+stanza-query = { version = "1.0.0", path = "crates/stanza-query" }
+stanza-training = { version = "1.0.0", path = "crates/stanza-training" }
 
 [package]
 name = "stanza-resf"
 edition.workspace = true
 version.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Pure-Rust implementation of Stanford Stanza with UD pipelines, neural NLP models, query engines, and CLI."
+keywords = ["nlp", "stanza", "conllu", "linguistics", "parsing"]
+categories = ["text-processing", "science", "parsing", "command-line-utilities"]
+include = [
+    "/Cargo.toml",
+    "/LICENSE",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/src/**",
+    "/examples/**",
+    "/tests/**",
+    "/docs/reference/**",
+]
 
 [package.metadata.docs.rs]
 features = ["cli"]

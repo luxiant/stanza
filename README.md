@@ -29,7 +29,7 @@ stanza-resf (top-level facade + optional `cli` binary)
 
 ## Installation & Feature Flags
 
-Requires Rust stable (`edition = "2024"`). Add `stanza-resf` to `Cargo.toml`:
+Requires Rust 1.95.0 or later (`edition = "2024"`). Add `stanza-resf` to `Cargo.toml`:
 
 ```toml
 [dependencies]

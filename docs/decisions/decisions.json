@@ -31,9 +31,9 @@
       "title": "시점 중립성 집행 세칙 및 워크스페이스 메타데이터 일원화",
       "phase": "infra-1",
       "date": "2026-12-11",
-      "summary": "루트 Cargo.toml의 [workspace.package]에 edition = \"2024\", version = \"0.1.0\", license = \"Apache-2.0\"을 공통 선언하여 모든 멤버 크레이트가 상속받도록 구성하고, stable 도구 체인 유지, nightly 기능 및 실험적 피처 금지, 그리고 [workspace.dependencies] 단일 의존성 선언 원칙을 집행합니다.",
+      "summary": "루트 Cargo.toml의 [workspace.package]에 edition = \"2024\", version = \"0.1.0\", license = \"Apache-2.0\"을 공통 선언하여 모든 멤버 크레이트가 상속받도록 구성하고, stable 도구 체인 유지, nightly 기능 및 실험적 피처 금지, 그리고 [workspace.dependencies] 단일 의존성 선언 원칙을 집행합니다. release-2에서 [workspace.package]의 version = \"1.0.0\" 승격과 실측 rust-version·repository·homepage 일원화가 반영된 세칙은 DQ-277을 따릅니다.",
       "rationale": "F-2 시점 중립성 불변식을 워크스페이스 전체에 일관되게 적용하고 멤버 크레이트 사이의 의존성 버전 분기와 불필요한 패치 고정을 방지하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-2"
@@ -5328,9 +5328,9 @@
       "title": "parity-2 신규 외부 크레이트 0종 유지 및 버전·배포 메타데이터 release-2 분리 원칙",
       "phase": "parity-2",
       "date": "2026-12-14",
-      "summary": "parity-2에서도 워크스페이스에 신규 외부 크레이트를 편입하지 않고 기존 승인 13종 체제를 유지합니다. [workspace.package] version = \"0.1.0\"의 1.0.0 승격, 배포용 Cargo.toml 메타데이터(description, repository, readme, keywords, categories) 정비, 그리고 내부 경로 의존성의 배포 대상 버전 명시는 release-2로 분리 유지합니다.",
+      "summary": "parity-2에서도 워크스페이스에 신규 외부 크레이트를 편입하지 않고 기존 승인 13종 체제를 유지합니다. [workspace.package] version = \"0.1.0\"의 1.0.0 승격, 배포용 Cargo.toml 메타데이터(description, repository, readme, keywords, categories) 정비, 그리고 내부 경로 의존성의 배포 대상 버전 명시는 release-2로 분리 유지합니다. release-2에서 version = \"1.0.0\" 승격, 9개 배포 크레이트 메타데이터 완비 및 내부 경로 의존성 버전 명시가 완료된 세칙은 DQ-277~DQ-279를 따릅니다.",
       "rationale": "공개 API 동결·크레이트 개명·크로스 컴파일 검증(parity-2)과 대외 문서·배포 패키징(release)의 변경 범위를 명확하게 분리하여 추적성을 높이기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-3",
@@ -5537,9 +5537,9 @@
       "title": "LICENSE(Apache-2.0), CHANGELOG.md(Keep a Changelog 1.1.0) 및 CONTRIBUTING.md 구성 규약",
       "phase": "release-1",
       "date": "2026-12-14",
-      "summary": "리포지토리 루트에 공식 Apache License Version 2.0 원문 파일 LICENSE, 영문 Keep a Changelog 1.1.0 + SemVer 형식의 CHANGELOG.md(release-1에서는 [Unreleased] 아래 1.0.0 변경 내역을 Added·Security·Known Limitations 범주로 정리하고 release-2에서 실제 발행일 확정), 그리고 로컬 검증 절차·tests/real_model_parity.rs 실행 방법·DQ-265 5대 미검증 커뮤니티 검증 우선순위 및 보고 항목·엔지니어링 규율을 수록한 영문 CONTRIBUTING.md를 작성합니다.",
+      "summary": "리포지토리 루트에 공식 Apache License Version 2.0 원문 파일 LICENSE, 영문 Keep a Changelog 1.1.0 + SemVer 형식의 CHANGELOG.md(release-1에서는 [Unreleased] 아래 1.0.0 변경 내역을 Added·Security·Known Limitations 범주로 정리하고 release-2에서 실제 발행일 확정), 그리고 로컬 검증 절차·tests/real_model_parity.rs 실행 방법·DQ-265 5대 미검증 커뮤니티 검증 우선순위 및 보고 항목·엔지니어링 규율을 수록한 영문 CONTRIBUTING.md를 작성합니다. release-2에서 CHANGELOG.md가 ## [1.0.0] - YYYY-MM-DD 정식 절로 승격되고 MSRV 변경 사항이 동기화된 세칙은 DQ-281과 DQ-284를 따릅니다.",
       "rationale": "법적 배포 요건과 릴리스 변경 이력 체계를 완비하고, 로컬 하드웨어·OS 제약으로 미검증된 5대 영역에 대해 외부 기여자가 재현·보고할 수 있는 구체적 경로를 제공하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-3",
@@ -5609,6 +5609,146 @@
         "DQ-271",
         "DQ-274",
         "DQ-275"
+      ]
+    },
+    {
+      "id": "DQ-277",
+      "title": "release-2 변경 경계, 신규 외부 크레이트 0종 유지, [workspace.package] v1.0.0·실측 MSRV 일원화 및 xtask 비배포 격리",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "release-2에서는 워크스페이스에 신규 외부 크레이트를 편입하지 않고 기존 승인 13종 체제를 유지하며, parity-2에서 동결된 1~8계층 공개 API 시그니처와 프로덕션 동작 로직은 변경하지 않습니다. 변경 허용 범위는 9개 배포 크레이트 및 xtask의 Cargo.toml, Cargo.lock, CHANGELOG.md, \"0.1.0\" 하드코딩 테스트 정렬, 종속 문서의 MSRV·1.0.0 동기화, 상주 문서(docs/architecture.md, GEMINI.md), 그리고 패키징 검증 중 포착된 패키징 결함 최소 교정으로 한정합니다. 루트 Cargo.toml의 [workspace.package]에 version = \"1.0.0\", edition = \"2024\", rust-version = \"<STOP-0 실측 확정값>\", license = \"Apache-2.0\", repository = \"https://github.com/luxiant/stanza\", homepage = \"https://github.com/luxiant/stanza\"를 일괄 선언하여 9개 배포 크레이트가 상속받도록 정렬하고, xtask/Cargo.toml은 publish = false를 유지합니다.",
+      "rationale": "워크스페이스 배포 메타데이터와 실측 기반 MSRV를 단일 정본으로 관리하면서 동결 API 무결성과 비배포 도구 격리를 보증하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-3",
+        "DQ-18",
+        "DQ-241",
+        "DQ-260",
+        "DQ-262",
+        "DQ-267"
+      ]
+    },
+    {
+      "id": "DQ-278",
+      "title": "9개 배포 크레이트 개별 Cargo.toml 메타데이터(readme, description, keywords, categories) 정본",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "배포 대상 9개 크레이트(stanza-infra, stanza-doc, stanza-resources, stanza-pipeline, stanza-nn, stanza-models, stanza-query, stanza-training, stanza-resf)의 개별 Cargo.toml에 readme = \"README.md\", 영문 1문장 description, crates.io 규격(최대 5개·각 20자 이하)을 준수하는 keywords, 그리고 공식 슬러그 기반 categories(text-processing, science, parsing, network-programming, algorithms, command-line-utilities 중 크레이트별 적합 조합)를 확정 반영합니다. 카테고리 슬러그 유효성은 STOP-0 및 cargo package 검증으로 교차 확인합니다.",
+      "rationale": "crates.io 검색·분류 품질을 확보하고 패키징 단계의 메타데이터 누락·규격 위반 경고를 사전에 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-260",
+        "DQ-262",
+        "DQ-272",
+        "DQ-277"
+      ]
+    },
+    {
+      "id": "DQ-279",
+      "title": "내부 경로 의존성 8종 version = \"1.0.0\" 병기 및 \"0.1.0\" 하드코딩 회귀 정렬 규약",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "crates.io 발행 요건에 따라 루트 Cargo.toml의 [workspace.dependencies]에 선언된 내부 경로 의존성 8종(stanza-infra, stanza-doc, stanza-resources, stanza-pipeline, stanza-nn, stanza-models, stanza-query, stanza-training) 전부에 version = \"1.0.0\"을 병기합니다. 아울러 release-2 STOP-0에서 워크스페이스 전체 소스·테스트·예제·문서 내 \"0.1.0\" 리터럴 참조를 전수 스캔하여, CRATE_VERSION 동적 참조 또는 \"1.0.0\" 승격 기준에 어긋나는 회귀 지점을 일괄 정합화합니다.",
+      "rationale": "path 전용 내부 의존성으로 인한 cargo package·publish 거부를 방지하고, v1.0.0 승격에 따른 User-Agent 및 --version 출력 회귀를 사전 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-261",
+        "DQ-262",
+        "DQ-277"
+      ]
+    },
+    {
+      "id": "DQ-280",
+      "title": "9개 배포 크레이트 타르볼 명시적 include 경계 고정 및 아카이브 크기 상한 점검 규약",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "crates.io 배포 아카이브에 내부 거버넌스 산출물과 비배포 도구가 혼입되지 않도록 9개 배포 크레이트 Cargo.toml에 명시적 허용 목록(include)을 고정합니다. 루트 stanza-resf는 /Cargo.toml, /LICENSE, /README.md, /CHANGELOG.md, /CONTRIBUTING.md, /src/**, /examples/**, /tests/**, /docs/reference/**만 포함하여 docs/decisions/**, docs/architecture.md, .agents/**, .cargo/**, xtask/**, GEMINI.md, ENTRY_CARD_*, IMPLEMENTATION_PLAN_* 혼입을 차단하고, 하위 8개 배포 크레이트는 /Cargo.toml, /README.md, /src/**로 최소 타르볼을 구성합니다. 9개 크레이트 모두 cargo package --list로 내부 파일 혼입 0건과 .crate 압축 아카이브의 10 MiB 상한 대비 여유를 실측 확인합니다.",
+      "rationale": "내부 결정 원장·에이전트 규약·거버넌스 도구가 공개 배포 아카이브에 유출되는 현상을 구조적으로 방지하고 크레이트 다운로드 크기를 최소화하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-267",
+        "DQ-272",
+        "DQ-273",
+        "DQ-274",
+        "DQ-275",
+        "DQ-277"
+      ]
+    },
+    {
+      "id": "DQ-281",
+      "title": "CHANGELOG.md v1.0.0 정식 절 승격, Cargo.lock·바이너리 버전 동기화 및 5대 공개 문서 재감사",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "CHANGELOG.md의 1.0.0 출시 변경 내역을 Keep a Changelog 1.1.0 규격에 따라 ## [1.0.0] - YYYY-MM-DD 정식 절로 승격(상단 빈 ## [Unreleased] 절 유지 및 하단 GitHub v1.0.0 태그·비교 링크 추가, 실제 발행일 동기화)합니다. 동시에 Cargo.lock의 워크스페이스 멤버 버전, CRATE_VERSION(\"1.0.0\"), stanza-resf --version(\"stanza-resf 1.0.0\"), 기본 HTTP User-Agent(\"stanza-resf/1.0.0\"), xtask/Cargo.toml의 워크스페이스 상속, 그리고 DQ-275 5대 공개 문서 감사(내부 거버넌스 용어·가변 수치·깨진 상대 링크 0건) 정합성을 재검증합니다.",
+      "rationale": "v1.0.0 승격 시 매니페스트, 락파일, 변경 이력, 바이너리 출력, 공개 문서 간의 버전 불일치를 제거하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-261",
+        "DQ-272",
+        "DQ-273",
+        "DQ-275",
+        "DQ-277",
+        "DQ-279"
+      ]
+    },
+    {
+      "id": "DQ-282",
+      "title": "9단계 의존성 역순 발행 토폴로지, 3단계 직렬 패키징·드라이런 및 docs.rs 로컬 시뮬레이션 프로토콜",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "F-3 단방향 8계층 의존 그래프에 따라 배포 크레이트 9종의 의존성 역순 토폴로지를 1. stanza-infra -> 2. stanza-doc -> 3. stanza-resources -> 4. stanza-pipeline -> 5. stanza-nn -> 6. stanza-models -> 7. stanza-query -> 8. stanza-training -> 9. stanza-resf로 단일 정본화합니다(xtask 제외). 발행 전 모든 명령을 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1로 직렬 실행하는 3단계 검증 프로토콜을 집행합니다: (1) 9개 크레이트 cargo package --list 내부 파일 혼입 0건 및 .crate 10 MiB 상한 점검, (2) STOP-0에서 실측 확인한 cargo publish --workspace --dry-run 워크스페이스 드라이런·리프 크레이트 단독 cargo package·cargo xtask ci 5단계 전량 통과, (3) [package.metadata.docs.rs] 기준 RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps 및 -p stanza-resf --features cli --no-deps docs.rs 로컬 시뮬레이션 경고 0건 통과.",
+      "rationale": "실제 crates.io 업로드 이전에 의존성 역순 정합성, 타르볼 청결성, 그리고 docs.rs 렌더링 성공을 로컬에서 선제 보증하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "F-3",
+        "DQ-9",
+        "DQ-260",
+        "DQ-267",
+        "DQ-276",
+        "DQ-277",
+        "DQ-279",
+        "DQ-280"
+      ]
+    },
+    {
+      "id": "DQ-283",
+      "title": "명시적 승인 기반 crates.io 9단계 순차 발행, 자격 증명 보안 및 멱등 중단·복구 규약",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "동일 버전(1.0.0) 삭제·덮어쓰기가 불가능한 crates.io 발행은 STOP-1(패키징·드라이런·5단계 CI 전량 통과) 보고 검토 후 운영자의 명시적 최종 발행 승인을 수령한 뒤에만 개시합니다. 인증은 로컬 ~/.cargo/credentials.toml 또는 CARGO_REGISTRY_TOKEN 환경 변수만 사용하며 토큰 원문은 터미널 로그·정지점 보고·원장·커밋에 일절 노출하지 않습니다. 1번 stanza-infra부터 9번 stanza-resf까지 순차 발행하며 매 단계 직후 crates.io sparse index의 1.0.0 반영(또는 백오프 대기)을 확인합니다. 네트워크 장애나 crates.io rate limit으로 중단 시 이미 정상 발행된 크레이트를 yank하지 않고 미발행 순번부터 멱등 재개하며, 코드·메타데이터 결함으로 실패한 경우 즉시 발행을 중단하고 정지점 보고로 반송하여 운영자 판정을 받습니다.",
+      "rationale": "비가역 외부 배포의 안전성, 자격 증명 비밀 보호, 그리고 부분 실패 시 안정적인 복구 경계를 확립하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-260",
+        "DQ-277",
+        "DQ-282"
+      ]
+    },
+    {
+      "id": "DQ-284",
+      "title": "MSRV·v1.0.0 종속 문서 동기화, 발행 후 crates.io·docs.rs 검증 및 v1.0.0 태그 최종 마감 규약",
+      "phase": "release-2",
+      "date": "2026-12-14",
+      "summary": "[workspace.package]의 실측 rust-version(MSRV)과 version = \"1.0.0\" 확정 직후 동일 페이즈 안에서 모든 종속 문서(README.md 설치 절 MSRV 명기 및 설치 스니펫 \"1.0\", 루트 src/lib.rs //! 기준선 표기, CHANGELOG.md [1.0.0] ### Changed MSRV 항목 및 비교 링크, docs/architecture.md 최종 배포 상태)를 단일 정본 기준으로 동기화합니다. 9개 크레이트 전량 crates.io 발행 완료 후 각 크레이트의 crates.io 1.0.0 등재 및 docs.rs 빌드 대기열 등록을 확인하고, 종료 전사 및 상주 문서(docs/architecture.md, GEMINI.md) 최종 마감 커밋 완료 후 annotated Git 태그 v1.0.0을 생성합니다(원격 푸시는 운영자 별도 승인 시에만 집행).",
+      "rationale": "매니페스트 정본과 대외·상주 문서 및 릴리스 태그 간의 버전·MSRV 불일치를 방지하고 v1.0.0 정식 출시 마감을 완결하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-265",
+        "DQ-272",
+        "DQ-273",
+        "DQ-277",
+        "DQ-281",
+        "DQ-283"
       ]
     }
   ]

@@ -38,7 +38,8 @@ impl Drop for TempDir {
 
 #[test]
 fn facade_exposes_version_and_processor_constants() {
-    assert_eq!(CRATE_VERSION, "0.1.0");
+    // DD:DQ-279 — Aligns facade version constant assertion with the v1.0.0 release.
+    assert_eq!(CRATE_VERSION, "1.0.0");
     assert_eq!(STANZA_BASELINE_VERSION, "1.15.1");
     assert_eq!(RESOURCES_VERSION, "1.15.0");
 

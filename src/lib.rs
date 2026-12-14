@@ -7,7 +7,8 @@
 //! single-language and multilingual pipelines, pure-Rust neural inference and training, pattern
 //! query and rewriting engines, and evaluators directly at the crate root without a separate
 //! `prelude` module. Default builds run on CPU with zero CLI dependencies; optional `cli`,
-//! `cuda`, and `metal` features enable the `stanza-resf` binary and GPU acceleration.
+//! `cuda`, and `metal` features enable the `stanza-resf` binary and GPU acceleration. Requires
+//! Rust 1.95.0 or later (`edition = "2024"`).
 //!
 //! # Design Guarantees
 //!

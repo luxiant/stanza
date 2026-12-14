@@ -2,7 +2,19 @@
 name = "stanza-models"
 edition.workspace = true
 version.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Eleven neural NLP task models, Hugging Face subword tokenizer, and default processor registry for stanza-resf."
+keywords = ["nlp", "pos-tagging", "ner", "parsing", "stanza"]
+categories = ["text-processing", "science"]
+include = [
+    "/Cargo.toml",
+    "/README.md",
+    "/src/**",
+]
 
 [package.metadata.docs.rs]
 default-target = "x86_64-unknown-linux-gnu"

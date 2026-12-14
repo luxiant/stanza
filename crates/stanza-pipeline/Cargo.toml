@@ -2,7 +2,19 @@
 name = "stanza-pipeline"
 edition.workspace = true
 version.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Thread-safe Processor contracts, requirement ordering, Pipeline, and MultilingualPipeline for stanza-resf."
+keywords = ["nlp", "pipeline", "stanza", "multilingual"]
+categories = ["text-processing"]
+include = [
+    "/Cargo.toml",
+    "/README.md",
+    "/src/**",
+]
 
 [lints]
 workspace = true
