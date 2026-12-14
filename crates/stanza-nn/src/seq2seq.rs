@@ -317,8 +317,10 @@ impl Seq2SeqConfig {
     }
 }
 
+// DD:DQ-263 — Marks Seq2SeqEncoded #[non_exhaustive] for SemVer-safe encoder output evolution.
 /// Output of [`Seq2SeqEncoder::encode`]: encoder sequence representations and initial decoder `(h, c)`.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct Seq2SeqEncoded {
     /// Encoder hidden outputs `[B, S, hidden_dim]`.
     pub context: Tensor,

@@ -1,7 +1,8 @@
 //! Five-stage CI runner for `cargo xtask ci`.
 
 // DD:DQ-9 — Runs check-ledger, fmt, clippy, test, and rustdoc with warnings denied.
-// DD:DQ-250 — Cross-checks the root stanza crate with --features cli in stages 3 through 5.
+// DD:DQ-250 — Cross-checks the root stanza-resf crate with --features cli in stages 3 through 5.
+// DD:DQ-260 — Targets the renamed stanza-resf root package in CLI cross-validation stages 3 through 5.
 
 use std::env;
 use std::path::Path;
@@ -37,13 +38,13 @@ pub(crate) fn run_ci(root: &Path) -> Result<(), String> {
     )?;
 
     run_cargo_step(
-        "[3/5] cargo clippy -p stanza --features cli --all-targets -- -D warnings",
+        "[3/5] cargo clippy -p stanza-resf --features cli --all-targets -- -D warnings",
         &cargo,
         root,
         &[
             "clippy",
             "-p",
-            "stanza",
+            "stanza-resf",
             "--features",
             "cli",
             "--all-targets",
@@ -63,10 +64,10 @@ pub(crate) fn run_ci(root: &Path) -> Result<(), String> {
     )?;
 
     run_cargo_step(
-        "[4/5] cargo test -p stanza --features cli",
+        "[4/5] cargo test -p stanza-resf --features cli",
         &cargo,
         root,
-        &["test", "-p", "stanza", "--features", "cli"],
+        &["test", "-p", "stanza-resf", "--features", "cli"],
         &[],
     )?;
 
@@ -79,10 +80,10 @@ pub(crate) fn run_ci(root: &Path) -> Result<(), String> {
     )?;
 
     run_cargo_step(
-        "[5/5] RUSTDOCFLAGS=\"-D warnings\" cargo doc -p stanza --features cli --no-deps",
+        "[5/5] RUSTDOCFLAGS=\"-D warnings\" cargo doc -p stanza-resf --features cli --no-deps",
         &cargo,
         root,
-        &["doc", "-p", "stanza", "--features", "cli", "--no-deps"],
+        &["doc", "-p", "stanza-resf", "--features", "cli", "--no-deps"],
         &[("RUSTDOCFLAGS", "-D warnings")],
     )?;
 

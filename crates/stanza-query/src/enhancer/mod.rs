@@ -213,8 +213,10 @@ impl UdEnhancerOptions {
     }
 }
 
+// DD:DQ-263 — Marks UdEnhancerSentenceReport #[non_exhaustive] for SemVer-safe query report evolution.
 /// Execution summary for a single sentence processed by [`UdEnhancer`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct UdEnhancerSentenceReport {
     /// 0-based index of this sentence in the processed document.
     pub sentence_index: usize,

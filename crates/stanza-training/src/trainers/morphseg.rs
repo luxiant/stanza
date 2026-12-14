@@ -213,8 +213,10 @@ impl MorphSegTrainerConfig {
     }
 }
 
+// DD:DQ-263 — Marks MorphSegExample #[non_exhaustive] while keeping MorphSegExample::new as constructor.
 /// One `(word, morphemes)` training or evaluation example (`DQ-232`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct MorphSegExample {
     /// Surface word string.
     pub word: String,

@@ -1,5 +1,5 @@
 #![deny(unsafe_code)]
-//! Top-level facade crate for the pure-Rust Stanza natural language processing library.
+//! Top-level facade crate (`stanza-resf` / `stanza_resf`) for the pure-Rust Stanza natural language processing library.
 //!
 //! Public symbols from lower-layer workspace crates are re-exported directly at the crate root
 //! without introducing a separate `prelude` module, preserving the flat top-level import style
@@ -79,6 +79,7 @@
 // DD:DQ-225 — Open layer-8 stage-2 facade adding 16 Pretrain/CharLm/core-UD trainer root re-exports (32 total) without prelude.
 // DD:DQ-240 — Conditionally exposes the optional cli module without adding a prelude or polluting default features.
 // DD:DQ-250 — Keeps default facade exports unchanged while gating pub mod cli behind feature = "cli".
+// DD:DQ-260 — Publishes the root facade crate as stanza-resf (library crate stanza_resf) while preserving sub-crate names.
 
 #[cfg(feature = "cli")]
 pub mod cli;

@@ -68,8 +68,10 @@ impl CorefEvalOptions {
     }
 }
 
+// DD:DQ-263 — Marks CorefSpanKey #[non_exhaustive] for SemVer-safe evaluation surface evolution.
 /// Canonical mention span coordinate used by [`evaluate_coref_clusters`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct CorefSpanKey {
     /// 0-indexed sentence index within the document.
     pub sentence: usize,

@@ -1,10 +1,11 @@
-//! Pure-Rust command-line interface for the `stanza` binary (`DQ-240`~`DQ-250`).
+//! Pure-Rust command-line interface for the `stanza-resf` binary (`DQ-240`~`DQ-250`).
 //!
 //! Enabled strictly via the optional `cli` Cargo feature so default library consumers
 //! incur zero CLI dependencies. All third-party parser types (`clap`) remain isolated
 //! inside this module, and every public symbol is `Send + Sync`.
 
-// DD:DQ-240 — Exposes the optional stanza::cli surface with Send + Sync types and clap isolation.
+// DD:DQ-240 — Exposes the optional stanza_resf::cli surface with Send + Sync types and clap isolation.
+// DD:DQ-261 — Aligns CLI binary name, command usage, and facade references to stanza-resf.
 // DD:DQ-242 — Separates stdout data output from stderr diagnostics with deterministic CliExitCode.
 // DD:DQ-249 — Provides injectable CliContext and run_cli_with_context for offline deterministic tests.
 
@@ -154,7 +155,7 @@ impl CliContext {
 
 /// Inspects raw CLI arguments to determine the effective [`CliLogLevel`] before command parsing.
 ///
-/// Intended for binary entry points (`src/bin/stanza.rs`) installing [`CliTracingSubscriber`].
+/// Intended for binary entry points (`src/bin/stanza-resf.rs`) installing [`CliTracingSubscriber`].
 pub fn parse_log_level_from_args<I, S>(args: I) -> CliLogLevel
 where
     I: IntoIterator<Item = S>,
@@ -195,7 +196,7 @@ where
     resolve_log_level(explicit, quiet, verbose)
 }
 
-/// Runs the `stanza` CLI against standard process I/O and environment variables (`DQ-240`).
+/// Runs the `stanza-resf` CLI against standard process I/O and environment variables (`DQ-240`).
 pub fn run_cli<I, S>(args: I) -> CliExitCode
 where
     I: IntoIterator<Item = S>,
@@ -205,7 +206,7 @@ where
     run_cli_with_context(args, &mut ctx)
 }
 
-/// Runs the `stanza` CLI with an injected [`CliContext`] (`DQ-249`).
+/// Runs the `stanza-resf` CLI with an injected [`CliContext`] (`DQ-249`).
 pub fn run_cli_with_context<I, S>(args: I, ctx: &mut CliContext) -> CliExitCode
 where
     I: IntoIterator<Item = S>,
@@ -357,15 +358,15 @@ mod tests {
     #[test]
     fn help_and_version_return_success_on_stdout() {
         let (mut ctx, stdout, stderr) = make_test_context("");
-        let code = run_cli_with_context(["stanza", "--help"], &mut ctx);
+        let code = run_cli_with_context(["stanza-resf", "--help"], &mut ctx);
         assert_eq!(code, CliExitCode::Success);
         assert!(stdout.as_string().contains("download"));
         assert!(stderr.as_string().is_empty());
 
         let (mut ctx2, stdout2, stderr2) = make_test_context("");
-        let code2 = run_cli_with_context(["stanza", "--version"], &mut ctx2);
+        let code2 = run_cli_with_context(["stanza-resf", "--version"], &mut ctx2);
         assert_eq!(code2, CliExitCode::Success);
-        assert!(stdout2.as_string().contains("stanza"));
+        assert!(stdout2.as_string().contains("stanza-resf"));
         assert!(stderr2.as_string().is_empty());
     }
 
@@ -373,7 +374,7 @@ mod tests {
     fn usage_error_supports_json_format_without_dd_leaks() {
         let (mut ctx, stdout, stderr) = make_test_context("");
         let code = run_cli_with_context(
-            ["stanza", "--error-format", "json", "unknown-cmd"],
+            ["stanza-resf", "--error-format", "json", "unknown-cmd"],
             &mut ctx,
         );
         assert_eq!(code, CliExitCode::UsageError);
@@ -388,29 +389,32 @@ mod tests {
 
     #[test]
     fn parse_log_level_respects_quiet_verbose_and_explicit_flags() {
-        assert_eq!(parse_log_level_from_args(["stanza"]), CliLogLevel::Warn);
         assert_eq!(
-            parse_log_level_from_args(["stanza", "-v"]),
+            parse_log_level_from_args(["stanza-resf"]),
+            CliLogLevel::Warn
+        );
+        assert_eq!(
+            parse_log_level_from_args(["stanza-resf", "-v"]),
             CliLogLevel::Info
         );
         assert_eq!(
-            parse_log_level_from_args(["stanza", "-vv"]),
+            parse_log_level_from_args(["stanza-resf", "-vv"]),
             CliLogLevel::Debug
         );
         assert_eq!(
-            parse_log_level_from_args(["stanza", "-vvv"]),
+            parse_log_level_from_args(["stanza-resf", "-vvv"]),
             CliLogLevel::Trace
         );
         assert_eq!(
-            parse_log_level_from_args(["stanza", "-q", "-vv"]),
+            parse_log_level_from_args(["stanza-resf", "-q", "-vv"]),
             CliLogLevel::Error
         );
         assert_eq!(
-            parse_log_level_from_args(["stanza", "--log-level=debug"]),
+            parse_log_level_from_args(["stanza-resf", "--log-level=debug"]),
             CliLogLevel::Debug
         );
         assert_eq!(
-            parse_log_level_from_args(["stanza", "--log-level", "off", "-q"]),
+            parse_log_level_from_args(["stanza-resf", "--log-level", "off", "-q"]),
             CliLogLevel::Off
         );
     }

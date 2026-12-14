@@ -20,13 +20,15 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use stanza::nn::{
+use stanza_resf::nn::{
     CheckpointFormat, CheckpointLoadOptions, DType, Tensor, compare_tensor,
     detect_checkpoint_format, load_checkpoint,
 };
-use stanza::pipeline::ConfigValue;
-use stanza::training::release::{BatchConvertConfig, ConvertOutputFormat, convert_checkpoint_file};
-use stanza::{
+use stanza_resf::pipeline::ConfigValue;
+use stanza_resf::training::release::{
+    BatchConvertConfig, ConvertOutputFormat, convert_checkpoint_file,
+};
+use stanza_resf::{
     CoNLL, DeviceSpec, Document, DownloadMethod, EnhancerLanguageRules, GraphViewMode, Pipeline,
     ProcessorSpec, SemgrexOptions, SemgrexPattern, SsurgeonOptions, SsurgeonRuleSet,
     SsurgeonRuleSpec, TokenId, TokensRegexPattern, TregexPattern, TsurgeonOptions,
@@ -872,7 +874,7 @@ fn parity_convert_real_checkpoints_roundtrip() {
             ) {
                 let pt_f32 = pt_t.to_dtype(DType::F32).unwrap();
                 let st_f32 = st_t.to_dtype(DType::F32).unwrap();
-                let tol = stanza::nn::Tolerance::new(0.0, 0.0).unwrap();
+                let tol = stanza_resf::nn::Tolerance::new(0.0, 0.0).unwrap();
                 let cmp = compare_tensor(name, &pt_f32, &st_f32, tol).unwrap();
                 if !cmp.passed || cmp.max_abs_diff != 0.0 {
                     file_err = Some(format!(
@@ -1584,7 +1586,7 @@ fn parity_cli_convert_run_validate_e2e() {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
-    let bin = env!("CARGO_BIN_EXE_stanza");
+    let bin = env!("CARGO_BIN_EXE_stanza-resf");
     let cli_tmp = parity_dir().join("cli_e2e_tmp");
     let _ = fs::remove_dir_all(&cli_tmp);
     fs::create_dir_all(&cli_tmp).unwrap();

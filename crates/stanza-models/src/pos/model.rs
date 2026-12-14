@@ -443,8 +443,10 @@ impl PosConfig {
     }
 }
 
+// DD:DQ-263 — Marks PosPrediction #[non_exhaustive] for SemVer-safe output evolution.
 /// Decoded POS / XPOS / FEATS predictions for a single word.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PosPrediction {
     /// Universal POS tag string (e.g., `"NOUN"`), or `"_"` when empty/padding.
     pub upos: String,
@@ -465,8 +467,10 @@ pub struct PosGoldTags {
     pub feats: Option<Vec<String>>,
 }
 
+// DD:DQ-263 — Marks PosBatchLogits #[non_exhaustive] for SemVer-safe output evolution.
 /// Raw padded logits returned by [`PosModel::forward`].
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct PosBatchLogits {
     /// UPOS logits of shape `[batch, max_sent_len, upos_vocab_size]` in input sentence order.
     pub upos: Tensor,

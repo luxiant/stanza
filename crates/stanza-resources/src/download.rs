@@ -1,4 +1,4 @@
-//! Atomic resource downloader, manifest loader, `stanza::download` entry points,
+//! Atomic resource downloader, manifest loader, `stanza_resf::download` entry points,
 //! and layer-4 `stanza-pipeline` resource preparation.
 
 // DD:DQ-4 — Enforces pure safe Rust without unsafe blocks.

@@ -1,4 +1,4 @@
-//! Integrated CoNLL-U Level 1-5 validation subcommand (`stanza validate`) (`DQ-245`).
+//! Integrated CoNLL-U Level 1-5 validation subcommand (`stanza-resf validate`) (`DQ-245`).
 
 // DD:DQ-245 — Runs layer-2/layer-8 CoNLL-U validation and maps detected violations to CliExitCode::ValidationFailed (3).
 
@@ -87,14 +87,20 @@ mod tests {
     #[test]
     fn validate_valid_returns_zero_and_invalid_returns_three() {
         let (mut ctx, out, err) = make_test_context(VALID_CONLLU);
-        let code = run_cli_with_context(["stanza", "validate", "-", "--level", "3"], &mut ctx);
+        let code = run_cli_with_context(["stanza-resf", "validate", "-", "--level", "3"], &mut ctx);
         assert_eq!(code, CliExitCode::Success, "stderr={}", err.as_string());
         assert!(!out.as_string().is_empty());
 
         let (mut ctx2, out2, err2) = make_test_context(INVALID_CONLLU);
         let code2 = run_cli_with_context(
             [
-                "stanza", "validate", "-", "--level", "2", "--format", "json",
+                "stanza-resf",
+                "validate",
+                "-",
+                "--level",
+                "2",
+                "--format",
+                "json",
             ],
             &mut ctx2,
         );
@@ -113,7 +119,7 @@ mod tests {
         let (mut ctx, _out, err) = make_test_context(VALID_CONLLU);
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "validate",
                 "-",
                 "--level",
@@ -128,7 +134,8 @@ mod tests {
         assert_eq!(json["code"], "E512");
 
         let (mut ctx2, _out2, _err2) = make_test_context(VALID_CONLLU);
-        let code2 = run_cli_with_context(["stanza", "validate", "-", "--level", "6"], &mut ctx2);
+        let code2 =
+            run_cli_with_context(["stanza-resf", "validate", "-", "--level", "6"], &mut ctx2);
         assert_eq!(code2, CliExitCode::UsageError);
     }
 }

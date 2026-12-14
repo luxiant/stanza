@@ -324,14 +324,44 @@ fn write_checkpoint_atomically(output: &Path, ckpt: &Checkpoint, overwrite: bool
         }
     }
 
-    std::fs::rename(&staging, output).map_err(|err| {
-        StanzaError::io(
+    // DD:DQ-264 — Provides Windows fallback target removal before atomic rename onto existing outputs.
+    match std::fs::rename(&staging, output) {
+        Ok(()) => Ok(()),
+        #[cfg(windows)]
+        Err(err) if output.exists() => {
+            if output.is_dir() {
+                std::fs::remove_dir_all(output).map_err(|rm_err| {
+                    StanzaError::io(
+                        "remove existing output bundle before Windows rename fallback",
+                        Some(output.to_path_buf()),
+                        rm_err,
+                    )
+                })?;
+            } else {
+                std::fs::remove_file(output).map_err(|rm_err| {
+                    StanzaError::io(
+                        "remove existing output file before Windows rename fallback",
+                        Some(output.to_path_buf()),
+                        rm_err,
+                    )
+                })?;
+            }
+            std::fs::rename(&staging, output).map_err(|rename_err| {
+                StanzaError::io(
+                    &format!(
+                        "commit converted checkpoint atomically after initial rename error ({err})"
+                    ),
+                    Some(output.to_path_buf()),
+                    rename_err,
+                )
+            })
+        }
+        Err(err) => Err(StanzaError::io(
             "commit converted checkpoint atomically",
             Some(output.to_path_buf()),
             err,
-        )
-    })?;
-    Ok(())
+        )),
+    }
 }
 
 fn verify_roundtrip_parity(

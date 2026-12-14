@@ -69,8 +69,10 @@ impl TregexOptions {
     }
 }
 
+// DD:DQ-263 — Marks TreeNodePath #[non_exhaustive] for SemVer-safe Tregex output evolution.
 /// Deterministic location and snapshot of a matched node inside a 2-layer [`Tree`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TreeNodePath {
     /// Child-index path from the tree root (`[]` for the root node).
     pub indices: Vec<usize>,
@@ -82,8 +84,10 @@ pub struct TreeNodePath {
     pub ptb: String,
 }
 
+// DD:DQ-263 — Marks TregexMatch #[non_exhaustive] for SemVer-safe Tregex output evolution.
 /// Single Tregex pattern match binding the root match node, named nodes, and captured regex variables.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TregexMatch {
     /// Node matching the root of the Tregex pattern.
     pub matched_node: TreeNodePath,

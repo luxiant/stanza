@@ -58,8 +58,10 @@ fn normalize_parser_packed_lstm_key(key: &str) -> Option<String> {
 /// Canonical model kind tag written to `safetensors` bundles for dependency parsers.
 pub const DEPPARSE_MODEL_KIND: &str = "depparse";
 
+// DD:DQ-263 — Marks DepparseWordInput #[non_exhaustive] while retaining DepparseWordInput::new.
 /// Per-word input annotations fed into [`DepparseModel`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DepparseWordInput {
     /// Surface word text.
     pub text: String,
@@ -102,8 +104,10 @@ pub struct DepparseGoldArc {
     pub deprel: String,
 }
 
+// DD:DQ-263 — Marks DepparsePrediction #[non_exhaustive] for SemVer-safe output evolution.
 /// Decoded dependency arc (`head`, `deprel`) for a single real word.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DepparsePrediction {
     /// 0-based head index (`0` = ROOT, `1..=n_words` = governor word).
     pub head: usize,
@@ -111,8 +115,10 @@ pub struct DepparsePrediction {
     pub deprel: String,
 }
 
+// DD:DQ-263 — Marks DepparseBatchScores #[non_exhaustive] for SemVer-safe output evolution.
 /// Raw padded graph scores returned by [`DepparseModel::forward`].
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct DepparseBatchScores {
     /// Unlabeled arc log-probabilities `[B, max_len, max_len]` (`log_softmax(dim = 2)` after diagonal `-inf` mask).
     pub unlabeled_log_probs: Tensor,

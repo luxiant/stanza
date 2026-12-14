@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use crate::StanzaError;
 
-/// Deterministic process exit code contract for the `stanza` CLI (`DQ-242`).
+/// Deterministic process exit code contract for the `stanza-resf` CLI (`DQ-242`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum CliExitCode {

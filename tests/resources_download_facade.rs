@@ -10,12 +10,12 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 
-use stanza::resources::{
+use stanza_resf::resources::{
     HttpTransport, LanguageResources, ModelDependency, ModelEntry, PackageProcessors,
     ResourceTransport, TransferRequest, TransferResponse, download_with_transport,
     fetch_or_load_manifest, md5_bytes, prepare_pipeline_resources_with_transport,
 };
-use stanza::{
+use stanza_resf::{
     DownloadMethod, DownloadOptions, DownloadReport, ExtractOptions, ExtractReport, PackageSpec,
     ProcessorSpec, ProxyConfig, ResourceCache, ResourceConfig, ResourceManifest, ResourceRequest,
     Result, StanzaError, TransportConfig, download, download_with_options,
@@ -266,7 +266,7 @@ fn facade_reexports_all_layer3_download_symbols() {
         &ResourceRequest,
         &ResourceConfig,
         &TransportConfig,
-    ) -> Result<stanza::ResolvedPipelineResources> = prepare_pipeline_resources;
+    ) -> Result<stanza_resf::ResolvedPipelineResources> = prepare_pipeline_resources;
 
     let _proxy = ProxyConfig::new().with_use_env_proxies(false);
     let _transport_cfg = TransportConfig::new().with_proxy(_proxy);

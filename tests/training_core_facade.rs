@@ -4,13 +4,13 @@
 //! `best/` `safetensors` inference bundle loading), the standard evaluation suite (CoNLL-18,
 //! Evalb, NER, Tasks, CoNLL-2012 Coref, and `ConfusionMatrix`), `O-1` UD Level 1–5 extended
 //! validation, error code taxonomy (`E004`, `E510`, `E511`, `E512`), and compile-time
-//! `Send + Sync` contracts strictly through the top-level `stanza::` crate surface.
+//! `Send + Sync` contracts strictly through the top-level `stanza_resf::` crate surface.
 
-// DD:DQ-5 — Exercises flat top-level stanza:: root re-exports without any prelude module.
+// DD:DQ-5 — Exercises flat top-level stanza_resf:: root re-exports without any prelude module.
 // DD:DQ-199 — Verifies E510 (Training), E511 (Dataset), and E512 (Evaluation) error codes end-to-end.
 // DD:DQ-200 — Asserts Send + Sync statically on all 16 newly exposed layer-8 root symbols.
-// DD:DQ-212 — Verifies O-1 UD Level 1-5 extended validation through stanza:: facade APIs.
-// DD:DQ-213 — Verifies top-level stanza::training module and 16 direct root re-exports.
+// DD:DQ-212 — Verifies O-1 UD Level 1-5 extended validation through stanza_resf:: facade APIs.
+// DD:DQ-213 — Verifies top-level stanza_resf::training module and 16 direct root re-exports.
 // DD:DQ-214 — Vertical offline E2E test spanning paths, data loading, Candle training, evals, and UD validation.
 
 use std::collections::BTreeMap;
@@ -18,25 +18,25 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use stanza::nn::optim::{AdamW, LinearWarmupCosineLr};
-use stanza::nn::params::Param;
-use stanza::nn::tensor::{DeterministicRng, ExecutionMode};
-use stanza::nn::weights::load_checkpoint;
-use stanza::training::confusion::ConfusionFormatOptions;
-use stanza::training::dataset::InMemoryDataset;
-use stanza::training::engine::{
+use stanza_resf::nn::optim::{AdamW, LinearWarmupCosineLr};
+use stanza_resf::nn::params::Param;
+use stanza_resf::nn::tensor::{DeterministicRng, ExecutionMode};
+use stanza_resf::nn::weights::load_checkpoint;
+use stanza_resf::training::confusion::ConfusionFormatOptions;
+use stanza_resf::training::dataset::InMemoryDataset;
+use stanza_resf::training::engine::{
     CheckpointingStrategy, EvalStepOutput, HistoryCallback, JsonlMetricsCallback, MetricDirection,
     TrainStepOutput,
 };
-use stanza::training::eval::{
+use stanza_resf::training::eval::{
     Conll18EvalOptions, TreebankStats, evaluate_classification, evaluate_conllu_str_with_options,
     evaluate_coref_clusters, evaluate_lemma, evaluate_morphseg, evaluate_mwt, evaluate_ner_tags,
     evaluate_ptb_str,
 };
-use stanza::training::ud_validate::{
+use stanza_resf::training::ud_validate::{
     UdExtendedValidationLevel, UdExtendedValidationOptions, validate_conllu_extended_str,
 };
-use stanza::{
+use stanza_resf::{
     Batcher, CheckpointLoadOptions, ComputeDevice, ConfusionMatrix, DType, DataLoader,
     DataLoaderConfig, Dataset, EarlyStoppingConfig, EvalStep, ParamStore, Result, Tensor,
     TrainStep, TrainableModel, TrainingCheckpointer, TrainingConfig, TrainingEngine, TrainingPaths,
@@ -68,7 +68,7 @@ impl Drop for TempDirGuard {
 }
 
 // ---------------------------------------------------------------------------
-// Toy Candle linear regression model (pure stanza::nn + stanza::training)
+// Toy Candle linear regression model (pure stanza_resf::nn + stanza_resf::training)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]

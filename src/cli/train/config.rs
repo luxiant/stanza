@@ -1,5 +1,5 @@
 //! Partial configuration deep-merge, default template emission, and pure `TrainingPaths`
-//! resolution for `stanza train` (`DQ-247`, `STOP-0` branches `2-A` & `4-A`).
+//! resolution for `stanza-resf train` (`DQ-247`, `STOP-0` branches `2-A` & `4-A`).
 
 // DD:DQ-247 — Supports partial TOML/JSON config deep-merge with strict unknown-key rejection and pure env TrainingPaths.
 

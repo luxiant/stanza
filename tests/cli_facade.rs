@@ -1,4 +1,4 @@
-//! Offline end-to-end integration tests for the optional `stanza` CLI binary and `stanza::cli`
+//! Offline end-to-end integration tests for the optional `stanza-resf` CLI binary and `stanza_resf::cli`
 //! facade (`DQ-240`~`DQ-250`).
 //!
 //! Exercises two complementary verification axes without network access or global process env mutation:
@@ -6,15 +6,15 @@
 //!    `ResourceTransport` (`download` default.zip, individual `.pt`, `alternate_md5` fallback,
 //!    offline `E201`, `--format json`), `list-installed` (5-column table, `--lang` filter, JSON),
 //!    pure env lookup injection (`STANZA_RESOURCES_DIR`, `DATA_ROOT`), and static `Send + Sync`
-//!    assertions for all public `stanza::cli` types.
-//! 2. Compiled binary (`env!("CARGO_BIN_EXE_stanza")`) subprocess tests covering `--help`/
+//!    assertions for all public `stanza_resf::cli` types.
+//! 2. Compiled binary (`env!("CARGO_BIN_EXE_stanza-resf")`) subprocess tests covering `--help`/
 //!    `--version`/all 9 subcommands, exit codes `0`/`1`/`2`/`3`, `--error-format json` (`DD:` 0),
-//!    `stanza run ... | stanza validate -` piping, `query` 6 engines, `eval` 9 subcommands,
-//!    `train --print-default-config` + tiny synthetic corpus train -> resume -> `stanza run --no-resources`
+//!    `stanza-resf run ... | stanza validate -` piping, `query` 6 engines, `eval` 9 subcommands,
+//!    `train --print-default-config` + tiny synthetic corpus train -> resume -> `stanza-resf run --no-resources`
 //!    vertical inference, and `convert` (ZIP `.pt` + malicious Pickle `E403` + `--continue-on-error`
 //!    exit `1`) -> `manifest` (`alternate_md5` carry-over + layer-3 `ResourceManifest::validate()`).
 
-// DD:DQ-240 — Verifies optional cli feature isolation and top-level stanza binary entry point.
+// DD:DQ-240 — Verifies optional cli feature isolation and top-level stanza-resf binary entry point.
 // DD:DQ-242 — Verifies deterministic CliExitCode (0/1/2/3) and DD-free text/json stderr diagnostics.
 // DD:DQ-249 — Exercises both in-process CliContext mock injection and compiled binary offline E2E flows.
 
@@ -26,14 +26,14 @@ use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use stanza::cli::{
+use stanza_resf::cli::{
     CliContext, CliErrorFormat, CliExitCode, CliLogLevel, CliTracingSubscriber,
     run_cli_with_context,
 };
-use stanza::resources::{
+use stanza_resf::resources::{
     ResourceManifest, ResourceTransport, TransferRequest, TransferResponse, md5_bytes,
 };
-use stanza::{ComputeDevice, ENV_RESOURCES_DIR, Tensor};
+use stanza_resf::{ComputeDevice, ENV_RESOURCES_DIR, Tensor};
 
 static CLI_E2E_SEQ: AtomicUsize = AtomicUsize::new(0);
 
@@ -98,14 +98,14 @@ impl ResourceTransport for MockTransport {
         &self,
         request: &TransferRequest,
         writer: &mut dyn Write,
-    ) -> stanza::Result<TransferResponse> {
+    ) -> stanza_resf::Result<TransferResponse> {
         let data = self
             .responses
             .get(request.url())
-            .ok_or_else(|| stanza::StanzaError::resource(format!("404 {}", request.url())))?;
+            .ok_or_else(|| stanza_resf::StanzaError::resource(format!("404 {}", request.url())))?;
         writer
             .write_all(data)
-            .map_err(|err| stanza::StanzaError::io("mock transport write", None, err))?;
+            .map_err(|err| stanza_resf::StanzaError::io("mock transport write", None, err))?;
         Ok(TransferResponse::new(
             request.url(),
             200,
@@ -116,7 +116,7 @@ impl ResourceTransport for MockTransport {
 }
 
 fn stanza_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_stanza")
+    env!("CARGO_BIN_EXE_stanza-resf")
 }
 
 fn run_bin(args: &[&str], stdin_bytes: Option<&[u8]>) -> Output {
@@ -386,7 +386,7 @@ fn in_process_mock_download_zip_alternate_md5_offline_e201_and_list_installed() 
         .with_env_map(env_map.clone());
     let code = run_cli_with_context(
         [
-            "stanza",
+            "stanza-resf",
             "--error-format",
             "json",
             "download",
@@ -409,7 +409,7 @@ fn in_process_mock_download_zip_alternate_md5_offline_e201_and_list_installed() 
         .with_env_map(env_map.clone());
     let code = run_cli_with_context(
         [
-            "stanza",
+            "stanza-resf",
             "download",
             "en",
             "--resources-url",
@@ -432,7 +432,7 @@ fn in_process_mock_download_zip_alternate_md5_offline_e201_and_list_installed() 
         .with_env_map(env_map.clone());
     let code = run_cli_with_context(
         [
-            "stanza",
+            "stanza-resf",
             "download",
             "fr",
             "--processors",
@@ -454,7 +454,7 @@ fn in_process_mock_download_zip_alternate_md5_offline_e201_and_list_installed() 
     let err = SharedBuffer::default();
     let mut ctx = CliContext::with_stdin_str("", Box::new(out.clone()), Box::new(err.clone()))
         .with_env_map(env_map.clone());
-    let code = run_cli_with_context(["stanza", "list-installed"], &mut ctx);
+    let code = run_cli_with_context(["stanza-resf", "list-installed"], &mut ctx);
     assert_eq!(code, CliExitCode::Success, "stderr={}", err.as_string());
     let table = out.as_string();
     assert!(table.contains("en") && table.contains("fr"));
@@ -466,7 +466,7 @@ fn in_process_mock_download_zip_alternate_md5_offline_e201_and_list_installed() 
         .with_env_map(env_map);
     let code = run_cli_with_context(
         [
-            "stanza",
+            "stanza-resf",
             "list-installed",
             "--lang",
             "fr",
@@ -508,7 +508,11 @@ fn binary_help_version_all_9_subcommands_and_usage_error_json() {
 
     let ver = run_bin(&["--version"], None);
     assert_eq!(ver.status.code(), Some(0));
-    assert!(String::from_utf8(ver.stdout).unwrap().contains("stanza"));
+    assert!(
+        String::from_utf8(ver.stdout)
+            .unwrap()
+            .contains("stanza-resf")
+    );
 
     let bad = run_bin(&["--error-format", "json", "run", "--threads", "0"], None);
     assert_eq!(bad.status.code(), Some(2));
@@ -851,7 +855,7 @@ seed = 13
     let best_bundle = rep2["best_bundle_dir"].as_str().expect("best_bundle_dir");
     assert!(Path::new(best_bundle).exists());
 
-    // 5. Immediately load trained best/ bundle into `stanza run --no-resources`
+    // 5. Immediately load trained best/ bundle into `stanza-resf run --no-resources`
     let pos_opt = format!("pos_model_path={best_bundle}");
     let inf = run_bin(
         &[

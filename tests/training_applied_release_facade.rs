@@ -1,19 +1,19 @@
 //! End-to-end vertical facade integration tests for layer-8 final opening (`training-3`).
 //!
-//! Exercises strictly the top-level `stanza::` surface (`stanza::training` 9-module crate +
+//! Exercises strictly the top-level `stanza_resf::` surface (`stanza_resf::training` 9-module crate +
 //! 19 newly re-exported `training-3` root symbols, 51 layer-8 root symbols total) across:
 //! 1. Static compile-time `Send + Sync` assertions for all 19 newly exposed root symbols.
 //! 2. Applied 4 (`NerTrainer`, `SentimentTrainer` [CNN + `TreeEmbedding` Constituency],
 //!    `LangIdTrainer`, `MorphSegTrainer`) and Structure/Document 2 (`ConstituencyTrainer`
 //!    [+ `build_constituency_ensemble`], `CorefTrainer`) training, interrupt/resume parity,
-//!    and immediate `best/` loading into `stanza::Pipeline` & `stanza::MultilingualPipeline`
+//!    and immediate `best/` loading into `stanza_resf::Pipeline` & `stanza_resf::MultilingualPipeline`
 //!    (using the trained `langid` bundle directly as the built-in `LanguageDetector`),
 //!    verifying raw-text inference, `FoundationCache` sharing, and `empty_words` immutability.
-//! 3. Synthetic `.pt` (ZIP + Legacy) directory -> `stanza::batch_convert_directory` ->
-//!    `stanza::build_resource_manifest` / `write_resource_manifest` -> layer-3
-//!    `stanza::ResourceManifest::load_file` & `validate()` offline release round-trip.
+//! 3. Synthetic `.pt` (ZIP + Legacy) directory -> `stanza_resf::batch_convert_directory` ->
+//!    `stanza_resf::build_resource_manifest` / `write_resource_manifest` -> layer-3
+//!    `stanza_resf::ResourceManifest::load_file` & `validate()` offline release round-trip.
 
-// DD:DQ-5 — Exercises flat top-level stanza:: root re-exports without any prelude module.
+// DD:DQ-5 — Exercises flat top-level stanza_resf:: root re-exports without any prelude module.
 // DD:DQ-237 — Verifies complete layer-8 top-level facade surface (19 new symbols, 51 total).
 // DD:DQ-238 — Verifies offline E2E vertical flow for applied/structure/document trainers, MultilingualPipeline, and release tools.
 
@@ -23,23 +23,23 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use stanza::models::foundation_cache_from_context;
-use stanza::models::sentiment::ConvFilterSpec;
-use stanza::nn::{
+use stanza_resf::models::foundation_cache_from_context;
+use stanza_resf::models::sentiment::ConvFilterSpec;
+use stanza_resf::nn::{
     CheckpointMetadata, DeterministicRng, GradClip, TransformerConfig, TransformerEncoder,
     save_safetensors,
 };
-use stanza::resources::{ModelDependency, PackageProcessors};
-use stanza::training::engine::MetricDirection;
-use stanza::training::release::{
+use stanza_resf::resources::{ModelDependency, PackageProcessors};
+use stanza_resf::training::engine::MetricDirection;
+use stanza_resf::training::release::{
     ConvertOutputFormat, LanguageReleaseSpec, write_resource_manifest,
 };
-use stanza::training::trainers::{
+use stanza_resf::training::trainers::{
     ConstituencyEnsembleConfig, ConstituencySentimentExample, CorefDocumentSample,
     CorefHeadStrategy, LangIdExample, MorphSegExample, NerSentenceSample, OptimizerConfig,
     SentimentExample,
 };
-use stanza::{
+use stanza_resf::{
     BatchConvertConfig, BatchConvertReport, CheckpointLoadOptions, ComputeDevice, ConfigValue,
     ConstituencyTrainer, ConstituencyTrainerConfig, CorefChain, CorefMention, CorefTrainer,
     CorefTrainerConfig, DType, DeviceSpec, Document, LangIdTrainer, LangIdTrainerConfig,
@@ -340,16 +340,17 @@ fn training_stage3_all_19_root_reexports_are_send_and_sync() {
     assert_send_sync::<ManifestBuildConfig>();
     assert_send_sync::<ManifestBuildReport>();
 
-    let ens_fn: fn(&ConstituencyEnsembleConfig) -> stanza::Result<_> = build_constituency_ensemble;
+    let ens_fn: fn(&ConstituencyEnsembleConfig) -> stanza_resf::Result<_> =
+        build_constituency_ensemble;
     let convert_fn: fn(
         PathBuf,
         PathBuf,
         &BatchConvertConfig,
-    ) -> stanza::Result<BatchConvertReport> = batch_convert_directory;
+    ) -> stanza_resf::Result<BatchConvertReport> = batch_convert_directory;
     let manifest_fn: fn(
         PathBuf,
         &ManifestBuildConfig,
-    ) -> stanza::Result<(ResourceManifest, ManifestBuildReport)> = build_resource_manifest;
+    ) -> stanza_resf::Result<(ResourceManifest, ManifestBuildReport)> = build_resource_manifest;
     assert_fn_send_sync(ens_fn);
     assert_fn_send_sync(convert_fn);
     assert_fn_send_sync(manifest_fn);
@@ -692,7 +693,7 @@ ami 0.0 0.0 0.4 0.6
         .unwrap();
     let coref_best = coref_rep.best_bundle_dir.unwrap();
 
-    // 8. Wire ALL trained best/ bundles into `stanza::Pipeline` (`default_registry()`) and
+    // 8. Wire ALL trained best/ bundles into `stanza_resf::Pipeline` (`default_registry()`) and
     // verify inference + shared FoundationCache + `empty_words` immutability!
     let make_full_pipeline_opts = |lang: &str| -> PipelineOptions {
         default_pipeline_options(lang)

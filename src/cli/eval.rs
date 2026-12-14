@@ -1,4 +1,4 @@
-//! Standard evaluation suite and confusion matrix CLI subcommands (`stanza eval`) (`DQ-246`).
+//! Standard evaluation suite and confusion matrix CLI subcommands (`stanza-resf eval`) (`DQ-246`).
 
 // DD:DQ-246 — Exposes all nine layer-8 evaluation and confusion matrix subcommands with text/json output.
 
@@ -636,7 +636,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "conll18",
                 g_conll.to_str().unwrap(),
@@ -657,7 +657,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "evalb",
                 g_ptb.to_str().unwrap(),
@@ -677,7 +677,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "ner",
                 g_ner.to_str().unwrap(),
@@ -697,7 +697,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "classification",
                 g_cls.to_str().unwrap(),
@@ -716,7 +716,7 @@ mod tests {
         let (mut ctx, _out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "mwt",
                 g_mwt.to_str().unwrap(),
@@ -732,7 +732,7 @@ mod tests {
         let (mut ctx, _out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "lemma",
                 g_lem.to_str().unwrap(),
@@ -748,7 +748,7 @@ mod tests {
         let (mut ctx, _out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "morphseg",
                 g_ms.to_str().unwrap(),
@@ -767,7 +767,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "coref",
                 g_coref.to_str().unwrap(),
@@ -785,7 +785,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "confusion",
                 g_cls.to_str().unwrap(),
@@ -804,7 +804,7 @@ mod tests {
         let (mut ctx, _out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "eval",
                 "classification",
                 g_cls.to_str().unwrap(),

@@ -1,22 +1,22 @@
 //! End-to-end vertical facade integration tests for layer-8 stage-2 (`training-2`).
 //!
-//! Exercises the top-level `stanza::` surface (`stanza::training` 8-module crate + 16 newly
+//! Exercises the top-level `stanza_resf::` surface (`stanza_resf::training` 8-module crate + 16 newly
 //! re-exported `training-2` root symbols, 32 layer-8 root symbols total) across:
 //! 1. Static compile-time `Send + Sync` assertions for all 16 newly exposed root symbols.
-//! 2. Full offline vertical UD training-to-inference round-trip strictly through `stanza::`:
+//! 2. Full offline vertical UD training-to-inference round-trip strictly through `stanza_resf::`:
 //!    - `build_pretrain_from_text` -> canonical `safetensors` `Pretrain` bundle
 //!    - Forward & backward `CharLmTrainer` -> `best/` `CharLm` bundles
 //!    - Core UD 5 trainers (`TokenizerTrainer`, `MwtTrainer`, `PosTrainer`, `LemmaTrainer` +
 //!      `LemmaClassifierTrainer` + `attach_contextual_classifiers`, `DepparseTrainer`), including
 //!      interrupt/resume trajectory verification and CoNLL-18 evaluation
-//!    - Direct loading of all produced `best/` bundles into `stanza::Pipeline`
+//!    - Direct loading of all produced `best/` bundles into `stanza_resf::Pipeline`
 //!      (`default_pipeline_options` / `default_registry()`) without any conversion step
 //!    - Raw text -> full UD CoNLL-U (`CoNLL::doc2conll_text`), asserting layer-2
 //!      `validate_conllu_str` passes with 0 errors and `FoundationCache` shares `Pretrain`
 //!      and both `CharLm` models across `pos` and `depparse` without duplicate loading.
-//! 3. `E511` dataset error boundary verification via top-level `stanza::` APIs.
+//! 3. `E511` dataset error boundary verification via top-level `stanza_resf::` APIs.
 
-// DD:DQ-5 — Exercises flat top-level stanza:: root re-exports without any prelude module.
+// DD:DQ-5 — Exercises flat top-level stanza_resf:: root re-exports without any prelude module.
 // DD:DQ-218 — Verifies Pretrain vector conversion and E511 validation through top-level APIs.
 // DD:DQ-225 — Verifies stage-2 layer-8 root facade re-exports (16 new symbols, 32 total).
 // DD:DQ-226 — Vertical offline E2E test from synthetic corpus training to Pipeline UD inference and Level-2 validation.
@@ -27,15 +27,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use stanza::models::foundation_cache_from_context;
-use stanza::nn::CharLmDirection;
-use stanza::training::engine::CheckpointingStrategy;
-use stanza::training::eval::evaluate_documents;
-use stanza::training::prep::{extract_text_from_document, load_conllu_corpus_str};
-use stanza::training::trainers::{
+use stanza_resf::models::foundation_cache_from_context;
+use stanza_resf::nn::CharLmDirection;
+use stanza_resf::training::engine::CheckpointingStrategy;
+use stanza_resf::training::eval::evaluate_documents;
+use stanza_resf::training::prep::{extract_text_from_document, load_conllu_corpus_str};
+use stanza_resf::training::trainers::{
     LrScheduleConfig, OptimizerConfig, attach_contextual_classifiers,
 };
-use stanza::{
+use stanza_resf::{
     CharLm, CharLmTrainer, CharLmTrainerConfig, CheckpointLoadOptions, CoNLL, ComputeDevice,
     DepparseTrainer, DepparseTrainerConfig, DeviceSpec, Document, LemmaClassifierTrainer,
     LemmaClassifierTrainerConfig, LemmaTrainer, LemmaTrainerConfig, MwtTrainer, MwtTrainerConfig,
@@ -146,7 +146,8 @@ fn training_stage2_root_reexports_are_send_and_sync() {
             Option<&std::path::Path>,
             &PretrainBuildConfig,
             &ComputeDevice,
-        ) -> stanza::Result<(Pretrain, stanza::training::prep::PretrainBuildReport)>;
+        )
+            -> stanza_resf::Result<(Pretrain, stanza_resf::training::prep::PretrainBuildReport)>;
     fn assert_fn_send_sync<F: Send + Sync>(_: F) {}
     let pretrain_builder: PretrainBuilderFn = build_pretrain_from_text;
     assert_fn_send_sync(pretrain_builder);
@@ -431,7 +432,7 @@ fn vertical_ud_training_to_pipeline_inference_e2e() {
     let dep_best = dep_rep.best_bundle_dir.clone().unwrap();
 
     // -----------------------------------------------------------------------
-    // 8. Load ALL trained best/ bundles directly into stanza::Pipeline!
+    // 8. Load ALL trained best/ bundles directly into stanza_resf::Pipeline!
     // -----------------------------------------------------------------------
     let pipe_opts = default_pipeline_options("en")
         .with_use_resources(false)

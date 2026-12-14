@@ -1,4 +1,4 @@
-//! Resource management CLI subcommands (`stanza download`, `stanza list-installed`) (`DQ-243`).
+//! Resource management CLI subcommands (`stanza-resf download`, `stanza-resf list-installed`) (`DQ-243`).
 
 // DD:DQ-243 — Exposes layer-3 download and list-installed operations with injectable transport and text/json formatting.
 
@@ -425,7 +425,7 @@ mod tests {
         let mut ctx = ctx.with_transport(transport).with_env_map(env_map.clone());
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "download",
                 "en",
                 "--processors",
@@ -449,7 +449,7 @@ mod tests {
         let mut ctx2 = ctx2.with_env_map(env_map);
         let code2 = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "list-installed",
                 "--lang",
                 "en",

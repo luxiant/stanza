@@ -6,7 +6,7 @@
       "title": "표면 API 연속성 및 동작 동등성 불변식",
       "phase": "infra-1",
       "date": "2026-12-11",
-      "summary": "최상위 stanza 크레이트의 공개 타입(Pipeline, MultilingualPipeline, Document, Sentence, Token, Word, Span, DownloadMethod), 진입점(download, to_dict, from_dict, print_dependencies 등), 그리고 Universal Dependencies 기반 CoNLL-U 데이터 형식은 기존 Python Stanza 사용자의 코드 관례를 우선적으로 유지하며 추론과 학습의 최종 산출 동작에서 동등성을 추구합니다.",
+      "summary": "최상위 stanza 크레이트의 공개 타입(Pipeline, MultilingualPipeline, Document, Sentence, Token, Word, Span, DownloadMethod), 진입점(download, to_dict, from_dict, print_dependencies 등), 그리고 Universal Dependencies 기반 CoNLL-U 데이터 형식은 기존 Python Stanza 사용자의 코드 관례를 우선적으로 유지하며 추론과 학습의 최종 산출 동작에서 동등성을 추구합니다. crates.io 배포를 위해 최상위 파사드 크레이트명이 stanza-resf(라이브러리명 stanza_resf)로 전환된 세칙은 DQ-260을 따릅니다.",
       "enforcement": "각 아크의 공개 API 설계 검토, 최상위 stanza 파사드 재노출 검증, 그리고 원본 Stanza(v1.15.1) 기준 패리티 테스트를 통해 지속적으로 확인합니다.",
       "status": "활성"
     },

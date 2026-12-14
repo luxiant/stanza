@@ -1,4 +1,4 @@
-//! Pure-`std` `tracing` subscriber for the `stanza` CLI binary (`DQ-15`, `DQ-241`).
+//! Pure-`std` `tracing` subscriber for the `stanza-resf` CLI binary (`DQ-15`, `DQ-241`).
 
 // DD:DQ-15 — Library crates never install a global subscriber; only the CLI binary opts in.
 // DD:DQ-241 — Implements CliTracingSubscriber purely with std writing formatted diagnostics to stderr.
@@ -12,7 +12,7 @@ use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Level, Metadata, Subscriber};
 
-/// Log verbosity level accepted by the `stanza` CLI (`DQ-241`).
+/// Log verbosity level accepted by the `stanza-resf` CLI (`DQ-241`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 #[non_exhaustive]
 pub enum CliLogLevel {

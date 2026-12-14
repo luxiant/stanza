@@ -87,8 +87,10 @@ const NUM_SPAN_DISTANCE_BUCKETS: usize = 128;
 /// Chunk size used when forwarding batched subword windows through the transformer (`model.py:628`).
 const BERT_WINDOW_BATCH_CHUNK: usize = 1024;
 
+// DD:DQ-263 — Marks CorefConfig #[non_exhaustive] for v1.0.0 SemVer surface consistency.
 /// Configuration for [`CorefModel`] mirroring upstream `stanza/models/coref/config.py`.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct CorefConfig {
     /// Logical identifier or local directory path for the contextual backbone.
     pub bert_model: String,
@@ -447,8 +449,10 @@ pub struct CorefGoldAnnotation {
     pub is_zero: Option<Vec<bool>>,
 }
 
+// DD:DQ-263 — Marks CorefForwardOutput #[non_exhaustive] for SemVer-safe output evolution.
 /// Structured output returned by [`CorefModel::forward`].
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct CorefForwardOutput {
     /// Pairwise anaphoricity logits of shape `[n_words, k_eff + 1]` (or `k_eff + 2` with singletons).
     pub coref_scores: Option<Tensor>,

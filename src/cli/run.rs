@@ -1,4 +1,4 @@
-//! Inference CLI subcommand (`stanza run` / alias `stanza annotate`) (`DQ-244`).
+//! Inference CLI subcommand (`stanza-resf run` / alias `stanza-resf annotate`) (`DQ-244`).
 
 // DD:DQ-244 — Connects single-language and multilingual pipelines with streaming, parallel batch, and flat options.
 
@@ -412,7 +412,7 @@ mod tests {
         let (mut ctx, stdout, stderr) = make_test_context(conllu);
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "annotate",
                 "--lang",
                 "en",
@@ -437,7 +437,7 @@ mod tests {
         let (mut ctx, stdout, stderr) = make_test_context("Hello world\nCats run\n");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "run",
                 "--lang",
                 "en",
@@ -461,7 +461,7 @@ mod tests {
         let (mut ctx2, stdout2, stderr2) = make_test_context("First doc.\n\nSecond doc.\n");
         let code2 = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "run",
                 "--lang",
                 "en",
@@ -492,7 +492,7 @@ mod tests {
         let (mut ctx, _stdout, stderr) = make_test_context(conllu);
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "run",
                 "--lang",
                 "en",
@@ -516,7 +516,7 @@ mod tests {
     #[test]
     fn run_threads_zero_returns_usage_error() {
         let (mut ctx, _stdout, _stderr) = make_test_context("hello");
-        let code = run_cli_with_context(["stanza", "run", "--threads", "0"], &mut ctx);
+        let code = run_cli_with_context(["stanza-resf", "run", "--threads", "0"], &mut ctx);
         assert_eq!(code, CliExitCode::UsageError);
     }
 }

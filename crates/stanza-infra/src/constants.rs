@@ -56,9 +56,11 @@ pub const COREF: &str = "coref";
 /// Morphological segmentation processor name (`"morphseg"`).
 pub const MORPHSEG: &str = "morphseg";
 
+// DD:DQ-263 — Marks ProcessorName #[non_exhaustive] for SemVer-safe 1.x processor extensions.
 /// Type-safe enumeration of the eleven standard Stanza pipeline processors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum ProcessorName {
     /// Language identification (`"langid"`).
     LangId,

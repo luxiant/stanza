@@ -1,5 +1,5 @@
 //! End-to-end integration tests verifying the complete stage-3 layer-6 `stanza` facade surface
-//! (`stanza::models` 15-module crate + 29 root re-exports, covering all 11 `ProcessorName::ALL`
+//! (`stanza_resf::models` 15-module crate + 29 root re-exports, covering all 11 `ProcessorName::ALL`
 //! neural factories plus 2 built-ins = 13 entries) across:
 //! 1. Compile-time `Send + Sync` static assertions for all new structure/document public types,
 //!    processors, and factories, plus 11-factory registry completeness (`default_registry`,
@@ -9,7 +9,7 @@
 //!    `safetensors` bundle, PyTorch ZIP `.pt`, PyTorch legacy sequential `.pt`) with 5-layer
 //!    `ParityReport` numerical parity and differentiable `forward_loss` + `Tensor::backward()` +
 //!    `Adam` 1-step parameter updates.
-//! 3. Top-level facade `stanza::default_pipeline_options` vertical E2E execution of
+//! 3. Top-level facade `stanza_resf::default_pipeline_options` vertical E2E execution of
 //!    `tokenize` -> `pos` -> `constituency` (ensemble, `# constituency` comment sync) ->
 //!    `sentiment` (`ModelType::Constituency`, `# sentiment` comment sync) -> `coref`
 //!    (`CorefChain` + `Word::coref_chains`), verifying shared `FoundationCache` reuse,
@@ -26,28 +26,30 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use stanza::models::bridge::{foundation_cache_from_context, load_transformer_embedder};
-use stanza::models::constituency::{
+use stanza_resf::models::bridge::{foundation_cache_from_context, load_transformer_embedder};
+use stanza_resf::models::constituency::{
     ConstituencyComposition, ConstituencyConfig, ConstituencyEnsemble,
     ConstituencyProcessorFactory, ConstituencyVocabs, ParseResult, ParserState, ScoredTree,
     Transition, TransitionScheme, TreeEmbeddingConfig,
 };
-use stanza::models::coref::{
+use stanza_resf::models::coref::{
     CorefConfig, CorefDocInput, CorefDocMention, CorefForwardOutput, CorefGoldAnnotation,
     CorefProcessorFactory,
 };
-use stanza::models::pos::PosConfig;
-use stanza::models::sentiment::{ClassifierModelType, SentimentConfig, SentimentProcessorFactory};
-use stanza::models::tokenize::TokenizerConfig;
-use stanza::models::{TokenVocab, register_structure_models};
-use stanza::nn::{
+use stanza_resf::models::pos::PosConfig;
+use stanza_resf::models::sentiment::{
+    ClassifierModelType, SentimentConfig, SentimentProcessorFactory,
+};
+use stanza_resf::models::tokenize::TokenizerConfig;
+use stanza_resf::models::{TokenVocab, register_structure_models};
+use stanza_resf::nn::{
     Adam, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata, CheckpointValue,
     ComputeDevice, DType, DeterministicRng, ExecutionMode, Optimizer, ParamStore, ParityReport,
     Tolerance, TransformerConfig, TransformerEncoder, compare_tensor, detect_checkpoint_format,
     save_safetensors,
 };
-use stanza::pipeline::ProcessorFactory;
-use stanza::{
+use stanza_resf::pipeline::ProcessorFactory;
+use stanza_resf::{
     CharVocab, CoNLL, CompositeVocab, ConstituencyModel, ConstituencyProcessor, CorefModel,
     CorefProcessor, DepparseModel, DepparseProcessor, DeviceSpec, Document, HfSubwordTokenizer,
     LangIdModel, LangIdProcessor, LemmaClassifierModel, LemmaModel, LemmaProcessor, MorphSegModel,
@@ -581,7 +583,7 @@ fn build_small_pos(dev: &ComputeDevice, pt: Arc<Pretrain>) -> PosModel {
 fn build_small_constituency(
     dev: &ComputeDevice,
     pt: Arc<Pretrain>,
-    bert: Option<Arc<dyn stanza::ContextualEmbedder>>,
+    bert: Option<Arc<dyn stanza_resf::ContextualEmbedder>>,
     bert_model: Option<String>,
     seed: u64,
 ) -> (ConstituencyModel, Vec<Tree>) {
@@ -641,7 +643,7 @@ fn build_small_constituency_sentiment(
 fn build_small_coref(
     dev: &ComputeDevice,
     hf_dir: &Path,
-    embedder: Arc<dyn stanza::ContextualEmbedder>,
+    embedder: Arc<dyn stanza_resf::ContextualEmbedder>,
     tokenizer: Option<Arc<HfSubwordTokenizer>>,
     seed: u64,
 ) -> CorefModel {
@@ -850,7 +852,7 @@ fn structure_models_three_format_checkpoints_parity_and_training_steps() {
         let ens_ref = ens.parse_sentences(&tagged, 4).unwrap();
         let ens_dir = dir.join("const_ensemble");
         ens.save_bundle(&ens_dir).unwrap();
-        let ens_ckpt = stanza::nn::load_checkpoint(&ens_dir, &load_opts).unwrap();
+        let ens_ckpt = stanza_resf::nn::load_checkpoint(&ens_dir, &load_opts).unwrap();
         let ens_reloaded = ConstituencyEnsemble::from_checkpoint(
             &ens_ckpt,
             dev.clone(),
@@ -908,7 +910,7 @@ fn structure_models_three_format_checkpoints_parity_and_training_steps() {
 
         // Conditional SentimentProcessorFactory::requires detects CONSTITUENCY from bundle & .pt!
         for path in [bundle_dir.as_path(), zip_pt.as_path(), leg_pt.as_path()] {
-            let pcfg = stanza::ProcessorConfig::new("sentiment").with_model_path(path);
+            let pcfg = stanza_resf::ProcessorConfig::new("sentiment").with_model_path(path);
             let reqs = SentimentProcessorFactory.requires(&pcfg).unwrap();
             assert_eq!(
                 reqs,
@@ -1039,7 +1041,7 @@ fn facade_vertical_structure_pipeline_e2e_cache_sharing_empty_words_isolation_an
     let raw_text = "Alice met Bob. She smiled.";
     let raw_chars: Vec<char> = raw_text.chars().collect();
     let norm_chars: Vec<usize> = raw_chars.iter().map(|&c| tok.vocab().char2id(c)).collect();
-    let feats_2d = stanza::models::tokenize::features::extract_paragraph_features(
+    let feats_2d = stanza_resf::models::tokenize::features::extract_paragraph_features(
         &raw_chars,
         &tok.config().feat_funcs,
         None,
@@ -1124,7 +1126,7 @@ fn facade_vertical_structure_pipeline_e2e_cache_sharing_empty_words_isolation_an
     sent_const.save_bundle(&sent_dir).unwrap();
     coref.save_bundle(&coref_dir).unwrap();
 
-    // 4. Assemble full vertical pipeline via top-level stanza::default_pipeline_options.
+    // 4. Assemble full vertical pipeline via top-level stanza_resf::default_pipeline_options.
     let opts = default_pipeline_options("en")
         .with_use_resources(false)
         .with_device(DeviceSpec::Cpu)
@@ -1216,8 +1218,10 @@ fn facade_vertical_structure_pipeline_e2e_cache_sharing_empty_words_isolation_an
         for mention in chain.mentions() {
             assert!(!mention.is_zero_anaphora());
             let s = &doc.sentences()[mention.sentence()];
-            if let (stanza::CorefWordIndex::Word(start), stanza::CorefWordIndex::Word(end)) =
-                (mention.start_word(), mention.end_word())
+            if let (
+                stanza_resf::CorefWordIndex::Word(start),
+                stanza_resf::CorefWordIndex::Word(end),
+            ) = (mention.start_word(), mention.end_word())
             {
                 for (w_idx, w) in s.words().enumerate() {
                     if w_idx >= start && w_idx < end {

@@ -71,8 +71,10 @@ impl TsurgeonOptions {
     }
 }
 
+// DD:DQ-263 — Marks TsurgeonTreeReport #[non_exhaustive] for SemVer-safe Tsurgeon report evolution.
 /// Execution summary for a single constituency tree or sentence processed by Tsurgeon.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TsurgeonTreeReport {
     /// 0-based index of the tree or sentence in the processed batch/document.
     pub tree_index: usize,
@@ -88,8 +90,10 @@ pub struct TsurgeonTreeReport {
     pub resulting_ptb: Option<String>,
 }
 
+// DD:DQ-263 — Marks TsurgeonDocResult #[non_exhaustive] for SemVer-safe Tsurgeon report evolution.
 /// Aggregated execution report for a [`Document`] processed by Tsurgeon.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TsurgeonDocResult {
     /// Per-sentence execution reports in document order.
     pub sentence_reports: Vec<TsurgeonTreeReport>,

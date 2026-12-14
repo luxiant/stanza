@@ -8,8 +8,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use stanza_doc::{Document, TokenId};
 use stanza_infra::{Result, StanzaError};
 
+// DD:DQ-263 — Marks CorefDocMention #[non_exhaustive] while keeping CorefDocMention::new as the constructor.
 /// Document-local mention span coordinate (`0`-based sentence index and half-open `[start_word, end_word)`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
 pub struct CorefDocMention {
     /// 0-based sentence index within the document.
     pub sentence: usize,

@@ -103,15 +103,38 @@ pub(crate) fn write_text_atomic(target: &Path, content: &str) -> Result<()> {
         ));
     }
 
-    if let Err(err) = fs::rename(&tmp_path, target) {
-        if fs::remove_file(&tmp_path).is_err() {
-            // Best-effort cleanup when atomic rename fails.
+    // DD:DQ-264 — Provides Windows fallback file removal before atomic rename onto existing targets.
+    let rename_res = match fs::rename(&tmp_path, target) {
+        Ok(()) => Ok(()),
+        #[cfg(windows)]
+        Err(err) if target.exists() => {
+            fs::remove_file(target).map_err(|rm_err| {
+                StanzaError::io(
+                    "remove existing output file before atomic replacement",
+                    Some(target.to_path_buf()),
+                    rm_err,
+                )
+            })?;
+            fs::rename(&tmp_path, target).map_err(|rename_err| {
+                StanzaError::io(
+                    &format!("atomically replace output file after initial rename error ({err})"),
+                    Some(target.to_path_buf()),
+                    rename_err,
+                )
+            })
         }
-        return Err(StanzaError::io(
+        Err(err) => Err(StanzaError::io(
             "atomically replace output file",
             Some(target.to_path_buf()),
             err,
-        ));
+        )),
+    };
+
+    if let Err(err) = rename_res {
+        if fs::remove_file(&tmp_path).is_err() {
+            // Best-effort cleanup when atomic rename fails.
+        }
+        return Err(err);
     }
 
     Ok(())

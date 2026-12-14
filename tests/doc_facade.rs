@@ -3,13 +3,13 @@
 //! exposed directly from the top-level `stanza` facade crate.
 
 // DD:DQ-5 — Verifies flat top-level re-exports without a prelude module.
-// DD:DQ-29 — Exercises Document, Sentence, Token, Word, Span, Coref*, Dependency, and CoNLL via `stanza::*`.
+// DD:DQ-29 — Exercises Document, Sentence, Token, Word, Span, Coref*, Dependency, and CoNLL via `stanza_resf::*`.
 
 use std::env;
 use std::fs;
 use std::process;
 
-use stanza::{
+use stanza_resf::{
     CoNLL, ConllReadOptions, ConllWriteOptions, CorefChain, CorefMention, CorefWordIndex,
     Dependency, Document, Sentence, Span, StanzaError, Token, TokenId, Word, WordId,
 };
@@ -174,4 +174,14 @@ fn facade_exposes_coref_types_options_and_error_codes_e101_e102() {
             ..
         }
     ));
+}
+
+// DD:DQ-263 — Verifies static Send + Sync bounds for CoNLL and Dependency root facade types.
+#[test]
+fn facade_conll_and_dependency_types_are_send_and_sync() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<CoNLL>();
+    assert_send_sync::<ConllReadOptions>();
+    assert_send_sync::<ConllWriteOptions>();
+    assert_send_sync::<Dependency<'static>>();
 }

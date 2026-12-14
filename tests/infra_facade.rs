@@ -6,7 +6,7 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use stanza::{
+use stanza_resf::{
     CRATE_VERSION, ENV_RESOURCES_DIR, ProcessorName, RESOURCES_VERSION, Result,
     STANZA_BASELINE_VERSION, StanzaError, constants, default_resources_dir, diag,
     normalize_lang_code, paths, resolve_resources_dir, serde as stanza_serde,
@@ -156,4 +156,12 @@ fn facade_error_variants_and_diagnostics_behave_consistently() {
     diag::warn_with_code("W100", "facade warning");
     diag::info_with_code("I100", "facade info");
     diag::debug_with_code("D100", "facade debug");
+}
+
+// DD:DQ-263 — Verifies static Send + Sync bounds for layer-1 root facade types.
+#[test]
+fn facade_layer1_types_are_send_and_sync() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<StanzaError>();
+    assert_send_sync::<ProcessorName>();
 }

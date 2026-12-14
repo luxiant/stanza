@@ -212,8 +212,10 @@ impl LangIdTrainerConfig {
     }
 }
 
+// DD:DQ-263 — Marks LangIdExample #[non_exhaustive] while keeping LangIdExample::new as constructor.
 /// One `(text, lang)` training or evaluation example for [`LangIdTrainer`] (`DQ-231`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct LangIdExample {
     /// Input document or sentence text.
     pub text: String,

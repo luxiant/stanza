@@ -543,10 +543,38 @@ pub fn write_resource_manifest(
     let staging = parent.join(format!(".{name}.tmp_{}", std::process::id()));
     std::fs::write(&staging, json)
         .map_err(|err| StanzaError::io("write staging manifest", Some(staging.clone()), err))?;
-    std::fs::rename(&staging, out).map_err(|err| {
-        let _rm = std::fs::remove_file(&staging);
-        StanzaError::io("commit manifest atomically", Some(out.to_path_buf()), err)
-    })?;
+    // DD:DQ-264 — Provides Windows fallback file removal before atomic rename onto existing targets.
+    let commit_res = match std::fs::rename(&staging, out) {
+        Ok(()) => Ok(()),
+        #[cfg(windows)]
+        Err(err) if out.exists() => {
+            std::fs::remove_file(out).map_err(|rm_err| {
+                StanzaError::io(
+                    "remove existing manifest before atomic replacement",
+                    Some(out.to_path_buf()),
+                    rm_err,
+                )
+            })?;
+            std::fs::rename(&staging, out).map_err(|rename_err| {
+                StanzaError::io(
+                    &format!("commit manifest atomically after initial rename error ({err})"),
+                    Some(out.to_path_buf()),
+                    rename_err,
+                )
+            })
+        }
+        Err(err) => Err(StanzaError::io(
+            "commit manifest atomically",
+            Some(out.to_path_buf()),
+            err,
+        )),
+    };
+    if let Err(err) = commit_res {
+        if std::fs::remove_file(&staging).is_err() {
+            // Best-effort cleanup of staging file when atomic commit fails.
+        }
+        return Err(err);
+    }
 
     report.output_path = Some(out.to_path_buf());
     Ok((manifest, report))

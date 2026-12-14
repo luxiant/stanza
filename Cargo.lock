@@ -1661,25 +1661,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
-name = "stanza"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "stanza-doc",
- "stanza-infra",
- "stanza-models",
- "stanza-nn",
- "stanza-pipeline",
- "stanza-query",
- "stanza-resources",
- "stanza-training",
- "toml",
- "tracing",
-]
-
-[[package]]
 name = "stanza-doc"
 version = "0.1.0"
 dependencies = [
@@ -1743,6 +1724,25 @@ dependencies = [
  "serde",
  "stanza-doc",
  "stanza-infra",
+]
+
+[[package]]
+name = "stanza-resf"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "stanza-doc",
+ "stanza-infra",
+ "stanza-models",
+ "stanza-nn",
+ "stanza-pipeline",
+ "stanza-query",
+ "stanza-resources",
+ "stanza-training",
+ "toml",
+ "tracing",
 ]
 
 [[package]]

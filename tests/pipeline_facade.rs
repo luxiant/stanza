@@ -1,5 +1,5 @@
 //! Offline end-to-end integration tests exercising the complete layer-4
-//! `stanza::Pipeline` and `stanza::MultilingualPipeline` facade surface.
+//! `stanza_resf::Pipeline` and `stanza_resf::MultilingualPipeline` facade surface.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -7,13 +7,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use stanza::resources::{ResourceTransport, TransferRequest, TransferResponse, md5_bytes};
-use stanza::{
+use stanza_resf::resources::{ResourceTransport, TransferRequest, TransferResponse, md5_bytes};
+use stanza_resf::{
     ConllReadOptions, DEFAULT_MULTILINGUAL_CACHE_SIZE, DEFAULT_STREAM_BATCH_SIZE, Document,
     DownloadMethod, LanguageDetector, MultilingualPipeline, MultilingualPipelineOptions, Pipeline,
-    PipelineInput, PipelineOptions, Processor, ProcessorConfig, ProcessorContext, ProcessorFactory,
-    ProcessorName, ProcessorRegistry, ProcessorSpec, Requirement, ResourceConfig, Result, Sentence,
-    StanzaError, Token, Word, WordId,
+    PipelineInput, PipelineOptions, PipelineStream, Processor, ProcessorConfig, ProcessorContext,
+    ProcessorFactory, ProcessorName, ProcessorRegistry, ProcessorSpec, Requirement, ResourceConfig,
+    Result, Sentence, StanzaError, Token, Word, WordId,
 };
 
 struct MockMwtProcessor {
@@ -694,4 +694,11 @@ fn scenario_5_error_classification_e005_e102_e201_e301_e302_e303() {
         "E102"
     );
     assert_eq!(pipe.process("hello CRASH").unwrap_err().code(), "E303");
+}
+
+// DD:DQ-263 — Verifies static Send + Sync bound for PipelineStream over a Send + Sync iterator.
+#[test]
+fn facade_pipeline_stream_is_send_and_sync() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<PipelineStream<'static, std::iter::Empty<PipelineInput>>>();
 }

@@ -1,5 +1,5 @@
 //! End-to-end integration tests verifying the stage-1 layer-6 `stanza` facade surface
-//! (`stanza::models` 8-module crate + 14 root re-exports) across:
+//! (`stanza_resf::models` 8-module crate + 14 root re-exports) across:
 //! 1. All 5 core UD models (`TokenizerModel`, `MwtModel`, `PosModel`, `LemmaModel`, `DepparseModel`)
 //!    checkpoint round-trips across canonical `safetensors` bundle, PyTorch ZIP `.pt`, and
 //!    PyTorch legacy sequential `.pt`, plus 5-layer `ParityReport` numerical parity and
@@ -21,22 +21,22 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use stanza::models::depparse::{
+use stanza_resf::models::depparse::{
     DepparseConfig, DepparseGoldArc, DepparseProcessorFactory, DepparseWordInput,
 };
-use stanza::models::lemma::{LemmaConfig, LemmaProcessorFactory};
-use stanza::models::mwt::{MwtConfig, MwtProcessorFactory};
-use stanza::models::pos::{PosConfig, PosGoldTags, PosProcessorFactory};
-use stanza::models::tokenize::{TokenizeProcessorFactory, TokenizerConfig};
-use stanza::models::{
+use stanza_resf::models::lemma::{LemmaConfig, LemmaProcessorFactory};
+use stanza_resf::models::mwt::{MwtConfig, MwtProcessorFactory};
+use stanza_resf::models::pos::{PosConfig, PosGoldTags, PosProcessorFactory};
+use stanza_resf::models::tokenize::{TokenizeProcessorFactory, TokenizerConfig};
+use stanza_resf::models::{
     SEQ2SEQ_EOS_ID, SEQ2SEQ_SOS_ID, Seq2SeqVocab, TokenVocab, foundation_cache_from_context,
     register_ud_models,
 };
-use stanza::nn::{
+use stanza_resf::nn::{
     Adam, CharLmConfig, CharLmDirection, CheckpointValue, DeterministicRng, ExecutionMode,
     Optimizer, ParityReport, Tolerance, compare_tensor, detect_checkpoint_format,
 };
-use stanza::{
+use stanza_resf::{
     CharLm, CharVocab, Checkpoint, CheckpointFormat, CheckpointLoadOptions, CoNLL, CompositeVocab,
     ComputeDevice, DType, DepparseModel, DepparseProcessor, DeviceSpec, LemmaModel, LemmaProcessor,
     MultiVocab, MwtModel, MwtProcessor, ParamStore, Pipeline, PosModel, PosProcessor, Pretrain,
@@ -695,9 +695,9 @@ fn facade_models_types_are_send_and_sync() {
     assert_send_sync::<DepparseProcessorFactory>();
 
     // Verify top-level registry helpers work without global mutable state.
-    let mut reg = stanza::ProcessorRegistry::empty();
+    let mut reg = stanza_resf::ProcessorRegistry::empty();
     register_ud_models(&mut reg).unwrap();
-    let mut reg2 = stanza::ProcessorRegistry::with_builtins();
+    let mut reg2 = stanza_resf::ProcessorRegistry::with_builtins();
     register_models(&mut reg2).unwrap();
     let def_reg = default_registry();
     for name in ["tokenize", "mwt", "pos", "lemma", "depparse"] {
@@ -1202,7 +1202,7 @@ fn facade_vertical_ud_pipeline_e2e_conllu_level2_and_shared_foundation_cache() {
     let raw_text = "The cannot sat.";
     let raw_chars: Vec<char> = raw_text.chars().collect();
     let norm_chars: Vec<usize> = raw_chars.iter().map(|&c| tok.vocab().char2id(c)).collect();
-    let feats_2d = stanza::models::tokenize::features::extract_paragraph_features(
+    let feats_2d = stanza_resf::models::tokenize::features::extract_paragraph_features(
         &raw_chars,
         &tok.config().feat_funcs,
         None,
@@ -1341,7 +1341,7 @@ fn facade_vertical_ud_pipeline_e2e_conllu_level2_and_shared_foundation_cache() {
     assert_eq!(sent.tokens()[1].text(), "cannot");
     assert_eq!(sent.tokens()[1].id(), TokenId::Range { start: 2, end: 3 });
 
-    let words: Vec<&stanza::Word> = sent.words().collect();
+    let words: Vec<&stanza_resf::Word> = sent.words().collect();
     let word_texts: Vec<&str> = words.iter().map(|w| w.text()).collect();
     assert_eq!(word_texts, vec!["The", "can", "not", "sat", "."]);
 

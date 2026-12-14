@@ -15,8 +15,10 @@ use stanza_nn::chuliu_edmonds_one_root;
 /// Default maximum number of constraint-repair CLE rounds (`head_constraints.py`).
 pub const DEFAULT_MAX_CONSTRAINT_ITERATIONS: usize = 5;
 
+// DD:DQ-263 — Marks HeadConstraintViolation #[non_exhaustive] for SemVer-safe diagnostic evolution.
 /// Detected singleton-group violation on a single head word.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct HeadConstraintViolation {
     /// 0-based tree index of the head (`0` = virtual ROOT, `1..=n` = words).
     pub head_idx: usize,

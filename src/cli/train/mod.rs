@@ -1,4 +1,4 @@
-//! Unified training and corpus-preparation subcommand (`stanza train`) (`DQ-247`).
+//! Unified training and corpus-preparation subcommand (`stanza-resf train`) (`DQ-247`).
 //!
 //! Exposes all 15 layer-8 training and preparation tasks (`pretrain`, `charlm`, `tokenize`,
 //! `mwt`, `pos`, `lemma`, `lemma-classifier`, `depparse`, `ner`, `sentiment`, `langid`,
@@ -78,9 +78,11 @@ pub(crate) fn run_train(args: TrainArgs, ctx: &mut CliContext) -> CliResult<CliE
 }
 
 fn require_train_path<'a>(args: &'a TrainCommonArgs, task: &str) -> CliResult<&'a Path> {
-    args.train
-        .as_deref()
-        .ok_or_else(|| CliError::usage(format!("'stanza train {task}' requires --train <path>")))
+    args.train.as_deref().ok_or_else(|| {
+        CliError::usage(format!(
+            "'stanza-resf train {task}' requires --train <path>"
+        ))
+    })
 }
 
 fn validate_common_overrides(args: &TrainCommonArgs) -> CliResult<()> {
@@ -1246,17 +1248,17 @@ fn run_train_constituency_ensemble(
     } else {
         if args.models.is_empty() {
             return Err(CliError::usage(
-                "'stanza train constituency-ensemble' requires --models <dir>... or --config <file>",
+                "'stanza-resf train constituency-ensemble' requires --models <dir>... or --config <file>",
             ));
         }
         let pretrain = args.pretrain.clone().ok_or_else(|| {
             CliError::usage(
-                "'stanza train constituency-ensemble' requires --pretrain <path> or --config <file>",
+                "'stanza-resf train constituency-ensemble' requires --pretrain <path> or --config <file>",
             )
         })?;
         let out_dir = args.output_dir.clone().ok_or_else(|| {
             CliError::usage(
-                "'stanza train constituency-ensemble' requires --output-dir <dir> or --config <file>",
+                "'stanza-resf train constituency-ensemble' requires --output-dir <dir> or --config <file>",
             )
         })?;
         ConstituencyEnsembleConfig::new(args.models.clone(), pretrain, out_dir)
@@ -1452,7 +1454,13 @@ mod tests {
             // TOML default template
             let (mut ctx, out, err) = make_test_context("");
             let code = run_cli_with_context(
-                ["stanza", "train", task, "--print-default-config", "toml"],
+                [
+                    "stanza-resf",
+                    "train",
+                    task,
+                    "--print-default-config",
+                    "toml",
+                ],
                 &mut ctx,
             );
             assert_eq!(
@@ -1469,7 +1477,13 @@ mod tests {
             // JSON default template
             let (mut ctx2, out2, err2) = make_test_context("");
             let code2 = run_cli_with_context(
-                ["stanza", "train", task, "--print-default-config", "json"],
+                [
+                    "stanza-resf",
+                    "train",
+                    task,
+                    "--print-default-config",
+                    "json",
+                ],
                 &mut ctx2,
             );
             assert_eq!(
@@ -1516,7 +1530,7 @@ mod tests {
         let (mut ctx, _out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "train",
                 "charlm",
                 "--config",
@@ -1571,7 +1585,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context("");
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "train",
                 "pretrain",
                 "--lang",
@@ -1600,7 +1614,7 @@ mod tests {
         let (mut ctx2, out2, err2) = make_test_context("");
         let code2 = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "train",
                 "lemma",
                 "--lang",
@@ -1621,7 +1635,7 @@ mod tests {
 
         // Missing --train returns UsageError (2)
         let (mut ctx3, _out3, _err3) = make_test_context("");
-        let code3 = run_cli_with_context(["stanza", "train", "pos"], &mut ctx3);
+        let code3 = run_cli_with_context(["stanza-resf", "train", "pos"], &mut ctx3);
         assert_eq!(code3, CliExitCode::UsageError);
     }
 }

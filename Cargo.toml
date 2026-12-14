@@ -20,7 +20,7 @@ license = "Apache-2.0"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
-missing_docs = "warn"
+missing_docs = "deny"
 deprecated = "deny"
 future_incompatible = { level = "deny", priority = -1 }
 
@@ -51,7 +51,7 @@ stanza-query = { path = "crates/stanza-query" }
 stanza-training = { path = "crates/stanza-training" }
 
 [package]
-name = "stanza"
+name = "stanza-resf"
 edition.workspace = true
 version.workspace = true
 license.workspace = true
@@ -66,8 +66,8 @@ cuda = ["stanza-nn/cuda", "stanza-models/cuda", "stanza-training/cuda"]
 metal = ["stanza-nn/metal", "stanza-models/metal", "stanza-training/metal"]
 
 [[bin]]
-name = "stanza"
-path = "src/bin/stanza.rs"
+name = "stanza-resf"
+path = "src/bin/stanza-resf.rs"
 required-features = ["cli"]
 
 [[test]]

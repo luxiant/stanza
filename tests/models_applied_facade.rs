@@ -1,5 +1,5 @@
 //! End-to-end integration tests verifying the stage-2 layer-6 `stanza` facade surface
-//! (`stanza::models` 13-module crate + 24 root re-exports) across:
+//! (`stanza_resf::models` 13-module crate + 24 root re-exports) across:
 //! 1. Compile-time `Send + Sync` static assertions for all new public models, processors,
 //!    and factories plus nine-factory registry registration (`register_applied_models`,
 //!    `register_models`, `default_registry`, `E301` duplicate rejection).
@@ -12,7 +12,7 @@
 //!    legacy sequential `.pt`) with 5-layer `ParityReport` numerical parity.
 //! 4. Differentiable `forward_loss` + `Tensor::backward()` + `Adam` 1-step parameter updates
 //!    for all 4 applied models.
-//! 5. Top-level facade `stanza::default_multilingual_options()` WITHOUT a custom
+//! 5. Top-level facade `stanza_resf::default_multilingual_options()` WITHOUT a custom
 //!    `LanguageDetector`, routing a mixed-language document batch through built-in neural
 //!    `LangIdProcessor` -> `tokenize` -> `lemma` (contextual) -> `ner` (multi-package merge
 //!    and `Span`) -> `sentiment` (`# sentiment` comment sync) -> `morphseg` (`Word::morphemes`),
@@ -28,27 +28,27 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use stanza::models::common::multi_vocab_to_checkpoint_value;
-use stanza::models::langid::{
+use stanza_resf::models::common::multi_vocab_to_checkpoint_value;
+use stanza_resf::models::langid::{
     LANGID_PAD_TOKEN, LANGID_UNK_TOKEN, LangIdConfig, LangIdProcessorFactory,
 };
-use stanza::models::lemma::{LemmaClassifierConfig, LemmaClassifierKind, LemmaConfig};
-use stanza::models::morphseg::{
+use stanza_resf::models::lemma::{LemmaClassifierConfig, LemmaClassifierKind, LemmaConfig};
+use stanza_resf::models::morphseg::{
     MorphSegConfig, MorphSegProcessorFactory, build_default_bmes_vocab,
 };
-use stanza::models::ner::{NerConfig, NerProcessorFactory};
-use stanza::models::sentiment::{ConvFilterSpec, SentimentConfig, SentimentProcessorFactory};
-use stanza::models::tokenize::TokenizerConfig;
-use stanza::models::{
+use stanza_resf::models::ner::{NerConfig, NerProcessorFactory};
+use stanza_resf::models::sentiment::{ConvFilterSpec, SentimentConfig, SentimentProcessorFactory};
+use stanza_resf::models::tokenize::TokenizerConfig;
+use stanza_resf::models::{
     Seq2SeqVocab, TokenVocab, get_or_load_contextual_embedder, register_applied_models,
 };
-use stanza::nn::{
+use stanza_resf::nn::{
     Adam, CheckpointMetadata, CheckpointValue, DeterministicRng, ExecutionMode, Optimizer,
     ParityReport, SubwordTokenizer, Tolerance, TransformerConfig, TransformerEncoder,
     compare_tensor, detect_checkpoint_format, save_checkpoint, save_safetensors,
 };
-use stanza::vocab::VOCAB_PREFIX;
-use stanza::{
+use stanza_resf::vocab::VOCAB_PREFIX;
+use stanza_resf::{
     CharVocab, Checkpoint, CheckpointFormat, CheckpointLoadOptions, CompositeVocab, ComputeDevice,
     ConfigValue, DType, DeviceSpec, Document, FoundationCache, HfSubwordTokenizer, LangIdModel,
     LangIdProcessor, LemmaClassifierModel, LemmaModel, LemmaProcessor, MorphSegModel,
@@ -662,7 +662,7 @@ fn facade_applied_types_are_send_sync_and_registry_has_nine_neural_factories() {
     assert!(reg.contains("lemma", Some("identity")));
 
     // Verify register_applied_models + register_models atomic E301 duplicate rejection.
-    let mut custom = stanza::ProcessorRegistry::empty();
+    let mut custom = stanza_resf::ProcessorRegistry::empty();
     register_applied_models(&mut custom).unwrap();
     let err = register_models(&mut custom).expect_err("duplicate registration must return E301");
     assert_eq!(err.code(), "E301");
@@ -1349,7 +1349,7 @@ fn train_tiny_tokenizer(
 
     let raw_chars: Vec<char> = text.chars().collect();
     let norm_chars: Vec<usize> = raw_chars.iter().map(|&c| tok.vocab().char2id(c)).collect();
-    let feats_2d = stanza::models::tokenize::features::extract_paragraph_features(
+    let feats_2d = stanza_resf::models::tokenize::features::extract_paragraph_features(
         &raw_chars,
         &tok.config().feat_funcs,
         None,

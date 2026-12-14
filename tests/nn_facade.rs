@@ -6,7 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use stanza::nn::{
+use stanza_resf::nn::{
     Activation, AdamW, CheckpointMetadata, CheckpointValue, ConstantLr, DeterministicRng, Dropout,
     Embedding, ExecutionMode, GoldenCase, GradAccumulator, GradClip, LayerNorm, Linear,
     LinearWarmupCosineLr, LockedDropout, LrScheduler, Optimizer, OptimizerConfig, OptimizerState,
@@ -14,7 +14,7 @@ use stanza::nn::{
     build_optimizer, clip_gradients, compare_tensor, convert_pytorch_to_safetensors,
     inspect_checkpoint, load_checkpoint, save_checkpoint, verify_golden_case,
 };
-use stanza::{
+use stanza_resf::{
     Checkpoint, CheckpointFormat, CheckpointLoadOptions, ComputeDevice, DType, DeviceRequest,
     MultiVocab, ParamStore, Tensor, Vocab, VocabEntry,
 };

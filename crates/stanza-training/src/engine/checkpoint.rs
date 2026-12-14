@@ -619,13 +619,34 @@ fn write_json_file_atomic<T: Serialize>(target: &Path, value: &T) -> Result<()> 
             .map_err(|err| StanzaError::io("sync temporary manifest", Some(tmp.clone()), err))?;
     }
 
-    fs::rename(&tmp, target).map_err(|err| {
-        StanzaError::io(
-            "rename manifest into place",
-            Some(target.to_path_buf()),
-            err,
-        )
-    })?;
+    // DD:DQ-264 — Provides Windows fallback file removal before atomic rename onto existing targets.
+    match fs::rename(&tmp, target) {
+        Ok(()) => {}
+        #[cfg(windows)]
+        Err(err) if target.exists() => {
+            fs::remove_file(target).map_err(|rm_err| {
+                StanzaError::io(
+                    "remove existing manifest before atomic replacement",
+                    Some(target.to_path_buf()),
+                    rm_err,
+                )
+            })?;
+            fs::rename(&tmp, target).map_err(|rename_err| {
+                StanzaError::io(
+                    &format!("rename manifest into place after initial rename error ({err})"),
+                    Some(target.to_path_buf()),
+                    rename_err,
+                )
+            })?;
+        }
+        Err(err) => {
+            return Err(StanzaError::io(
+                "rename manifest into place",
+                Some(target.to_path_buf()),
+                err,
+            ));
+        }
+    }
     guard.disarm();
     Ok(())
 }

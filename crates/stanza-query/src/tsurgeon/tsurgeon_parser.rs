@@ -28,8 +28,10 @@ pub enum TreeLocationKind {
     ChildFromRight(usize),
 }
 
+// DD:DQ-263 — Marks TreeLocation #[non_exhaustive] for SemVer-safe Tsurgeon AST evolution.
 /// Complete Tsurgeon insertion/move target location (`<relation> <target_node>`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TreeLocation {
     /// Spatial relation relative to `target_node`.
     pub kind: TreeLocationKind,
@@ -81,8 +83,10 @@ pub enum RelabelSpec {
     RegexReplace(RelabelRegex),
 }
 
+// DD:DQ-263 — Marks AuxiliaryTreeSpec #[non_exhaustive] for SemVer-safe Tsurgeon AST evolution.
 /// Parsed auxiliary or literal subtree template used by `insert`, `replace`, `createSubtree`, and `adjoin*`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct AuxiliaryTreeSpec {
     /// Parsed tree structure (with foot `@` and `=name` suffixes stripped and escapes resolved).
     pub tree: Tree,
@@ -216,8 +220,10 @@ pub enum TsurgeonOperation {
     Sequence(Vec<TsurgeonOperation>),
 }
 
+// DD:DQ-263 — Marks TsurgeonRuleSpec #[non_exhaustive] while keeping TsurgeonRuleSpec::new as constructor.
 /// Uncompiled input specification pairing one Tregex pattern with one or more Tsurgeon operation strings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct TsurgeonRuleSpec {
     /// Tregex pattern string used to match candidate subtrees.
     pub tregex: String,

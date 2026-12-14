@@ -1,10 +1,11 @@
-//! Internal `clap` argument definitions for the `stanza` CLI (`DQ-240`, `DQ-241`).
+//! Internal `clap` argument definitions for the `stanza-resf` CLI (`DQ-240`, `DQ-241`, `DQ-261`).
 //!
 //! All `clap` types remain `pub(crate)` so third-party parser types never leak into
-//! public `stanza::cli` signatures (`F-2`).
+//! public `stanza_resf::cli` signatures (`F-2`).
 
-// DD:DQ-240 — Organizes subcommands under the top-level stanza binary without leaking clap types.
+// DD:DQ-240 — Organizes subcommands under the top-level stanza-resf binary without leaking clap types.
 // DD:DQ-241 — Uses minimal-feature clap derive for deterministic parsing, help, and usage errors.
+// DD:DQ-261 — Aligns the clap root command name to stanza-resf.
 
 use std::path::PathBuf;
 
@@ -13,10 +14,10 @@ use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 use super::error::CliErrorFormat;
 use super::logging::CliLogLevel;
 
-/// Top-level `stanza` CLI argument tree.
+/// Top-level `stanza-resf` CLI argument tree.
 #[derive(Debug, Parser)]
 #[command(
-    name = "stanza",
+    name = "stanza-resf",
     version,
     about = "Pure-Rust Stanford Stanza NLP command-line interface",
     propagate_version = false
@@ -904,7 +905,7 @@ pub(crate) enum TrainSubcommand {
     Coref(TrainCommonArgs),
 }
 
-/// Shared CLI flags across all 15 `stanza train` subcommands (`DQ-247`, branches `2-A` & `4-A`).
+/// Shared CLI flags across all 15 `stanza-resf train` subcommands (`DQ-247`, branches `2-A` & `4-A`).
 #[derive(Debug, Args)]
 pub(crate) struct TrainCommonArgs {
     /// Optional TOML or JSON configuration file (supports partial config deep-merge).

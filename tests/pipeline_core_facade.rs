@@ -3,13 +3,13 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use stanza::pipeline::builtin::PretokenizedTokenizer;
-use stanza::pipeline::config::{split_processor_options, standard_processor_names};
-use stanza::pipeline::requirements::{
+use stanza_resf::pipeline::builtin::PretokenizedTokenizer;
+use stanza_resf::pipeline::config::{split_processor_options, standard_processor_names};
+use stanza_resf::pipeline::requirements::{
     RequirementSet, plan_execution_order, validate_processor_chain,
 };
-use stanza::resources::resolver::resolve_pipeline_resources;
-use stanza::{
+use stanza_resf::resources::resolver::resolve_pipeline_resources;
+use stanza_resf::{
     ConfigValue, DeviceSpec, Document, DownloadMethod, ExecutionPlan, PackageSpec, Processor,
     ProcessorConfig, ProcessorContext, ProcessorFactory, ProcessorName, ProcessorRegistry,
     ProcessorSpec, ProcessorSpecEntry, Requirement, ResourceCache, ResourceManifest,

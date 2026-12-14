@@ -4,11 +4,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use stanza::resources::{
+use stanza_resf::resources::{
     ENV_RESOURCES_URL, build_download_plan, is_right_to_left, resolve_lang_code,
     resolve_pipeline_resources,
 };
-use stanza::{
+use stanza_resf::{
     DownloadMethod, DownloadPlan, InstalledInventory, PackageSpec, ProcessorSpec,
     ResolvedPipelineResources, ResourceCache, ResourceConfig, ResourceManifest, ResourceRequest,
 };
@@ -75,10 +75,10 @@ const E2E_MANIFEST_JSON: &str = r#"{
 fn facade_e2e_config_manifest_cache_inventory_and_resolution() {
     let root = fresh_temp_dir("e2e");
 
-    // 1. Pure ResourceConfig resolution and URL expansion through top-level stanza::ResourceConfig.
+    // 1. Pure ResourceConfig resolution and URL expansion through top-level stanza_resf::ResourceConfig.
     let cfg = ResourceConfig::resolve_with_env(
         |key| {
-            if key == stanza::ENV_RESOURCES_DIR {
+            if key == stanza_resf::ENV_RESOURCES_DIR {
                 Some(root.to_string_lossy().into_owned())
             } else {
                 None
@@ -93,12 +93,12 @@ fn facade_e2e_config_manifest_cache_inventory_and_resolution() {
         "https://raw.githubusercontent.com/stanfordnlp/stanza-resources/main/resources_1.15.0.json"
     );
 
-    // 2. Language catalog and RTL query via stanza::resources.
+    // 2. Language catalog and RTL query via stanza_resf::resources.
     assert_eq!(resolve_lang_code("Simplified Chinese").unwrap(), "zh-hans");
     assert_eq!(resolve_lang_code("no").unwrap(), "nb");
     assert!(is_right_to_left("Arabic"));
 
-    // 3. Manifest parse, validate, save/load, and alias lookup via top-level stanza::ResourceManifest.
+    // 3. Manifest parse, validate, save/load, and alias lookup via top-level stanza_resf::ResourceManifest.
     let cache = ResourceCache::from_config(&cfg);
     let manifest = ResourceManifest::from_json_str(E2E_MANIFEST_JSON).unwrap();
     manifest.validate().unwrap();

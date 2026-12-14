@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 
-use stanza::nn::{
+use stanza_resf::nn::{
     Activation, AttentionKind, BeamSearchConfig, BiLstm, CacheKey, CharLmConfig, CharLmDirection,
     CharModelConfig, CharacterModel, CrfConfig, DeepBiaffineConfig, DeepBiaffineScorer,
     DeterministicRng, ExecutionMode, HighwayLstm, HighwayLstmConfig, LayerMix, LayerMixMode,
@@ -22,7 +22,7 @@ use stanza::nn::{
     decode_beam, decode_greedy, detect_checkpoint_format, forward_train, load_checkpoint,
     pack_padded_sequence, pad_packed_sequence,
 };
-use stanza::{
+use stanza_resf::{
     CharLm, CharVocab, CheckpointFormat, CheckpointLoadOptions, ComputeDevice, ContextualEmbedder,
     DType, FoundationCache, LoraAdapter, ParamStore, Pretrain, Tensor,
 };

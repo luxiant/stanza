@@ -466,15 +466,16 @@ impl Default for TransportConfig {
 
 impl TransportConfig {
     /// Creates a [`TransportConfig`] with default timeouts (`connect = 30s`, `read = 120s`),
-    /// `max_redirects = 10`, `max_retries = 2`, `User-Agent = stanza-rs/<CRATE_VERSION>`,
+    /// `max_redirects = 10`, `max_retries = 2`, `User-Agent = stanza-resf/<CRATE_VERSION>`,
     /// environment proxy support enabled, and environment `HF_TOKEN` fallback enabled.
     pub fn new() -> Self {
+        // DD:DQ-261 — Aligns the default HTTP User-Agent to stanza-resf/<CRATE_VERSION>.
         Self {
             connect_timeout: DEFAULT_CONNECT_TIMEOUT,
             read_timeout: DEFAULT_READ_TIMEOUT,
             max_redirects: DEFAULT_MAX_REDIRECTS,
             max_retries: DEFAULT_MAX_RETRIES,
-            user_agent: format!("stanza-rs/{CRATE_VERSION}"),
+            user_agent: format!("stanza-resf/{CRATE_VERSION}"),
             proxy: ProxyConfig::new(),
             hf_token: None,
             use_env_hf_token: true,
@@ -1086,6 +1087,13 @@ mod tests {
 
         let empty_cfg = ProxyConfig::new().with_http("   ");
         assert_eq!(empty_cfg.validate().unwrap_err().code(), "E005");
+    }
+
+    #[test]
+    fn transport_config_uses_stanza_resf_default_user_agent() {
+        let cfg = TransportConfig::new();
+        assert_eq!(cfg.user_agent(), format!("stanza-resf/{CRATE_VERSION}"));
+        cfg.validate().unwrap();
     }
 
     #[test]

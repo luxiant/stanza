@@ -1,17 +1,17 @@
 #![deny(unsafe_code)]
 //! End-to-end integration tests for the complete layer-2 `doc-2` facade surface
 //! (`Tree`, `Sentence::constituency`, `Vocab` hierarchy, CoNLL-U structural validator,
-//! and `E103`/`E104` error codes) accessed directly via `stanza::*`.
+//! and `E103`/`E104` error codes) accessed directly via `stanza_resf::*`.
 
 // DD:DQ-5 — Verifies flat top-level re-exports without a prelude module.
-// DD:DQ-43 — Exercises Tree, Vocab hierarchy, CoNLL-U validation APIs, and modules via `stanza::*`.
+// DD:DQ-43 — Exercises Tree, Vocab hierarchy, CoNLL-U validation APIs, and modules via `stanza_resf::*`.
 
 use std::env;
 use std::fs;
 use std::process;
 
-use stanza::vocab::{EMPTY_ID, PAD, PAD_ID, ROOT, ROOT_ID, UNK, UNK_ID};
-use stanza::{
+use stanza_resf::vocab::{EMPTY_ID, PAD, PAD_ID, ROOT, ROOT_ID, UNK, UNK_ID};
+use stanza_resf::{
     CharVocab, CoNLL, CompositeVocab, MultiVocab, StanzaError, Tree, ValidationIssue,
     ValidationLevel, ValidationOptions, ValidationReport, Vocab, VocabEntry, validate_conllu_file,
     validate_conllu_file_with_options, validate_conllu_str, validate_conllu_str_with_options,
@@ -184,7 +184,7 @@ fn facade_reports_e103_e104_and_multi_diagnostic_validation_issues() {
     assert!(l2_issues.iter().any(|i| i.code() == "multiple-roots"));
 
     // Verify module re-exports are directly reachable.
-    let _ = stanza::tree::Tree::leaf("ok");
-    let _ = stanza::vocab::VOCAB_PREFIX_SIZE;
-    let _ = stanza::validate::UD_UPOS_TAGS.len();
+    let _ = stanza_resf::tree::Tree::leaf("ok");
+    let _ = stanza_resf::vocab::VOCAB_PREFIX_SIZE;
+    let _ = stanza_resf::validate::UD_UPOS_TAGS.len();
 }

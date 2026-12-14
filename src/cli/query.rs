@@ -1,4 +1,4 @@
-//! Pattern query, graph/tree rewriting, and UD enhancement subcommands (`stanza query`) (`DQ-245`).
+//! Pattern query, graph/tree rewriting, and UD enhancement subcommands (`stanza-resf query`) (`DQ-245`).
 
 // DD:DQ-245 — Exposes all six layer-7 stanza-query engines (tokensregex, semgrex, ssurgeon, tregex, tsurgeon, enhance).
 
@@ -494,7 +494,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context(SAMPLE_CONLLU);
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "query",
                 "tokensregex",
                 "-p",
@@ -511,7 +511,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context(SAMPLE_CONLLU);
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "query",
                 "semgrex",
                 "-p",
@@ -528,7 +528,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context(SAMPLE_CONLLU);
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "query",
                 "ssurgeon",
                 "-p",
@@ -546,7 +546,10 @@ mod tests {
         // 4. tregex
         let ptb = "(ROOT (S (NP (DT The) (NN cat)) (VP (VBD sat))))\n";
         let (mut ctx, out, err) = make_test_context(ptb);
-        let code = run_cli_with_context(["stanza", "query", "tregex", "-p", "NP < NN"], &mut ctx);
+        let code = run_cli_with_context(
+            ["stanza-resf", "query", "tregex", "-p", "NP < NN"],
+            &mut ctx,
+        );
         assert_eq!(code, CliExitCode::Success, "stderr={}", err.as_string());
         assert!(out.as_string().contains("(NP (DT The) (NN cat))"));
 
@@ -554,7 +557,7 @@ mod tests {
         let (mut ctx, out, err) = make_test_context(ptb);
         let code = run_cli_with_context(
             [
-                "stanza",
+                "stanza-resf",
                 "query",
                 "tsurgeon",
                 "-p",
@@ -570,7 +573,14 @@ mod tests {
         // 6. enhance
         let (mut ctx, out, err) = make_test_context(SAMPLE_CONLLU);
         let code = run_cli_with_context(
-            ["stanza", "query", "enhance", "--lang", "en", "--validate"],
+            [
+                "stanza-resf",
+                "query",
+                "enhance",
+                "--lang",
+                "en",
+                "--validate",
+            ],
             &mut ctx,
         );
         assert_eq!(code, CliExitCode::Success, "stderr={}", err.as_string());
@@ -580,7 +590,7 @@ mod tests {
     #[test]
     fn query_missing_pattern_returns_usage_error() {
         let (mut ctx, _out, _err) = make_test_context(SAMPLE_CONLLU);
-        let code = run_cli_with_context(["stanza", "query", "tokensregex"], &mut ctx);
+        let code = run_cli_with_context(["stanza-resf", "query", "tokensregex"], &mut ctx);
         assert_eq!(code, CliExitCode::UsageError);
     }
 }

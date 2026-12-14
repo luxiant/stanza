@@ -1,11 +1,11 @@
-//! Top-level `stanza::` facade end-to-end integration tests for layer-7 stage-1 (`query-1`).
+//! Top-level `stanza_resf::` facade end-to-end integration tests for layer-7 stage-1 (`query-1`).
 //!
 //! Exercises CoNLL-U parsing (with MWT, Enhanced UD `deps`, and empty nodes), TokensRegex,
 //! Semgrex (Basic, Enhanced, and `SemgrexStats`), Ssurgeon multi-rule transactional rewriting
 //! (with `validate_after_edit = true`), CoNLL-U Level 2 round-trip validation, `E501`/`E502`
-//! error contracts, and compile-time `Send + Sync` static assertions strictly via `stanza::`.
+//! error contracts, and compile-time `Send + Sync` static assertions strictly via `stanza_resf::`.
 
-use stanza::{
+use stanza_resf::{
     CoNLL, GraphViewMode, SemgrexDocResult, SemgrexMatcher, SemgrexOptions, SemgrexPattern,
     SsurgeonDocResult, SsurgeonOptions, SsurgeonPattern, SsurgeonRuleSet, SsurgeonRuleSpec,
     TokenId, TokensRegexDocResult, TokensRegexMatcher, TokensRegexOptions, TokensRegexPattern,

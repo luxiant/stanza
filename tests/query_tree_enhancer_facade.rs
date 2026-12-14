@@ -1,6 +1,6 @@
-//! Top-level `stanza::` facade end-to-end integration tests for layer-7 completion (`query-2`).
+//! Top-level `stanza_resf::` facade end-to-end integration tests for layer-7 completion (`query-2`).
 //!
-//! Exercises strictly via `stanza::` imports:
+//! Exercises strictly via `stanza_resf::` imports:
 //! 1. PTB and `# constituency`-annotated CoNLL-U parsing -> `TregexPattern`/`TregexMatcher`
 //!    matching -> `TsurgeonScript` multi-rule rewriting -> `Sentence::constituency()` and
 //!    `# constituency` bidirectional synchronization and `CoNLL::doc2conll_text` round-trip.
@@ -11,7 +11,7 @@
 //! 3. `E501`/`E502` error contracts, Tsurgeon and UdEnhancer transactional non-corruption on
 //!    failure, and compile-time `Send + Sync` static assertions for all 13 new root facade types.
 
-use stanza::{
+use stanza_resf::{
     CoNLL, EnhancerLanguageRules, GraphViewMode, SemgrexOptions, SemgrexPattern, Tree, TregexMatch,
     TregexMatcher, TregexOptions, TregexPattern, TsurgeonDocResult, TsurgeonOptions,
     TsurgeonPattern, TsurgeonRuleSpec, TsurgeonScript, UdEnhancer, UdEnhancerDocResult,
@@ -110,7 +110,7 @@ fn facade_e2e_ptb_conllu_tregex_tsurgeon_and_constituency_roundtrip() {
         expected_ptb
     );
 
-    // Verify convenience surface through `stanza::query::tsurgeon`.
+    // Verify convenience surface through `stanza_resf::query::tsurgeon`.
     let tree = Tree::from_ptb_str("(ROOT (NP (DT the) (NN cat)))").unwrap();
     let out_trees = query::tsurgeon::process_trees(&[tree], &rules[..1]).unwrap();
     assert_eq!(
@@ -208,7 +208,7 @@ fn facade_e2e_ud_enhancer_level2_validation_and_semgrex_enhanced_chaining() {
     assert_eq!(s2_matches[0].node("ant").unwrap().text(), "car");
     assert_eq!(s2_matches[0].node("loc").unwrap().text(), "Paris");
 
-    // Verify `stanza::query::enhancer` convenience surface works seamlessly too.
+    // Verify `stanza_resf::query::enhancer` convenience surface works seamlessly too.
     let en_enhanced = query::enhancer::process_doc(&doc, "en").unwrap();
     let en_s2_car = en_enhanced.sentences()[1]
         .words()

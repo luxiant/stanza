@@ -348,8 +348,10 @@ impl SentimentTrainerConfig {
     }
 }
 
+// DD:DQ-263 — Marks SentimentExample #[non_exhaustive] while keeping SentimentExample::new as constructor.
 /// One tokenized text classification example for the CNN path (`DQ-230`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct SentimentExample {
     /// Surface tokens in sentence order.
     pub tokens: Vec<String>,
@@ -375,8 +377,10 @@ impl SentimentExample {
     }
 }
 
+// DD:DQ-263 — Marks ConstituencySentimentExample #[non_exhaustive] while keeping ::new as constructor.
 /// One constituency parse-tree classification example for `ModelType::Constituency` (`DQ-230`).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ConstituencySentimentExample {
     /// Gold or parsed constituency [`Tree`].
     pub tree: Tree,

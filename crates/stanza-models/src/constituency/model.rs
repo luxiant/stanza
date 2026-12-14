@@ -36,9 +36,11 @@ use crate::constituency::transition::{
     build_transition_sequence, collect_open_nodes, wrap_labels,
 };
 
+// DD:DQ-263 — Marks ScoredTree #[non_exhaustive] for SemVer-safe v1.0.0 output evolution.
 /// Pure-Rust replacement for upstream `stanza.server.parser_eval.ScoredTree`
 /// (`rej:java-corenlp-bridge`).
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct ScoredTree {
     /// Predicted constituency parse tree.
     pub tree: Tree,
@@ -46,9 +48,11 @@ pub struct ScoredTree {
     pub score: f64,
 }
 
+// DD:DQ-263 — Marks ParseResult #[non_exhaustive] for SemVer-safe v1.0.0 output evolution.
 /// Pure-Rust replacement for upstream `stanza.server.parser_eval.ParseResult`
 /// (`rej:java-corenlp-bridge`).
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct ParseResult {
     /// Optional gold tree supplied during teacher-forcing analysis.
     pub gold_tree: Option<Tree>,
