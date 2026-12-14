@@ -1,33 +1,49 @@
 #![deny(unsafe_code)]
 
-//! Layer-3 resource configuration, language catalog, manifest, local cache,
-//! resolution engine, checksum verification, safe archive extraction, blocking
-//! HTTP transport adapter, and atomic downloader for Rust Stanza.
+//! Layer-3 resource configuration, manifest management, local cache, checksum
+//! verification, safe archive extraction, and atomic model downloading for `stanza-resf`.
 //!
-//! This crate depends unidirectionally on layer-1 [`stanza_infra`] (and never on
-//! layer-2 `stanza-doc` or layer-4 pipeline modules). It provides nine domain modules:
-//! - [`config`]: [`DownloadMethod`], environment variable constants, [`PRETRAIN_NAMES`],
-//!   and [`ResourceConfig`] with pure URL assembly helpers.
-//! - [`lang`]: [`LanguageCatalog`] and canonical language-code/alias/RTL resolution.
-//! - [`manifest`]: strongly typed [`ResourceManifest`] with deterministic JSON I/O
-//!   and integrity validation.
-//! - [`cache`]: [`ResourceCache`] local layout with path-traversal guards and
-//!   [`InstalledInventory`] scanning/formatting.
-//! - [`resolver`]: pure resolution engine producing [`DownloadPlan`] and
-//!   [`ResolvedPipelineResources`] (for layer-4 `stanza-pipeline`).
-//! - [`checksum`]: pure-Rust RFC 1321 MD5 streaming verification for Stanza manifests.
-//! - [`archive`]: two-phase safe ZIP extraction with Zip Slip and Zip Bomb defenses.
-//! - [`transport`]: blocking [`ResourceTransport`] trait, [`HttpTransport`], [`ProxyConfig`],
-//!   and Hugging Face Hub URL inspection.
-//! - [`mod@download`]: atomic downloader ([`download()`], [`download_with_options`],
-//!   [`download_with_transport`]), [`fetch_or_load_manifest`], and layer-4
-//!   [`prepare_pipeline_resources`].
+//! `stanza-resources` depends unidirectionally on layer-1 `stanza-infra`. It handles language
+//! alias resolution, Stanza `resources_<ver>.json` manifests, path-traversal-guarded cache
+//! layouts, streaming MD5 checks, Zip Slip defenses, and blocking HTTP downloads behind an
+//! injectable transport trait. Most users should depend on the top-level `stanza-resf` facade
+//! crate rather than this component directly.
+//!
+//! # Modules
+//!
+//! | Module | Responsibility |
+//! | --- | --- |
+//! | [`archive`] | Two-phase safe ZIP extraction with Zip Slip and Zip Bomb guards |
+//! | [`cache`] | Local [`ResourceCache`] layout and [`InstalledInventory`] scanning |
+//! | [`checksum`] | Pure-Rust RFC 1321 MD5 streaming verification |
+//! | [`config`] | [`DownloadMethod`], environment variable constants, and [`ResourceConfig`] |
+//! | [`mod@download`] | Atomic downloader ([`download()`], [`download_with_options`], [`prepare_pipeline_resources`]) |
+//! | [`lang`] | [`LanguageCatalog`] and canonical language-code, alias, and RTL lookup |
+//! | [`manifest`] | Typed [`ResourceManifest`] JSON codec and integrity validation |
+//! | [`resolver`] | Pure resolution engine producing [`DownloadPlan`] and [`ResolvedPipelineResources`] |
+//! | [`transport`] | Blocking [`ResourceTransport`] trait, [`HttpTransport`], [`ProxyConfig`], and Hugging Face URL helpers |
+//!
+//! # Quick Start
+//!
+//! ```rust
+//! use stanza_resources::{ResourceManifest, canonicalize_lang};
+//!
+//! # fn main() -> stanza_infra::Result<()> {
+//! assert_eq!(canonicalize_lang("English").as_deref(), Some("en"));
+//! let manifest = ResourceManifest::new(
+//! "https://example.com/{resources_version}/{lang}/{filename}",
+//! )?;
+//! manifest.validate()?;
+//! # Ok(())
+//! # }
+//! ```
 
 // DD:DQ-4 — Enforces #![deny(unsafe_code)] at crate root.
 // DD:DQ-45 — Establishes layer-3 stanza-resources depending unidirectionally on layer-1 stanza-infra.
 // DD:DQ-47 — Preserves Send + Sync value semantics without third-party concrete types in public APIs.
 // DD:DQ-48 — Excludes Java CoreNLP installation helpers and release preparation scripts from runtime layer 3.
 // DD:DQ-63 — Completes the 9-module unidirectional layer-3 stanza-resources architecture.
+// DD:DQ-268 — Formats layer-3 crate documentation with module table, facade note, and offline doctest.
 
 pub mod archive;
 pub mod cache;

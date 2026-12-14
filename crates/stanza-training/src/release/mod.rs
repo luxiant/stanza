@@ -1,5 +1,5 @@
 //! Release engineering utilities for batch `.pt` -> `safetensors` checkpoint conversion
-//! and Stanford Stanza `resources_<ver>.json` manifest construction (`DQ-235`, `DQ-236`).
+//! and Stanford Stanza `resources_<ver>.json` manifest construction.
 //!
 //! Reuses layer-5 non-executing safe checkpoint loaders (`weights::*`) and layer-3 RFC 1321
 //! streaming MD5 (`Md5Hasher`, `md5_file`), path-traversal guards (`ResourceCache`), and

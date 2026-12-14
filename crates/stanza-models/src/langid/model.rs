@@ -1,4 +1,4 @@
-//! Character-level BiLSTM language identification model (`LangIdModel`, `DQ-154`).
+//! Character-level BiLSTM language identification model (`LangIdModel`).
 //!
 //! Exact architecture matching `stanza/models/langid/model.py` (`LangIDBiLSTM`):
 //! `char_embeds` (`Embedding`) → multi-layer bidirectional `lstm` (`BiLstm`) →
@@ -230,7 +230,7 @@ impl LangIdConfig {
     ///
     /// Upstream PyTorch `.pt` checkpoints store `num_layers`, `embedding_dim`, and
     /// `hidden_dim` at top level (`metadata.extras`), while canonical `safetensors`
-    /// bundles store them in `metadata.config`. Both layouts are accepted seamlessly.
+    /// bundles store them in `metadata.config`. Both layouts are accepted transparently.
     pub fn from_checkpoint_metadata(metadata: &CheckpointMetadata) -> Result<Self> {
         let cfg_reader = ConfigReader::new("langid", &metadata.config);
         let ext_reader = ConfigReader::new("langid", &metadata.extras);
@@ -331,7 +331,7 @@ impl LangIdConfig {
     }
 }
 
-/// Single-struct inference and training character-level BiLSTM language identifier (`DQ-154`).
+/// Single-struct inference and training character-level BiLSTM language identifier.
 #[derive(Debug)]
 pub struct LangIdModel {
     config: LangIdConfig,

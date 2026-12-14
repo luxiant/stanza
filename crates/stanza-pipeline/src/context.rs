@@ -16,7 +16,33 @@ use stanza_resources::resolver::ResolvedPipelineResources;
 
 type ExtensionMap = BTreeMap<TypeId, Arc<dyn Any + Send + Sync>>;
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to DeviceSpec.
 /// Backend-neutral execution device specification independent of any neural runtime crate.
+///
+/// Parses standard device strings (`"auto"`, `"cpu"`, `"cuda"`, `"cuda:0"`, `"metal"`) via
+/// [`std::str::FromStr`] and maps cleanly onto layer-5 device requests.
+///
+/// # Thread Safety
+///
+/// `DeviceSpec` is `Clone + Send + Sync + Eq + Hash`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces stringly-typed `device` and boolean `use_gpu` flags with a typed enum while still
+/// supporting `use_gpu` hints on [`crate::PipelineOptions`].
+///
+/// # Examples
+///
+/// ```rust
+/// use std::str::FromStr;
+/// use stanza_pipeline::DeviceSpec;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let spec = DeviceSpec::from_str("cpu")?;
+/// assert!(spec.is_cpu());
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum DeviceSpec {

@@ -5419,6 +5419,177 @@
         "DQ-264",
         "DQ-265"
       ]
+    },
+    {
+      "id": "DQ-267",
+      "title": "release-1 변경 경계, 신규 외부 크레이트 0종 유지 및 [package.metadata.docs.rs] 설정 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "release-1에서는 워크스페이스에 신규 외부 크레이트를 편입하지 않고 기존 승인 13종 체제를 유지하며, parity-2에서 동결된 1~8계층 공개 API 시그니처와 프로덕션 동작 로직은 변경하지 않습니다. 변경 허용 범위는 문서 주석(//!·///), Doc-test, 루트 examples/, 대외 마크다운·라이선스 파일, [package.metadata.docs.rs] 메타데이터, 그리고 xtask 문서 테스트 연계로 한정합니다. 루트 Cargo.toml의 [package.metadata.docs.rs]에는 features = [\"cli\"]와 default-target = \"x86_64-unknown-linux-gnu\"를 선언하고 nightly 전용 rustdoc-args를 배제하며, cuda·metal 선택 피처를 보유한 하위 크레이트는 all-features = true 없이 기본 CPU 피처로 빌드되도록 유지합니다.",
+      "rationale": "F-2 시점 중립성(stable 도구 체인)과 동결 API 무결성을 지키면서도 Linux CPU 컨테이너로 동작하는 docs.rs 환경에서 stanza_resf::cli까지 안전하게 렌더링하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-3",
+        "DQ-4",
+        "DQ-102",
+        "DQ-240",
+        "DQ-260",
+        "DQ-262",
+        "DQ-263"
+      ]
+    },
+    {
+      "id": "DQ-268",
+      "title": "루트 src/lib.rs 6단 //! 문서 양식 및 하위 8개 배포 크레이트 //! 정비 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "최상위 파사드 src/lib.rs 상단 //! 문서를 6단 구성(One-Paragraph Thesis, Design Guarantees, Feature Flags & Dependency Impact 4열 표, Quick Start [오프라인 일반 Doc-test + 실물 no_run], Module & Re-export Navigation 2열 표, Migration from Python Stanza v1.15.1 & Scope 1.0.0)으로 정비합니다. 하위 8개 배포 크레이트(crates/stanza-{infra,doc,resources,pipeline,nn,models,query,training}/src/lib.rs) 상단 //!도 4요소(계층 위치·한 문단 역할 요약, 공개 모듈 표, 일반 사용자 대상 최상위 stanza-resf 권장 안내, 해당 크레이트 단독 오프라인 최소 Doc-test 1건)로 일관 정비하며, 모든 공개 Rustdoc은 영어로 작성하고 내부 거버넌스 표지와 과장 수식어를 배제합니다.",
+      "rationale": "docs.rs 첫 화면에서 피처 의존성 영향, 단방향 8계층 모듈 지도, 실행 가능한 예제, 그리고 1.0.0 실측·미검증 경계를 일관된 양식으로 전달하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "F-3",
+        "DQ-5",
+        "DQ-260",
+        "DQ-263",
+        "DQ-265",
+        "DQ-267"
+      ]
+    },
+    {
+      "id": "DQ-269",
+      "title": "핵심 공개 API 4단 Rustdoc(///) 보강 및 인트라독 링크·경고 0건 유지 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "missing_docs = \"deny\" 기준선 위에서 1~8계층 및 cli 피처의 핵심 공개 진입점(StanzaError, Result, ProcessorName, Document, Sentence, Token, Word, Span, CoNLL, Tree, Vocab, MultiVocab, validate_conllu_str, download, DownloadOptions, DownloadMethod, ResourceManifest, ResourceCache, Pipeline, PipelineOptions, PipelineInput, MultilingualPipeline, Processor, ProcessorFactory, ProcessorRegistry, DeviceSpec, ComputeDevice, Tensor, ParamStore, Checkpoint, FoundationCache, LoraAdapter, default_registry, register_models, default_pipeline_options, TokensRegexPattern, SemgrexPattern, SsurgeonPattern, TregexPattern, TsurgeonPattern, UdEnhancer, TrainingEngine, TrainingConfig, TrainingCheckpointer, TrainingPaths, UdLanguageMetadata, batch_convert_directory, build_resource_manifest, cli::run_cli, cli::run_cli_with_context, cli::CliContext, cli::CliExitCode 등)에 4단 구조 Rustdoc(역할 요약, 계약 [# Arguments/# Returns/# Errors/# Thread Safety], Python Stanza v1.15.1과의 차이점, # Examples)을 보강합니다. 동일 워크스페이스 기호 참조는 인트라독 링크로 연결하며 RUSTDOCFLAGS=\"-D warnings\" 환경에서 기본 피처와 --features cli 양쪽 경고 0건을 유지합니다.",
+      "rationale": "외부 사용자가 가장 먼저 호출하는 핵심 진입점에서 오류 코드 대역, 스레드 안전성, Python 대비 차이점, 그리고 실행 예제를 즉시 확인할 수 있도록 문서 품질을 높이기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-4",
+        "DQ-11",
+        "DQ-263",
+        "DQ-266",
+        "DQ-268"
+      ]
+    },
+    {
+      "id": "DQ-270",
+      "title": "오프라인 실행 가능 Doc-test 우선 원칙, no_run 분리 및 cli 조건부 예제 격리 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "네트워크, 실물 모델 파일, GPU, Python·Java 런타임 없이 메모리 입력만으로 동작하는 모든 Rustdoc 예제는 일반 Doc-test로 작성하며 # fn main() -> stanza_resf::Result<()>와 ? 에러 전파(하위 크레이트 단독 예제는 해당 Result 별칭 사용), .unwrap() 배제, 그리고 assert!/assert_eq! 결과 단언을 표준 양식으로 적용합니다. 임시 파일이 필요한 예제는 시스템 임시 디렉토리 하위 고유 경로를 사용하고 종료 시 정리합니다. 원격 HTTP 다운로드, 로컬 사전학습 모델 파일, 또는 GPU 장치가 필수인 예제는 no_run으로 분리하되 컴파일과 타입 검사를 통과시키며 Rust 코드 블록에 ignore는 사용하지 않습니다. stanza_resf::cli를 직접 호출하는 Rust Doc-test는 #[cfg(feature = \"cli\")]가 적용된 src/cli/ 문서 내부에만 배치하여 기본 피처 cargo test --doc --workspace 호환을 보장합니다.",
+      "rationale": "오프라인 CI 자족성과 default = [] 피처 무오염을 유지하면서 문서 예제의 컴파일 및 동작 회귀를 상시 차단하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-240",
+        "DQ-252",
+        "DQ-267",
+        "DQ-269",
+        "term:stanza-cli"
+      ]
+    },
+    {
+      "id": "DQ-271",
+      "title": "xtask ci Doc-test 실행 정합성 점검 및 루트 examples/ 린트·에러 전파 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "release-1 STOP-0에서 xtask/src/ci.rs 4단계의 cargo test --workspace 및 cargo test -p stanza-resf --features cli가 기본 피처와 --features cli 양쪽의 라이브러리 Doc-test를 모두 실행하는지 실측 확인하고, 이미 포함 실행되는 경우 중복 없이 현행 구성을 유지하며 누락 경로가 확인된 경우에만 명시적 cargo test --doc 명령을 보강합니다. 루트 examples/ 예제는 xtask ci 3단계의 cargo clippy --workspace --all-targets -- -D warnings 통과와 .unwrap() 배제·? 에러 전파 규약을 적용하며 실제 cargo run --example 실행으로 동작을 검증합니다.",
+      "rationale": "불필요한 중복 빌드를 피하면서도 Doc-test와 루트 예제의 컴파일·린트·실행 검증을 표준 CI 체계와 일관되게 통합하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-8",
+        "DQ-9",
+        "DQ-250",
+        "DQ-260",
+        "DQ-270"
+      ]
+    },
+    {
+      "id": "DQ-272",
+      "title": "루트 README.md 9절 고정 구성 및 하위 8개 배포 크레이트 경량 README.md 4단 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "루트 README.md를 영문 9절 고정 순서(1. 제목·배지·요약, 2. 핵심 역량·단방향 8계층 아키텍처, 3. 설치·피처 플래그 4열 표, 4. Quick Start [오프라인·실물·CLI 발췌], 5. 모델 포맷·보안 경계, 6. Python Stanza v1.15.1 호환성·의도적 제외 범위, 7. 워크스페이스 크레이트·문서 링크, 8. 실측 검증 경계 및 DQ-265 5대 미검증·커뮤니티 기여 요청 표, 9. 라이선스·귀속 고지)로 작성합니다. 배포 대상 하위 8개 크레이트(crates/stanza-{infra,doc,resources,pipeline,nn,models,query,training}/README.md)는 4단 경량 영문 양식(한 문장 역할·계층 위치 및 stanza-resf 권장 안내, Cargo.toml 의존성·최소 예제, 선택 피처 안내 [해당 크레이트 한정], Apache-2.0 라이선스·문서 링크)으로 작성하며 비배포 도구 xtask에는 공개용 README.md를 두지 않습니다.",
+      "rationale": "crates.io와 저장소 첫 화면에서 프로젝트의 구조, 안전 경계, 그리고 1.0.0 실측·미검증 범위를 간결하고 일관된 형식으로 전달하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-3",
+        "DQ-259",
+        "DQ-260",
+        "DQ-261",
+        "DQ-265",
+        "DQ-267",
+        "DQ-268",
+        "rej:java-corenlp-bridge",
+        "rej:pickle-execution",
+        "term:real-model-parity"
+      ]
+    },
+    {
+      "id": "DQ-273",
+      "title": "LICENSE(Apache-2.0), CHANGELOG.md(Keep a Changelog 1.1.0) 및 CONTRIBUTING.md 구성 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "리포지토리 루트에 공식 Apache License Version 2.0 원문 파일 LICENSE, 영문 Keep a Changelog 1.1.0 + SemVer 형식의 CHANGELOG.md(release-1에서는 [Unreleased] 아래 1.0.0 변경 내역을 Added·Security·Known Limitations 범주로 정리하고 release-2에서 실제 발행일 확정), 그리고 로컬 검증 절차·tests/real_model_parity.rs 실행 방법·DQ-265 5대 미검증 커뮤니티 검증 우선순위 및 보고 항목·엔지니어링 규율을 수록한 영문 CONTRIBUTING.md를 작성합니다.",
+      "rationale": "법적 배포 요건과 릴리스 변경 이력 체계를 완비하고, 로컬 하드웨어·OS 제약으로 미검증된 5대 영역에 대해 외부 기여자가 재현·보고할 수 있는 구체적 경로를 제공하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-3",
+        "DQ-4",
+        "DQ-252",
+        "DQ-262",
+        "DQ-265",
+        "DQ-272",
+        "term:real-model-parity"
+      ]
+    },
+    {
+      "id": "DQ-274",
+      "title": "docs/reference/cli.md 9대 서브커맨드 레퍼런스 및 오프라인 자립형 루트 examples/ 2종 규약",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "9대 CLI 서브커맨드(download, list-installed, run/annotate, query 6종, validate, eval 9종, train 15종, convert, manifest), 전역 플래그, 결정론적 종료 코드(0/1/2/3), 그리고 셸 파이프 조합 예시를 정리한 영문 레퍼런스 docs/reference/cli.md를 작성하여 루트 README.md의 CLI 상세 명세를 위임합니다. 아울러 기본 피처(default = [])로 외부 모델이나 네트워크 없이 즉시 컴파일·실행되는 루트 예제 2종(examples/offline_pipeline_and_query.rs: CoNLL-U·비신경망 파이프라인·5대 쿼리·UD Level 2 검증, examples/train_and_export.rs: 경량 합성 학습·best/ safetensors 번들·Pipeline 적재 추론·릴리스 매니페스트 검증)을 작성합니다.",
+      "rationale": "루트 README.md의 간결성을 유지하면서도 9대 CLI 서브커맨드 전체 명세와 실행이 검증된 오프라인 모범 코드 예제를 제공하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "DQ-240",
+        "DQ-242",
+        "DQ-261",
+        "DQ-271",
+        "DQ-272",
+        "term:stanza-cli",
+        "term:cli-exit-code"
+      ]
+    },
+    {
+      "id": "DQ-275",
+      "title": "대외 공개 문서·Rustdoc 5대 감사 기준 확정",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "모든 대외 공개 문서(README.md, crates/stanza-*/README.md, CHANGELOG.md, CONTRIBUTING.md, docs/reference/cli.md, examples/*.rs, 공개 //!·/// Rustdoc)는 착지 전 5대 감사 기준을 전수 통과해야 합니다: (1) 내부 거버넌스 용어(아크·페이즈명, DQ-/F-/O-/rej:/term:/DD: 식별자, ENTRY_CARD/IMPLEMENTATION_PLAN/STOP-0~2, 로컬 형제 경로 ../stanza-original/) 노출 0건, (2) 커밋마다 변동하는 내부 테스트·원장·표지 건수, 측정 조건 없는 과장 수식어(fast, lightweight, production-ready, blazing 등), 이모지, 배지 5개 초과 및 README 끝 결론·요약 문단 0건, (3) 모든 CLI 플래그·종료 코드·피처·API 기호 및 DQ-265 5대 미검증 경계의 사실 일치, (4) release-1 시점 설치 스니펫 \"1.0\"과 CHANGELOG.md [Unreleased]의 버전 정합 유지, (5) RUSTDOCFLAGS=\"-D warnings\" 0경고(기본 피처 및 --features cli), 마크다운 상대 경로 링크 실존, cargo test --doc 및 cargo run --example 전량 통과.",
+      "rationale": "공개 문서와 내부 거버넌스 기록의 경계를 기계적으로 검증하여 외부 사용자에게 정확하고 시점 중립적인 출시 문서를 제공하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-2",
+        "DQ-7",
+        "DQ-11",
+        "DQ-262",
+        "DQ-265",
+        "DQ-268",
+        "DQ-269",
+        "DQ-272",
+        "DQ-273",
+        "DQ-274"
+      ]
     }
   ]
 }

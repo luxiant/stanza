@@ -1,16 +1,43 @@
 #![deny(unsafe_code)]
 
 //! Layer-2 document data model, constituency trees, vocabularies, CoNLL-U codec,
-//! and structural validator for Rust Stanza.
+//! and structural validator for the `stanza-resf` workspace.
 //!
-//! This crate owns the core Universal Dependencies document hierarchy
-//! ([`Document`], [`Sentence`], [`Token`], [`Word`], [`Span`]), typed CoNLL-U
-//! identifiers ([`TokenId`], [`WordId`]), coreference structures
-//! ([`CorefChain`], [`CorefMention`], [`CorefAttachment`], [`CorefWordIndex`]),
-//! constituency parse trees ([`Tree`]), deterministic vocabularies ([`Vocab`],
-//! [`CharVocab`], [`CompositeVocab`], [`VocabEntry`], [`MultiVocab`]), the
-//! bidirectional CoNLL-U codec ([`conll`]), and the pure-Rust CoNLL-U Level 1/2
-//! structural validator ([`validate`]).
+//! `stanza-doc` depends unidirectionally on layer-1 `stanza-infra` and owns all in-memory
+//! Universal Dependencies document structures, Penn Treebank (PTB) constituency trees,
+//! deterministic vocabularies, CoNLL-U serialization, and Level 1–2 validation. Most users
+//! should depend on the top-level `stanza-resf` facade crate rather than this component directly.
+//!
+//! # Modules
+//!
+//! | Module | Responsibility |
+//! | --- | --- |
+//! | [`doc`] | [`Document`], [`Sentence`], [`Token`], [`Word`], [`Span`], coreference chains, and typed CoNLL-U IDs |
+//! | [`conll`] | Bidirectional CoNLL-U reader and writer ([`CoNLL`]) with configurable options |
+//! | [`tree`] | Constituency parse [`Tree`] representation and PTB bracket codec |
+//! | [`vocab`] | Deterministic [`Vocab`], [`CharVocab`], [`CompositeVocab`], and [`MultiVocab`] |
+//! | [`validate`] | Pure-Rust CoNLL-U Level 1 and Level 2 structural validator ([`validate_conllu_str`]) |
+//!
+//! # Quick Start
+//!
+//! ```rust
+//! use stanza_doc::{CoNLL, validate_conllu_str};
+//!
+//! # fn main() -> stanza_infra::Result<()> {
+//! let conllu = concat!(
+//! "# sent_id = 1\n",
+//! "# text = Dogs bark.\n",
+//! "1\tDogs\tdog\tNOUN\tNNS\tNumber=Plur\t2\tnsubj\t_\t_\n",
+//! "2\tbark\tbark\tVERB\tVBP\tTense=Pres\t0\troot\t_\tSpaceAfter=No\n",
+//! "3\t.\t.\tPUNCT\t.\t_\t2\tpunct\t_\t_\n\n",
+//! );
+//!
+//! let doc = CoNLL::conll2doc(conllu)?;
+//! assert_eq!(doc.sentences().len(), 1);
+//! assert!(validate_conllu_str(conllu).is_valid());
+//! # Ok(())
+//! # }
+//! ```
 
 // DD:DQ-4 — Enforces #![deny(unsafe_code)] at crate root.
 // DD:DQ-19 — Establishes layer-2 stanza-doc depending unidirectionally on layer-1 stanza-infra.
@@ -19,6 +46,7 @@
 // DD:DQ-36 — Exposes deterministic base Vocab and standard special-symbol constants.
 // DD:DQ-37 — Exposes composition-based CharVocab, CompositeVocab, VocabEntry, and MultiVocab.
 // DD:DQ-39 — Exposes pure-Rust CoNLL-U Level 1/2 structural validator and diagnostic types.
+// DD:DQ-268 — Formats layer-2 crate documentation with module table, facade note, and offline doctest.
 
 pub mod conll;
 pub mod doc;

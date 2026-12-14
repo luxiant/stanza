@@ -1,7 +1,7 @@
 //! Dual-layout atomic checkpointing separating inference-ready best bundles from resume snapshots.
 //!
 //! Inspired by Burn's `Checkpointer` and `CheckpointingStrategy`, persists:
-//! - `<root>/best/`: inference-ready canonical `safetensors` bundle (`DQ-107`).
+//! - `<root>/best/`: inference-ready canonical `safetensors` bundle.
 //! - `<root>/checkpoints/epoch_<NNNNNN>/`: full resumable training snapshot containing model
 //!   weights, `OptimizerState`, and `TrainingStateManifest` (including `SchedulerState`,
 //!   `EarlyStoppingState`, and deterministic `RngCursor`).
@@ -223,7 +223,40 @@ pub struct LoadedTrainingSnapshot {
     pub aux_optimizer_state: Option<OptimizerState>,
 }
 
-/// Manages dual-layout atomic persistence (`best/` + `checkpoints/`) and snapshot retention.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to TrainingCheckpointer.
+/// Manages dual-layout atomic persistence (`best/` inference bundle and `checkpoints/` training
+/// snapshots) with configurable retention strategies.
+///
+/// # Errors
+///
+/// Construction and save/load methods return [`StanzaError::Training`] (`E510`) for invalid
+/// strategies or corrupt manifests, [`StanzaError::Checkpoint`] (`E403`) for tensor format errors,
+/// and [`StanzaError::Io`] (`E001`) on filesystem failures.
+///
+/// # Thread Safety
+///
+/// `TrainingCheckpointer` is `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Separates inference-ready `best/` `safetensors` bundles from resumable optimizer/RNG snapshots
+/// and writes files atomically via temporary paths.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_training::engine::{CheckpointingStrategy, MetricDirection, TrainingCheckpointer};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let ckpt = TrainingCheckpointer::new(
+///     "/tmp/stanza-run",
+///     CheckpointingStrategy::KeepLastN { keep_last: 2 },
+///     MetricDirection::Maximize,
+/// )?;
+/// assert!(ckpt.best_dir().ends_with("best"));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct TrainingCheckpointer {
     root_dir: PathBuf,

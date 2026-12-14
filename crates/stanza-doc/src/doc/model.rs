@@ -21,10 +21,27 @@ use super::id::{TokenId, WordId};
 use super::misc;
 use crate::tree::{self, Tree};
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Span.
 /// Named-entity or textual span referencing a contiguous slice of tokens in a [`Sentence`].
 ///
-/// Uses `span_type` in Rust to avoid the `type` keyword while serializing under
-/// the `"type"` JSON key to match Python Stanza conventions.
+/// # Thread Safety
+///
+/// `Span` is an owned, `Send + Sync` value type.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Uses `span_type` in Rust to avoid the reserved `type` keyword while serializing under the
+/// `"type"` JSON key, and stores a token-index range (`Range<usize>`) instead of parent references.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::Span;
+///
+/// let span = Span::new("Stanford", "ORG", Some(0), Some(8), 0..1);
+/// assert_eq!(span.text(), "Stanford");
+/// assert_eq!(span.span_type(), "ORG");
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Span {
     text: String,
@@ -157,7 +174,35 @@ impl<'a> Dependency<'a> {
     }
 }
 
-/// A syntactic word or Enhanced UD empty node within a [`Sentence`].
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Word.
+/// Syntactic word or Enhanced UD empty node within a [`Sentence`].
+///
+/// Stores 1-indexed [`WordId`], surface `text`, optional `lemma`, `upos`, `xpos`, `feats`,
+/// `head`, `deprel`, `deps`, `misc`, UTF-8 character offsets, and optional morpheme segments.
+///
+/// # Thread Safety
+///
+/// `Word` is an owned, `Send + Sync` value type without parent pointers.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Uses typed [`WordId`] (`Single(u32)` or `Empty(u32, u32)`) and `Option<String>` fields
+/// instead of untyped attributes and mutable parent links.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::{Word, WordId};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let mut word = Word::new(WordId::single(1)?, "running");
+/// word.set_lemma(Some("run".to_string()));
+/// word.set_upos(Some("VERB".to_string()));
+/// assert_eq!(word.lemma(), Some("run"));
+/// assert_eq!(word.upos(), Some("VERB"));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word {
     id: WordId,
@@ -426,7 +471,30 @@ impl Word {
     }
 }
 
-/// A surface token owning one (standard) or multiple (MWT) underlying syntactic [`Word`]s.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Token.
+/// Surface token owning one standard [`Word`] or multiple multi-word token (MWT) [`Word`]s.
+///
+/// # Thread Safety
+///
+/// `Token` is an owned, `Send + Sync` value type.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Owns its child `words` directly as a `Vec<Word>` and encodes single vs. MWT spans using
+/// [`TokenId::Single`] and [`TokenId::Range`] rather than 1- or 2-element Python tuples.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::{Token, Word, WordId};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let token = Token::from_word(Word::new(WordId::single(1)?, "hello"))?;
+/// assert_eq!(token.text(), "hello");
+/// assert_eq!(token.words().len(), 1);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Token {
     id: TokenId,
@@ -681,8 +749,33 @@ impl Token {
     }
 }
 
-/// A sentence owning its surface [`Token`]s, separate Enhanced UD `empty_words`,
-/// named-entity [`Span`]s, optional constituency [`Tree`], and CoNLL-U comments.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Sentence.
+/// Sentence owning surface [`Token`]s, Enhanced UD `empty_words`, entity [`Span`]s, optional
+/// constituency [`Tree`], and CoNLL-U comments.
+///
+/// # Thread Safety
+///
+/// `Sentence` is an owned, `Send + Sync` value type.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Keeps Enhanced UD empty nodes (`id = m.n`) separate in `empty_words` so `words()` iterates
+/// strictly over regular syntactic words while preserving full CoNLL-U round-tripping.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::{Sentence, Token, Word, WordId};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let sent = Sentence::new(vec![
+///     Token::from_word(Word::new(WordId::single(1)?, "Hello"))?,
+/// ]);
+/// assert_eq!(sent.tokens().len(), 1);
+/// assert_eq!(sent.words().count(), 1);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Sentence {
     tokens: Vec<Token>,
@@ -1028,7 +1121,28 @@ impl Sentence {
     }
 }
 
-/// Top-level document container owning [`Sentence`]s, entity [`Span`]s, and [`CorefChain`]s.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Document.
+/// Top-level NLP document container owning [`Sentence`]s, entity [`Span`]s, and [`CorefChain`]s.
+///
+/// # Thread Safety
+///
+/// `Document` is an owned, `Send + Sync` value type with no parent back-pointers.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Mirrors `stanza.models.common.doc.Document` (`sentences`, `ents`, `coref`, `text`, `lang`,
+/// `to_dict`/`from_dict`), replacing dynamic attributes and cyclic references with typed accessors.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::Document;
+///
+/// let mut doc = Document::with_text(Vec::new(), "Hello world.");
+/// doc.set_lang(Some("en".to_string()));
+/// assert_eq!(doc.text(), Some("Hello world."));
+/// assert_eq!(doc.lang(), Some("en"));
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Document {
     sentences: Vec<Sentence>,

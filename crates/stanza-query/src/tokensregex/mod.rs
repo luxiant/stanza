@@ -245,7 +245,36 @@ impl TokensRegexDocResult {
     }
 }
 
-/// Immutable, thread-safe compiled TokensRegex pattern.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctest to TokensRegexPattern.
+/// Compiled token-sequence pattern matching word attributes, regexes, quantifiers, and groups.
+///
+/// # Errors
+///
+/// Compilation returns [`StanzaError::QueryParse`] (`E501`) on syntax errors or invalid regexes;
+/// execution returns [`StanzaError::QueryExec`] (`E502`) when backtracking exceeds `max_steps`.
+///
+/// # Thread Safety
+///
+/// `TokensRegexPattern` is immutable, `Clone + Send + Sync`, and safe to share across threads.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Java CoreNLP `stanza.server.tokensregex` HTTP calls with an offline pure-Rust engine.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::CoNLL;
+/// use stanza_query::TokensRegexPattern;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
+/// let doc = CoNLL::conll2doc(conllu)?;
+/// let pat = TokensRegexPattern::compile("[{upos:NOUN}] [{upos:VERB}]")?;
+/// assert_eq!(pat.find_doc(&doc)?.total_matches(), 1);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct TokensRegexPattern {
     source: String,

@@ -1,5 +1,5 @@
 //! Layer-4 [`Processor`] and [`ProcessorFactory`] for language identification
-//! (`LangIdProcessor`, `DQ-154`, `STOP-0` ruling 5).
+//! (`LangIdProcessor`).
 
 // DD:DQ-154 — Implements LangIdProcessor and LangIdProcessorFactory (name="langid", requires=[], provides=[langid]) wired into MultilingualPipeline.
 // DD:DQ-78 — Satisfies object-safe Send + Sync Processor and ProcessorFactory contracts.

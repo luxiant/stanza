@@ -1,8 +1,8 @@
 //! Non-executing batch PyTorch `.pt`/`.pth` -> canonical `safetensors` converter with
-//! full tensor round-trip verification (`DQ-235`, `STOP-0` branch `5-A`).
+//! full tensor round-trip verification.
 //!
-//! Supports both modern PyTorch ZIP archives and legacy sequential containers (`DQ-118`)
-//! strictly through layer-5's non-executing whitelist loader (`rej:pickle-execution`), writes
+//! Supports both modern PyTorch ZIP archives and legacy sequential containers
+//! strictly through layer-5's non-executing whitelist loader, writes
 //! output files/bundles atomically via staging paths, and optionally reloads every written
 //! artifact via `stanza_nn::load_checkpoint` to assert exact key, shape, dtype, and numerical parity.
 
@@ -19,7 +19,7 @@ use stanza_nn::{
 };
 
 /// Canonical `safetensors` output container format produced by [`convert_checkpoint_file`]
-/// and [`batch_convert_directory`] (`DQ-235`).
+/// and [`batch_convert_directory`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -49,7 +49,7 @@ impl ConvertOutputFormat {
     }
 }
 
-/// Configuration governing single-file and directory batch checkpoint conversion (`DQ-235`).
+/// Configuration governing single-file and directory batch checkpoint conversion.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct BatchConvertConfig {
@@ -161,7 +161,7 @@ pub struct ConvertFailureRecord {
     pub message: String,
 }
 
-/// Aggregated summary report returned by [`batch_convert_directory`] (`DQ-235`).
+/// Aggregated summary report returned by [`batch_convert_directory`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct BatchConvertReport {
@@ -410,7 +410,7 @@ fn verify_roundtrip_parity(
 }
 
 /// Converts a single checkpoint file (`PytorchZip`, `PyTorchLegacy`, or `safetensors`) into a
-/// canonical `safetensors` file or bundle directory (`DQ-235`).
+/// canonical `safetensors` file or bundle directory.
 ///
 /// Rejects raw Pickle streams, legacy TAR archives, and non-whitelisted Pickle globals with
 /// [`StanzaError::Checkpoint`] (`E403`) without executing arbitrary Python code.
@@ -500,9 +500,34 @@ fn collect_pt_files_sorted(root: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and no_run example to batch_convert_directory.
 /// Recursively discovers all `.pt` and `.pth` checkpoints under `source_dir` in deterministic
-/// lexicographical order and converts them into canonical `safetensors` artifacts under `output_dir`
-/// (`DQ-235`, `STOP-0` branch `5-A`).
+/// lexicographical order and converts them into canonical `safetensors` artifacts under `output_dir`.
+///
+/// # Errors
+///
+/// Returns [`StanzaError::Checkpoint`] (`E403`) on disallowed Pickle opcodes or round-trip
+/// parity mismatches, [`StanzaError::Dataset`] (`E511`) on invalid file stems, or
+/// [`StanzaError::Io`] (`E001`) on filesystem failures (unless `config.fail_fast == false`,
+/// in which case per-file failures are recorded in [`BatchConvertReport::failures`]).
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Reads both ZIP and legacy sequential `.pt` archives without executing Python Pickle bytecode
+/// and verifies bit-exact tensor round-trip parity after writing `safetensors`.
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_training::{BatchConvertConfig, batch_convert_directory};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let cfg = BatchConvertConfig::new();
+/// let report = batch_convert_directory("models_pt", "models_safetensors", &cfg)?;
+/// assert!(report.failures.is_empty());
+/// # Ok(())
+/// # }
+/// ```
 pub fn batch_convert_directory(
     source_dir: impl AsRef<Path>,
     output_dir: impl AsRef<Path>,

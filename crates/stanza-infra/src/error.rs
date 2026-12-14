@@ -15,14 +15,61 @@
 
 use std::path::PathBuf;
 
-/// Unified result alias using [`StanzaError`].
+// DD:DQ-269 — Documents Result and StanzaError with layer code bands, Python differences, and offline examples.
+/// Workspace-wide result alias backed by [`StanzaError`].
+///
+/// Every fallible operation across layers 1 through 8 returns `Result<T>` rather than panicking
+/// or raising exceptions.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_infra::{Result, StanzaError};
+///
+/// fn check_non_empty(value: &str) -> Result<&str> {
+///     if value.is_empty() {
+///         return Err(StanzaError::invalid_input("value", "must not be empty"));
+///     }
+///     Ok(value)
+/// }
+///
+/// # fn main() -> Result<()> {
+/// assert_eq!(check_non_empty("en")?, "en");
+/// assert!(check_non_empty("").is_err());
+/// # Ok(())
+/// # }
+/// ```
 pub type Result<T> = std::result::Result<T, StanzaError>;
 
-/// Unified error type shared across all layers of the Stanza workspace.
+/// Unified error enumeration shared across all eight layers of the `stanza-resf` workspace.
+///
+/// Error codes follow deterministic layer bands accessible via [`StanzaError::code`]:
+/// `E001`–`E099` (infrastructure), `E101`–`E104` (document/CoNLL-U/tree/vocab), `E201`–`E205`
+/// (resources/network/checksum/archive), `E301`–`E303` (pipeline/processor), `E401`–`E406`
+/// (tensor/device/checkpoint/layer/optimizer/model), and `E501`–`E512` (query/training/dataset/eval).
 ///
 /// External crate error types are intentionally isolated behind structured string messages
 /// so public API signatures remain independent of third-party dependency upgrades.
 /// Only [`std::io::Error`] is retained as an explicit error source.
+///
+/// # Thread Safety
+///
+/// `StanzaError` implements `Send + Sync + 'static`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Python exceptions (`ValueError`, `FileNotFoundError`, `ResourcesFileNotFoundError`,
+/// `RuntimeError`) with a typed, `#[non_exhaustive]` Rust enum carrying stable diagnostic codes.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_infra::StanzaError;
+///
+/// let err = StanzaError::invalid_input("lang", "empty language code");
+/// assert_eq!(err.code(), "E003");
+/// assert!(err.to_string().contains("lang"));
+/// ```
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum StanzaError {

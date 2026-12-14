@@ -1,4 +1,4 @@
-//! Pure-Rust Hugging Face subword model algorithms: WordPiece, BPE, and Unigram (`DQ-149`).
+//! Pure-Rust Hugging Face subword model algorithms: WordPiece, BPE, and Unigram.
 
 // DD:DQ-149 — Implements WordPiece greedy longest-match, BPE merge-rank encoding, and Unigram Viterbi segmentation.
 

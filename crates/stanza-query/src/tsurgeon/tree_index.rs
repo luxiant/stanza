@@ -43,7 +43,7 @@ impl IndexedNode {
     }
 }
 
-/// Immutable dense preorder projection of a 2-layer [`Tree`] for fast Tregex evaluation.
+/// Immutable dense preorder projection of a 2-layer [`Tree`] for indexed Tregex evaluation.
 #[derive(Debug, Clone)]
 pub(crate) struct IndexedTree {
     /// All nodes in left-to-right preorder (`nodes[0]` is the root).

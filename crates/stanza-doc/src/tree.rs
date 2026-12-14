@@ -26,10 +26,39 @@ const WORDS_TO_PRUNE: [&str; 3] = ["*E*", "*T*", "*O*"];
 /// Escape token used inside CoNLL-U `# constituency` comments for embedded newlines.
 pub(crate) const CONSTITUENCY_NEWLINE_ESCAPE: &str = "*NL*";
 
-/// Single-ownership constituency parse tree node.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline PTB doctest to Tree.
+/// Single-ownership Penn Treebank (PTB) constituency parse tree node.
 ///
 /// A leaf node has no children (`children().is_empty()`). A preterminal node
 /// (part-of-speech tag over a surface word) has exactly one child that is a leaf.
+///
+/// # Errors
+///
+/// PTB parsing entry points return [`StanzaError::Tree`] (`E103`) on unbalanced parentheses
+/// or empty bracket expressions.
+///
+/// # Thread Safety
+///
+/// `Tree` is an owned `Send + Sync` value type with no parent back-pointers.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Corresponds to `stanza.models.constituency.parse_tree.Tree`, moved into layer 2 so document
+/// serialization, query engines, models, and evaluators share a single type without circular
+/// imports or Java CoreNLP coupling.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::Tree;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let tree = Tree::from_ptb_str("(ROOT (S (NP (NNS Cats)) (VP (VBP sleep))))")?;
+/// assert_eq!(tree.label(), "ROOT");
+/// assert_eq!(tree.leaf_labels(), vec!["Cats", "sleep"]);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tree {
     label: String,

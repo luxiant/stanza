@@ -1,7 +1,7 @@
 //! Character-level BiLSTM language identification trainer (`LangIdTrainer`).
 //!
 //! Aligns with `stanza/models/langid/{data,model,trainer}.py` and layer-6 `LangIdModel`
-//! (`DQ-154`, `DQ-231`):
+//! :
 //! - Normalizes gold language codes via `normalize_langid_code` (`canonicalize_lang` prioritized
 //!   with `normalize_lang_code` fallback), applies optional pure-`std` `clean_text` and
 //!   `max_seq_length` truncation, and rejects empty corpora or corpora with fewer than 2 distinct
@@ -51,7 +51,7 @@ const DEFAULT_LANGID_EMB_DIM: usize = 150;
 const DEFAULT_LANGID_HIDDEN_DIM: usize = 150;
 const DEFAULT_LANGID_GRAD_CLIP: f64 = 5.0;
 
-/// Primary validation metric monitored by [`LangIdTrainer`] (`DQ-231`).
+/// Primary validation metric monitored by [`LangIdTrainer`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -213,7 +213,7 @@ impl LangIdTrainerConfig {
 }
 
 // DD:DQ-263 — Marks LangIdExample #[non_exhaustive] while keeping LangIdExample::new as constructor.
-/// One `(text, lang)` training or evaluation example for [`LangIdTrainer`] (`DQ-231`).
+/// One `(text, lang)` training or evaluation example for [`LangIdTrainer`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct LangIdExample {
@@ -242,7 +242,7 @@ impl LangIdExample {
     }
 }
 
-/// Dataset of normalized `(text, lang)` examples for [`LangIdTrainer`] (`DQ-231`).
+/// Dataset of normalized `(text, lang)` examples for [`LangIdTrainer`].
 #[derive(Debug, Clone)]
 pub struct LangIdDataset {
     examples: Vec<LangIdExample>,
@@ -355,7 +355,7 @@ impl Dataset<LangIdExample> for LangIdDataset {
 }
 
 /// Deterministic character/language vocabularies and inverse-frequency class weights
-/// constructed for [`LangIdModel`] (`DQ-231`).
+/// constructed for [`LangIdModel`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct LangIdVocabs {
     /// Deterministic character-to-index map (`<PAD>` = 0, `<UNK>` = 1).
@@ -367,7 +367,7 @@ pub struct LangIdVocabs {
 }
 
 /// Deterministically builds character/language vocabularies and inverse-frequency class weights
-/// for [`LangIdModel`] (`DQ-231`).
+/// for [`LangIdModel`].
 pub fn build_langid_vocabs(examples: &[LangIdExample]) -> Result<LangIdVocabs> {
     if examples.is_empty() {
         return Err(StanzaError::dataset(
@@ -677,7 +677,7 @@ impl EvalStep<LangIdBatch> for TrainableLangId {
     }
 }
 
-/// High-level character-level BiLSTM language identification trainer (`DQ-231`).
+/// High-level character-level BiLSTM language identification trainer.
 #[derive(Debug, Clone)]
 pub struct LangIdTrainer {
     config: LangIdTrainerConfig,

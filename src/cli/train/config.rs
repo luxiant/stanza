@@ -1,5 +1,5 @@
 //! Partial configuration deep-merge, default template emission, and pure `TrainingPaths`
-//! resolution for `stanza-resf train` (`DQ-247`, `STOP-0` branches `2-A` & `4-A`).
+//! resolution for `stanza-resf train`.
 
 // DD:DQ-247 — Supports partial TOML/JSON config deep-merge with strict unknown-key rejection and pure env TrainingPaths.
 
@@ -50,7 +50,7 @@ pub(crate) fn print_default_config<T: Serialize>(
 }
 
 /// Loads an optional partial TOML or JSON config file and deep-merges it into `default_cfg`,
-/// rejecting unknown keys with [`CliError::Usage`] (exit code `2`, `STOP-0` branch `2-A`).
+/// rejecting unknown keys with [`CliError::Usage`] (exit code `2`).
 pub(crate) fn merge_partial_config<T>(default_cfg: T, config_path: Option<&Path>) -> CliResult<T>
 where
     T: Serialize + DeserializeOwned,
@@ -136,7 +136,7 @@ fn deep_merge_strict(base: &mut Value, overlay: Value, path_prefix: &str) -> Cli
 }
 
 /// Resolves [`TrainingPaths`] from `--paths-config <toml|json>` or purely via [`CliContext`]'s
-/// environment variable closure (`STOP-0` branch `4-A`, zero global env mutation).
+/// environment variable closure (zero global env mutation).
 pub(crate) fn resolve_training_paths(
     paths_config: Option<&Path>,
     ctx: &CliContext,

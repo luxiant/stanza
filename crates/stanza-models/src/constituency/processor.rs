@@ -1,5 +1,5 @@
 //! Layer-4 [`Processor`] and [`ProcessorFactory`] for transition-based constituency parsing
-//! (`ConstituencyProcessor`, `ConstituencyProcessorFactory`, `DQ-162`, `STOP-0` ruling 3).
+//! (`ConstituencyProcessor`, `ConstituencyProcessorFactory`).
 
 // DD:DQ-162 — Implements ConstituencyProcessor (single and ensemble) with Sentence::set_constituency comment sync and bulk_process.
 // DD:DQ-78 — Satisfies object-safe Send + Sync Processor and ProcessorFactory contracts.

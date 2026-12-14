@@ -1,4 +1,4 @@
-//! Unified training and corpus-preparation subcommand (`stanza-resf train`) (`DQ-247`).
+//! Unified training and corpus-preparation subcommand (`stanza-resf train`).
 //!
 //! Exposes all 15 layer-8 training and preparation tasks (`pretrain`, `charlm`, `tokenize`,
 //! `mwt`, `pos`, `lemma`, `lemma-classifier`, `depparse`, `ner`, `sentiment`, `langid`,

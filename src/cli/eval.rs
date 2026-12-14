@@ -1,4 +1,4 @@
-//! Standard evaluation suite and confusion matrix CLI subcommands (`stanza-resf eval`) (`DQ-246`).
+//! Standard evaluation suite and confusion matrix CLI subcommands (`stanza-resf eval`).
 
 // DD:DQ-246 — Exposes all nine layer-8 evaluation and confusion matrix subcommands with text/json output.
 

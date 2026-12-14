@@ -1,5 +1,5 @@
 //! Strongly-typed constituency parser transitions, transition schemes, and state machine
-//! (`Transition`, `TransitionScheme`, `ParserState`, `DQ-161`, `STOP-0` ruling 1).
+//! (`Transition`, `TransitionScheme`, `ParserState`).
 //!
 //! Mirrors `stanza/models/constituency/{parse_transitions.py, transition_sequence.py, state.py}`
 //! with all six upstream [`TransitionScheme`] variants, all five [`Transition`] operators,
@@ -370,7 +370,7 @@ pub fn too_many_unary_nodes(tree: Option<&Tree>, unary_limit: usize) -> bool {
 }
 
 /// Pure-Rust shift-reduce parser state machine tracking word buffer, constituent stack,
-/// transition history, and exact upstream legality constraints (`DQ-161`).
+/// transition history, and exact upstream legality constraints.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParserState {
     scheme: TransitionScheme,

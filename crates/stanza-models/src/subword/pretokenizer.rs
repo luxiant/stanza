@@ -1,4 +1,4 @@
-//! Pure-Rust Hugging Face `tokenizer.json` pre-tokenizer pipeline (`DQ-149`).
+//! Pure-Rust Hugging Face `tokenizer.json` pre-tokenizer pipeline.
 
 // DD:DQ-149 — Implements Hugging Face PreTokenizer variants (Bert, Whitespace, Metaspace, ByteLevel, Sequence) in pure Rust.
 

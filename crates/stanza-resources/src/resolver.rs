@@ -24,7 +24,7 @@ pub const IDENTITY_LEMMA_PACKAGE: &str = "identity";
 /// Built-in layer-3 table of non-downloaded external processor variants.
 ///
 /// Mirrors Stanford Stanza `v1.15.1` non-JVM external tokenizers while excluding
-/// CoreNLP's `depparse/converter` variant per `rej:java-corenlp-bridge`.
+/// CoreNLP's `depparse/converter` variant (Java CoreNLP bridges are not supported).
 /// Additional custom variants can be injected per request via
 /// [`ResourceRequest::with_external_variant`].
 pub const DEFAULT_EXTERNAL_VARIANTS: &[(&str, &str)] = &[
@@ -412,7 +412,7 @@ impl ResolvedPipelineResources {
     }
 }
 
-/// Single downloadable file item scheduled in [`DownloadPlan`] for `resources-2` transport execution.
+/// Single downloadable file item scheduled in [`DownloadPlan`] for transport execution.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct DownloadItem {
@@ -464,7 +464,7 @@ impl DownloadItem {
     }
 }
 
-/// Pure download execution plan produced by [`build_download_plan`] for `resources-2` transport.
+/// Pure download execution plan produced by [`build_download_plan`] for transport execution.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct DownloadPlan {
@@ -619,7 +619,7 @@ pub fn resolve_pipeline_resources(
     })
 }
 
-/// Purely constructs a [`DownloadPlan`] for `resources-2` transport execution without performing
+/// Purely constructs a [`DownloadPlan`] for transport execution without performing
 /// any network I/O.
 ///
 /// # Errors

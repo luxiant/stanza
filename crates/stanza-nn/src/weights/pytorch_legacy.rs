@@ -1,7 +1,7 @@
 //! Non-executing whitelist-based PyTorch legacy sequential `.pt` container safe reader.
 //!
 //! Reads checkpoints written with `torch.save(..., _use_new_zipfile_serialization=False)`
-//! (magic `0x1950a86a20f9469cfc6c`, protocol version `1001`) while enforcing `rej:pickle-execution`
+//! (magic `0x1950a86a20f9469cfc6c`, protocol version `1001`) without executing Python Pickle bytecode
 //! and strict resource limits.
 
 // DD:DQ-118 — Consumes O-2 by implementing a non-executing whitelist reader for PyTorch legacy sequential .pt containers.

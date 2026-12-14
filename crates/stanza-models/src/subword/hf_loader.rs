@@ -1,4 +1,4 @@
-//! Local Hugging Face model directory config & weight loader (`DQ-150`, `STOP-0` ruling 7).
+//! Local Hugging Face model directory config & weight loader.
 //!
 //! Reads `config.json`, `tokenizer.json`, and `model.safetensors` / `pytorch_model.bin` / `.pt`
 //! from a local directory without network access or external transformer crates.

@@ -4,12 +4,12 @@
 //! Aligns with `stanza/models/lemma/{data,trainer,edit}.py` and `stanza/models/lemma_classifier/`:
 //! - `LemmaTrainer`: auto-detects `caseless` when `None`, supports `skip_blank_lemmas`,
 //!   `check_has_informative_lemmas` (`use_identity` detection), `"*"`-fallback `pos_dict`,
-//!   `dict_only` fast bundle export, `MixLoss(alpha = 1.0)` + optional `copy_gate` training,
+//!   `dict_only` direct bundle export, `MixLoss(alpha = 1.0)` + optional `copy_gate` training,
 //!   and `evaluate_lemma` + CoNLL-18 `Lemmas` F1 validation.
 //! - `LemmaClassifierTrainer`: accepts both gold CoNLL-U extraction and structured examples,
 //!   supports BiLSTM, Causal Self-Attention, and Transformer backbones, standard CE or
 //!   inverse-frequency `weighted_loss`, `ConfusionMatrix` weighted F1 validation, and
-//!   `attach_contextual_classifiers` merging into primary `LemmaModel` bundles (`DQ-159`).
+//!   `attach_contextual_classifiers` merging into primary `LemmaModel` bundles.
 
 // DD:DQ-223 — Implements LemmaTrainer, LemmaClassifierTrainer, and attach_contextual_classifiers for contextual.{i}.* bundle merging.
 
@@ -562,9 +562,9 @@ impl Batcher<LemmaExample, LemmaBatch> for LemmaBatcher {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct LemmaTrainingReport {
-    /// Underlying [`crate::engine::TrainingEngine`] run report (`None` for `dict_only` fast path).
+    /// Underlying [`crate::engine::TrainingEngine`] run report (`None` for the `dict_only` path).
     pub training: Option<TrainingReport>,
-    /// Whether this model was built via the `dict_only` fast path.
+    /// Whether this model was built via the `dict_only` dictionary-only path.
     pub dict_only: bool,
     /// Resolved caseless flag used for dictionary and Seq2Seq encoding.
     pub caseless: bool,
@@ -1749,7 +1749,7 @@ impl LemmaClassifierTrainer {
 
 /// Attaches ordered contextual [`LemmaClassifierModel`]s (`classifiers[0]` has highest precedence)
 /// onto a primary [`LemmaModel`], and optionally persists the merged canonical `safetensors` bundle
-/// containing `contextual.{i}.*` tensors and `metadata.extras["contextual"]` (`DQ-159`).
+/// containing `contextual.{i}.*` tensors and `metadata.extras["contextual"]`.
 pub fn attach_contextual_classifiers(
     lemma_model: &LemmaModel,
     classifiers: Vec<Arc<LemmaClassifierModel>>,

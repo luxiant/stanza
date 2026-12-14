@@ -1,4 +1,4 @@
-//! Pure-Rust command-line interface for the `stanza-resf` binary (`DQ-240`~`DQ-250`).
+//! Pure-Rust command-line interface for the `stanza-resf` binary.
 //!
 //! Enabled strictly via the optional `cli` Cargo feature so default library consumers
 //! incur zero CLI dependencies. All third-party parser types (`clap`) remain isolated
@@ -41,11 +41,26 @@ use error::{CliError, format_cli_error};
 
 type EnvLookupFn = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
-/// Injectable I/O, network transport, and environment boundary for CLI execution (`DQ-249`).
+// DD:DQ-269 — Adds 4-part Rustdoc and cli-gated offline doctests to CliContext, run_cli, and run_cli_with_context.
+/// Injectable I/O, network transport, and environment boundary for CLI execution.
 ///
-/// Production runs construct [`CliContext::stdio`]; offline tests construct [`CliContext::new`]
-/// with in-memory buffers, a mock [`ResourceTransport`], and a pure environment lookup map
-/// without mutating global process state.
+/// Production runs construct [`CliContext::stdio`]; offline callers construct [`CliContext::new`]
+/// or [`CliContext::with_stdin_str`] with in-memory buffers, a mock [`ResourceTransport`], and
+/// a pure environment lookup map without mutating global process state.
+///
+/// # Thread Safety
+///
+/// `CliContext` implements `Send + Sync`.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_resf::cli::{CliContext, CliExitCode, run_cli_with_context};
+///
+/// let mut ctx = CliContext::with_stdin_str("", Box::new(Vec::new()), Box::new(Vec::new()));
+/// let code = run_cli_with_context(["stanza-resf", "--version"], &mut ctx);
+/// assert_eq!(code, CliExitCode::Success);
+/// ```
 pub struct CliContext {
     stdin: Box<dyn BufRead + Send + Sync>,
     stdout: Box<dyn Write + Send + Sync>,
@@ -196,7 +211,21 @@ where
     resolve_log_level(explicit, quiet, verbose)
 }
 
-/// Runs the `stanza-resf` CLI against standard process I/O and environment variables (`DQ-240`).
+/// Runs the `stanza-resf` CLI against standard process I/O and environment variables.
+///
+/// # Returns
+///
+/// A deterministic [`CliExitCode`] (`0` success, `1` runtime error, `2` usage error, `3`
+/// validation failure). Data output goes to `stdout`; diagnostics and errors go to `stderr`.
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_resf::cli::{CliExitCode, run_cli};
+///
+/// let code = run_cli(["stanza-resf", "--help"]);
+/// assert_eq!(code, CliExitCode::Success);
+/// ```
 pub fn run_cli<I, S>(args: I) -> CliExitCode
 where
     I: IntoIterator<Item = S>,
@@ -206,7 +235,22 @@ where
     run_cli_with_context(args, &mut ctx)
 }
 
-/// Runs the `stanza-resf` CLI with an injected [`CliContext`] (`DQ-249`).
+/// Runs the `stanza-resf` CLI with an injected [`CliContext`].
+///
+/// # Returns
+///
+/// A deterministic [`CliExitCode`] after writing command output to the context's `stdout`
+/// writer and diagnostics or formatted errors to its `stderr` writer.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_resf::cli::{CliContext, CliExitCode, run_cli_with_context};
+///
+/// let mut ctx = CliContext::with_stdin_str("", Box::new(Vec::new()), Box::new(Vec::new()));
+/// assert_eq!(run_cli_with_context(["stanza-resf", "--help"], &mut ctx), CliExitCode::Success);
+/// assert_eq!(run_cli_with_context(["stanza-resf", "unknown-cmd"], &mut ctx), CliExitCode::UsageError);
+/// ```
 pub fn run_cli_with_context<I, S>(args: I, ctx: &mut CliContext) -> CliExitCode
 where
     I: IntoIterator<Item = S>,

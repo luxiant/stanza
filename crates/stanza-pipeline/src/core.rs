@@ -41,15 +41,37 @@ use crate::requirements::{
 /// Default document batch size used by [`Pipeline::stream`], matching upstream `core.py`.
 pub const DEFAULT_STREAM_BATCH_SIZE: usize = 50;
 
+// DD:DQ-269 — Adds 4-part Rustdoc and examples to PipelineOptions, PipelineInput, and Pipeline.
 /// Builder-style configuration for constructing a [`Pipeline`].
 ///
-/// Follows the `#[non_exhaustive]` options pattern (`DQ-18`) and deterministic 5-stage
-/// option merging (`DQ-89`):
+/// Merges options deterministically across five stages:
 /// 1. Layer-3 [`ResolvedPipelineResources`] (`ProcessorConfig::from_resolved`),
 /// 2. Flat `<processor>_<option>` entries (`split_processor_options`),
 /// 3. Direct per-processor options (`with_processor_option`),
 /// 4. Global `pretagged == true` fallback propagation,
 /// 5. Pipeline-level fixed keys (`lang`, `mode = "predict"`).
+///
+/// # Thread Safety
+///
+/// `PipelineOptions` is `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces `stanza.Pipeline(**kwargs)` with a `#[non_exhaustive]` typed builder accepting an
+/// explicit [`ProcessorRegistry`] and [`DeviceSpec`].
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_pipeline::{DeviceSpec, PipelineOptions};
+/// use stanza_resources::DownloadMethod;
+///
+/// let opts = PipelineOptions::new("en")
+///     .with_download_method(DownloadMethod::None)
+///     .with_device(DeviceSpec::Cpu);
+/// assert_eq!(opts.lang(), "en");
+/// assert_eq!(opts.download_method(), DownloadMethod::None);
+/// ```
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct PipelineOptions {
@@ -392,6 +414,31 @@ impl PipelineOptions {
 }
 
 /// Strongly typed input accepted by [`Pipeline`] execution methods.
+///
+/// Implements `From<&str>`, `From<String>`, `From<Document>`, and `From<Vec<Vec<String>>>`
+/// so callers can pass text, existing documents, or pretokenized sentences directly to
+/// [`Pipeline::process`].
+///
+/// # Thread Safety
+///
+/// `PipelineInput` is `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces dynamic `isinstance` checks in `Pipeline.__call__` with an explicit enum.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_pipeline::PipelineInput;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let input: PipelineInput = "Hello world".into();
+/// let doc = input.into_document()?;
+/// assert_eq!(doc.text(), Some("Hello world"));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum PipelineInput {
@@ -446,9 +493,39 @@ impl From<Vec<Vec<String>>> for PipelineInput {
 
 /// Single-language NLP pipeline orchestrator executing a validated sequence of [`Processor`]s.
 ///
-/// Mirrors Stanford Python Stanza's `stanza.Pipeline` while preserving strict unidirectional
-/// layering (`F-3`), `Send + Sync` lock-free concurrent inference (`DQ-88`), and zero third-party
-/// concrete types in public signatures (`DQ-18`).
+/// # Errors
+///
+/// Construction returns [`StanzaError::Pipeline`] (`E301`) for unregistered processors,
+/// [`StanzaError::PipelineRequirement`] (`E302`) for unsatisfied dependencies, or resource/model
+/// errors (`E201`–`E205`, `E406`). Processing methods propagate [`StanzaError::Processor`] (`E303`).
+///
+/// # Thread Safety
+///
+/// `Pipeline` implements `Send + Sync` and supports lock-free concurrent inference across threads.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Mirrors `stanza.Pipeline` while preserving strict unidirectional layering, explicit registry
+/// injection, and typed `Result` error propagation.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let pipe = Pipeline::from_processors(
+///     "en",
+///     vec![
+///         Box::new(PretokenizedTokenizer::new()),
+///         Box::new(IdentityLemmatizer::new()),
+///     ],
+/// )?;
+/// let doc = pipe.process("Hello world")?;
+/// assert_eq!(doc.sentences()[0].words().count(), 2);
+/// # Ok(())
+/// # }
+/// ```
 pub struct Pipeline {
     lang: String,
     device: DeviceSpec,

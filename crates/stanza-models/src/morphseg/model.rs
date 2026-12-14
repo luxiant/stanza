@@ -1,6 +1,6 @@
-//! Pure-Rust character-level BiLSTM(+CRF) morphological segmenter (`MorphSegModel`, `DQ-155`).
+//! Pure-Rust character-level BiLSTM(+CRF) morphological segmenter (`MorphSegModel`).
 //!
-//! Canonical parameter layout (`STOP-0` ruling 6):
+//! Canonical parameter layout:
 //! - `char_emb.weight`: character `Embedding(char_vocab_size, char_emb_dim, padding_idx=PAD_ID)`
 //! - `encoder.*`: multi-layer bidirectional `BiLstm` (`PackedSequence`)
 //! - `tag_clf.{weight, bias}`: `Linear(hidden_dim * 2, tag_vocab_size)`
@@ -255,7 +255,7 @@ impl MorphSegConfig {
     }
 }
 
-/// Single-struct pure-Rust morphological segmentation model (`DQ-155`).
+/// Single-struct pure-Rust morphological segmentation model.
 #[derive(Debug)]
 pub struct MorphSegModel {
     config: MorphSegConfig,

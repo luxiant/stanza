@@ -1,5 +1,5 @@
 //! Layer-4 [`Processor`] and [`ProcessorFactory`] for document-level coreference resolution
-//! (`CorefProcessor`, `DQ-165`).
+//! (`CorefProcessor`).
 
 // DD:DQ-165 — Implements CorefProcessor with [tokenize] requirement, regular-word CorefChain/CorefAttachment sync, empty_words immutability, and document-isolated bulk_process.
 // DD:DQ-78 — Satisfies object-safe Send + Sync Processor and ProcessorFactory contracts.

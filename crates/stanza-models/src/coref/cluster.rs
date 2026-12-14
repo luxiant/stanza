@@ -1,5 +1,5 @@
 //! Deterministic coreference mention clustering, representative mention selection,
-//! and MWT/`spaces_after`-aware mention surface text extraction (`DQ-165`).
+//! and MWT/`spaces_after`-aware mention surface text extraction.
 
 // DD:DQ-165 — Implements deterministic mention clustering, representative mention ranking, and MWT/spaces_after text extraction.
 

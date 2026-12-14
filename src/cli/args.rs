@@ -1,7 +1,7 @@
-//! Internal `clap` argument definitions for the `stanza-resf` CLI (`DQ-240`, `DQ-241`, `DQ-261`).
+//! Internal `clap` argument definitions for the `stanza-resf` CLI.
 //!
 //! All `clap` types remain `pub(crate)` so third-party parser types never leak into
-//! public `stanza_resf::cli` signatures (`F-2`).
+//! public `stanza_resf::cli` signatures.
 
 // DD:DQ-240 — Organizes subcommands under the top-level stanza-resf binary without leaking clap types.
 // DD:DQ-241 — Uses minimal-feature clap derive for deterministic parsing, help, and usage errors.
@@ -898,14 +898,14 @@ pub(crate) enum TrainSubcommand {
     Morphseg(TrainCommonArgs),
     /// Train a transition-based constituency parser.
     Constituency(TrainCommonArgs),
-    /// Package multiple compatible constituency models into a single DQ-169 ensemble bundle.
+    /// Package multiple compatible constituency models into a single ensemble bundle.
     #[command(name = "constituency-ensemble")]
     ConstituencyEnsemble(TrainCommonArgs),
     /// Train a neural coreference resolver.
     Coref(TrainCommonArgs),
 }
 
-/// Shared CLI flags across all 15 `stanza-resf train` subcommands (`DQ-247`, branches `2-A` & `4-A`).
+/// Shared CLI flags across all 15 `stanza-resf train` subcommands.
 #[derive(Debug, Args)]
 pub(crate) struct TrainCommonArgs {
     /// Optional TOML or JSON configuration file (supports partial config deep-merge).

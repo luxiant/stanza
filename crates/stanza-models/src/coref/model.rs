@@ -1,4 +1,4 @@
-//! Word-level neural coreference resolution model (`CorefModel`, `DQ-164`).
+//! Word-level neural coreference resolution model (`CorefModel`).
 //!
 //! Mirrors Stanza v1.15.1 `stanza/models/coref/` across all six canonical submodules:
 //! - `we.*` (`WordEncoder`): subword attention pooling over contextual embeddings.
@@ -1100,7 +1100,7 @@ impl ZerosPredictor {
 
 /// Word-level neural coreference resolution model supporting inference, differentiable
 /// `forward_loss` + `Tensor::backward()`, optional `'bert_lora'` persistence, and 3-format
-/// checkpoint round-tripping (`DQ-164`).
+/// checkpoint round-tripping.
 pub struct CorefModel {
     config: CorefConfig,
     store: ParamStore,

@@ -1,4 +1,4 @@
-//! Named entity recognition module (`NerModel`, `NerProcessor`, `NerProcessorFactory`, `DQ-152`).
+//! Named entity recognition module (`NerModel`, `NerProcessor`, `NerProcessorFactory`).
 
 pub mod model;
 pub mod processor;

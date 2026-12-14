@@ -57,7 +57,34 @@ impl UdFeatureSpec {
     }
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to UdLanguageMetadata.
 /// Strongly typed per-language Universal Dependencies validation metadata for Levels 4 and 5.
+///
+/// # Errors
+///
+/// Loading from disk via [`UdLanguageMetadata::from_dir`] returns [`StanzaError::Io`] (`E001`),
+/// [`StanzaError::Serialization`] (`E002`), or [`StanzaError::Evaluation`] (`E512`) if required
+/// metadata files are missing or malformed.
+///
+/// # Thread Safety
+///
+/// `UdLanguageMetadata` is `Clone + Send + Sync` and stores rules in deterministic `BTreeSet`
+/// and `BTreeMap` collections.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Loads official UD `data/*.json` validation tables directly in pure Rust for Level 4–5 checks
+/// without invoking external Python `udtools` scripts.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_training::UdLanguageMetadata;
+///
+/// let meta = UdLanguageMetadata::empty_for_lang("en");
+/// assert_eq!(meta.lang, "en");
+/// assert!(meta.loaded_files.is_empty());
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct UdLanguageMetadata {

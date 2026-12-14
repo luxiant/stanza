@@ -194,7 +194,34 @@ impl LoadReport {
     }
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to ParamStore.
 /// Thread-safe, deterministic parameter container backed by `Arc<RwLock<BTreeMap<String, Param>>>`.
+///
+/// # Errors
+///
+/// Parameter registration and checkpoint loading return [`StanzaError::Layer`] (`E404`) or
+/// [`StanzaError::Checkpoint`] (`E403`) on shape, dtype, or key conflicts.
+///
+/// # Thread Safety
+///
+/// `ParamStore` is `Clone + Send + Sync`; parameter keys are stored in deterministic sorted order.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces PyTorch `nn.Module.state_dict()` with an explicit, lock-safe parameter registry
+/// supporting strict and mapped checkpoint loading.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_nn::{ComputeDevice, DType, ParamStore};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let store = ParamStore::new(ComputeDevice::cpu(), DType::F32);
+/// assert!(store.is_empty()?);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Clone, Debug)]
 pub struct ParamStore {
     inner: Arc<RwLock<BTreeMap<String, Param>>>,

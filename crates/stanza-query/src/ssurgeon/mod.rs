@@ -186,7 +186,41 @@ impl SsurgeonRuleSpec {
     }
 }
 
-/// Immutable, thread-safe compiled Ssurgeon rule (Semgrex pattern + typed edit sequence).
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctest to SsurgeonPattern.
+/// Compiled dependency-graph rewriting rule pairing a [`SemgrexPattern`] with typed edit actions.
+///
+/// # Errors
+///
+/// Compilation returns [`StanzaError::QueryParse`] (`E501`) on invalid Semgrex or edit syntax;
+/// application returns [`StanzaError::QueryExec`] (`E502`) on invalid node bindings or exceeded
+/// iteration limits.
+///
+/// # Thread Safety
+///
+/// `SsurgeonPattern` is immutable, `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Java CoreNLP `stanza.server.ssurgeon` with a pure-Rust offline rewriter.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::CoNLL;
+/// use stanza_query::SsurgeonPattern;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
+/// let doc = CoNLL::conll2doc(conllu)?;
+/// let rule = SsurgeonPattern::compile(
+///     "{upos:NOUN}=n",
+///     &["editNode -node n -lemma feline"],
+/// )?;
+/// let res = rule.apply_doc(&doc)?;
+/// assert_eq!(res.document().sentences()[0].words().next().and_then(|w| w.lemma()), Some("feline"));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct SsurgeonPattern {
     id: Option<String>,

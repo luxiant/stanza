@@ -489,7 +489,7 @@ impl Batcher<MwtExample, MwtBatch> for MwtBatcher {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct MwtTrainingReport {
-    /// Underlying [`crate::engine::TrainingEngine`] run report (`None` for `dict_only` fast path).
+    /// Underlying [`crate::engine::TrainingEngine`] run report (`None` for the `dict_only` path).
     pub training: Option<TrainingReport>,
     /// Whether the resulting model uses the `dict_only` path.
     pub dict_only: bool,

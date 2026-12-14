@@ -33,15 +33,36 @@ use crate::transport::{
     TransportConfig, is_retryable_network_error,
 };
 
-/// Options configuring [`download_with_options`] and [`download_with_transport`].
+// DD:DQ-269 — Adds 4-part Rustdoc and examples to DownloadOptions, download, download_with_options, and prepare_pipeline_resources.
+/// Builder-style configuration for [`download_with_options`] and [`download_with_transport`].
 ///
-/// Mirrors Stanford Python Stanza's `stanza.download(...)` defaults:
+/// Mirrors Stanford Python Stanza `v1.15.1` `stanza.download(...)` defaults:
 /// - `package = PackageSpec::Default`
 /// - `processors = ProcessorSpec::Default`
 /// - `download_method = DownloadMethod::DownloadResources`
 /// - `prefer_default_zip = true`
 /// - `maybe_add_mwt = true`
 /// - `allow_pretrain = true`
+///
+/// # Thread Safety
+///
+/// `DownloadOptions` is `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Consolidates `stanza.download` keyword arguments into a `#[non_exhaustive]` typed struct
+/// with explicit proxy, timeout, and archive safety limits.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_resources::{DownloadMethod, DownloadOptions};
+///
+/// let opts = DownloadOptions::new("en")
+///     .with_download_method(DownloadMethod::ReuseResources);
+/// assert_eq!(opts.lang(), "en");
+/// assert_eq!(opts.download_method(), DownloadMethod::ReuseResources);
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct DownloadOptions {
@@ -473,22 +494,56 @@ pub fn fetch_or_load_manifest(
 
 /// Downloads default resources for `lang` using default [`DownloadOptions`] and [`HttpTransport`].
 ///
-/// Mirrors Python Stanza's `stanza.download(lang)`.
-///
 /// # Errors
 ///
-/// Returns [`StanzaError`] on environment, configuration, network (`E203`), manifest (`E202`),
-/// checksum (`E204`), archive (`E205`), resource (`E201`), or I/O (`E001`) failures.
+/// Returns [`StanzaError`] on environment (`E004`), configuration (`E005`), resource (`E201`),
+/// manifest (`E202`), network (`E203`), checksum (`E204`), archive (`E205`), or I/O (`E001`) errors.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Mirrors `stanza.download(lang)` while returning a structured [`DownloadReport`] and verifying
+/// MD5 checksums and ZIP archive safety atomically.
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_resources::download;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let report = download("en")?;
+/// assert_eq!(report.lang(), "en");
+/// # Ok(())
+/// # }
+/// ```
 pub fn download(lang: &str) -> Result<DownloadReport> {
     download_with_options(&DownloadOptions::new(lang))
 }
 
 /// Downloads resources configured by `options` using the default [`HttpTransport`] (or pure
-/// offline verification without constructing a network client when `DownloadMethod::None` is set).
+/// offline verification without constructing a network client when [`DownloadMethod::None`] is set).
 ///
 /// # Errors
 ///
-/// Propagates errors from transport construction or [`download_with_transport`].
+/// Propagates [`StanzaError`] from transport construction or [`download_with_transport`]
+/// (`E001`, `E004`, `E005`, `E201`–`E205`).
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Accepts a typed [`DownloadOptions`] builder instead of variadic keyword arguments.
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_resources::{DownloadMethod, DownloadOptions, download_with_options};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let opts = DownloadOptions::new("en")
+///     .with_download_method(DownloadMethod::ReuseResources);
+/// let report = download_with_options(&opts)?;
+/// assert_eq!(report.lang(), "en");
+/// # Ok(())
+/// # }
+/// ```
 pub fn download_with_options(options: &DownloadOptions) -> Result<DownloadReport> {
     if options.download_method == DownloadMethod::None {
         let offline = OfflineGuardTransport;
@@ -691,15 +746,38 @@ pub fn download_with_transport(
     })
 }
 
-/// Prepares all local model files required by a layer-4 `stanza-pipeline` initialization request
-/// using the default [`HttpTransport`] (or pure offline verification for [`DownloadMethod::None`]).
+/// Prepares all local model files required by a layer-4 pipeline initialization request using
+/// the default [`HttpTransport`] (or offline verification for [`DownloadMethod::None`]).
 ///
 /// Always forces `prefer_default_zip = false` and `allow_pretrain = false`, downloading only
-/// missing or corrupted individual `.pt` models and transitive auxiliary dependencies.
+/// missing or corrupted individual model files and transitive auxiliary dependencies.
 ///
 /// # Errors
 ///
-/// Propagates errors from transport creation or [`prepare_pipeline_resources_with_transport`].
+/// Propagates [`StanzaError`] from transport creation or
+/// [`prepare_pipeline_resources_with_transport`] (`E001`, `E005`, `E201`–`E205`).
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces implicit pipeline-side resource downloads with an explicit layer-3 resolution step
+/// returning [`ResolvedPipelineResources`].
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_resources::{
+///     DownloadMethod, ResourceConfig, ResourceRequest, TransportConfig,
+///     prepare_pipeline_resources,
+/// };
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let req = ResourceRequest::new("en").with_download_method(DownloadMethod::ReuseResources);
+/// let cfg = ResourceConfig::from_env()?;
+/// let resolved = prepare_pipeline_resources(&req, &cfg, &TransportConfig::new())?;
+/// assert_eq!(resolved.lang(), "en");
+/// # Ok(())
+/// # }
+/// ```
 pub fn prepare_pipeline_resources(
     request: &ResourceRequest,
     config: &ResourceConfig,

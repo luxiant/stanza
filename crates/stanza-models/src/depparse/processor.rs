@@ -156,7 +156,7 @@ impl Processor for DepparseProcessor {
 
 /// Factory constructing [`DepparseProcessor`] instances from layer-4 [`ProcessorConfig`] and [`ProcessorContext`].
 ///
-/// CoreNLP `converter` integration is permanently excluded (`rej:java-corenlp-bridge`, `DQ-143`).
+/// CoreNLP `converter` integration is permanently excluded.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DepparseProcessorFactory;
 

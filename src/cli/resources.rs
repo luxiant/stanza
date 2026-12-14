@@ -1,4 +1,4 @@
-//! Resource management CLI subcommands (`stanza-resf download`, `stanza-resf list-installed`) (`DQ-243`).
+//! Resource management CLI subcommands (`stanza-resf download`, `stanza-resf list-installed`).
 
 // DD:DQ-243 — Exposes layer-3 download and list-installed operations with injectable transport and text/json formatting.
 

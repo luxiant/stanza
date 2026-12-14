@@ -1,4 +1,4 @@
-//! Integrated CoNLL-U Level 1-5 validation subcommand (`stanza-resf validate`) (`DQ-245`).
+//! Integrated CoNLL-U Level 1-5 validation subcommand (`stanza-resf validate`).
 
 // DD:DQ-245 — Runs layer-2/layer-8 CoNLL-U validation and maps detected violations to CliExitCode::ValidationFailed (3).
 

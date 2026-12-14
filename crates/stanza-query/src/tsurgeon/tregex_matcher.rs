@@ -105,7 +105,36 @@ pub(crate) struct RawTregexMatch {
     pub variables: BTreeMap<String, String>,
 }
 
-/// Immutable, thread-safe compiled Tregex pattern.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctest to TregexPattern.
+/// Compiled constituency-tree pattern matching labels, structural relations, and named nodes.
+///
+/// # Errors
+///
+/// Compilation returns [`StanzaError::QueryParse`] (`E501`) on syntax errors; execution returns
+/// [`StanzaError::QueryExec`] (`E502`) when backtracking exceeds `max_steps`.
+///
+/// # Thread Safety
+///
+/// `TregexPattern` is immutable, `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Java CoreNLP `stanza.server.tregex` with a pure-Rust matcher operating directly on
+/// layer-2 [`stanza_doc::Tree`].
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::Tree;
+/// use stanza_query::TregexPattern;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let tree = Tree::from_ptb_str("(ROOT (S (NP (NNS Cats)) (VP (VBP sleep))))")?;
+/// let pat = TregexPattern::compile("NP < NNS")?;
+/// assert_eq!(pat.find_tree(&tree)?.len(), 1);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct TregexPattern {
     source: String,

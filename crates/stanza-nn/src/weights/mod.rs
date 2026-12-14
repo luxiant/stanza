@@ -137,7 +137,7 @@ pub enum CheckpointFormat {
     PyTorchLegacy,
 }
 
-/// Lightweight tensor descriptor returned during header-only checkpoint inspection.
+/// Compact tensor descriptor returned during header-only checkpoint inspection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct TensorInfo {
@@ -151,7 +151,7 @@ pub struct TensorInfo {
     pub byte_len: usize,
 }
 
-/// Lightweight checkpoint inspection report without loading full tensor buffers.
+/// Header-only checkpoint inspection report without loading full tensor buffers.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct CheckpointInspection {
@@ -163,7 +163,35 @@ pub struct CheckpointInspection {
     pub tensors: BTreeMap<String, TensorInfo>,
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Checkpoint.
 /// Format-neutral in-memory checkpoint holding tensors, metadata, and optional vocabulary.
+///
+/// Supports reading canonical `safetensors` files and bundle directories as well as PyTorch
+/// ZIP and legacy sequential `.pt` archives through a non-executing whitelist parser. Writing
+/// always targets canonical open `safetensors` formats.
+///
+/// # Errors
+///
+/// Loading and saving return [`StanzaError::Checkpoint`] (`E403`) on unsupported formats,
+/// disallowed Pickle opcodes, resource-limit violations, or corrupt tensors, and
+/// [`StanzaError::Io`] (`E001`) on filesystem errors.
+///
+/// # Thread Safety
+///
+/// `Checkpoint` is `Clone + Send + Sync` with tensors stored in sorted key order.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Never executes arbitrary Python Pickle bytecode when reading `.pt` model files.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_nn::{Checkpoint, CheckpointFormat};
+///
+/// let ckpt = Checkpoint::new(CheckpointFormat::SafetensorsBundle);
+/// assert!(ckpt.tensors.is_empty());
+/// ```
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct Checkpoint {
@@ -622,7 +650,7 @@ pub fn save_safetensors(
 /// Atomically writes a [`Checkpoint`] as either a `.safetensors` file or a bundle directory.
 ///
 /// Writing a [`CheckpointFormat::PytorchZip`] or [`CheckpointFormat::PyTorchLegacy`] checkpoint is
-/// rejected because Stanza writes only canonical open `safetensors` formats (`rej:pickle-execution`).
+/// rejected because Stanza writes only canonical open `safetensors` formats.
 pub fn save_checkpoint(path: impl AsRef<Path>, checkpoint: &Checkpoint) -> Result<()> {
     let path = path.as_ref();
     match checkpoint.format {

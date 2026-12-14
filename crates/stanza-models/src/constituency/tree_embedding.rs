@@ -1,4 +1,4 @@
-//! Constituency parse tree representation extractor (`TreeEmbedding`, `DQ-163`, `STOP-0` ruling 4).
+//! Constituency parse tree representation extractor (`TreeEmbedding`).
 //!
 //! Mirrors `stanza/models/constituency/tree_embedding.py`: replays gold transitions through a
 //! [`ConstituencyModel`] to extract word, transition, and constituent node representations,
@@ -96,7 +96,7 @@ impl TreeEmbeddingConfig {
     }
 }
 
-/// Structural tree representation extractor built atop [`ConstituencyModel`] (`Send + Sync`, `DQ-163`).
+/// Structural tree representation extractor built atop [`ConstituencyModel`] (`Send + Sync`).
 #[derive(Debug)]
 pub struct TreeEmbedding {
     config: TreeEmbeddingConfig,

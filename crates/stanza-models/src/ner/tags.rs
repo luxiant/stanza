@@ -1,5 +1,5 @@
 //! BIO / BIOES tag scheme conversions, singleton repair, multi-NER span merging,
-//! and legacy `NERTagger` state-dict remapping (`DQ-152`, `STOP-0` ruling 3).
+//! and legacy `NERTagger` state-dict remapping.
 
 // DD:DQ-152 — Mirrors stanza/models/ner/{utils.py, trainer.py} BIO/BIOES conversion, fix_singleton_tags, merge_tags, and legacy key remapping.
 

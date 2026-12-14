@@ -1,7 +1,7 @@
 //! Object-safe contextual embedding contract (`ContextualEmbedder`), subword-to-word
 //! alignment pooling, sliding-window chunking, and multi-layer hidden state mixing.
 //!
-//! Matches `stanza/models/common/bert_embedding.py` conventions (`STOP-0` ruling 5):
+//! Matches `stanza/models/common/bert_embedding.py` conventions:
 //! - `SubwordPoolingStrategy::default()` is [`SubwordPoolingStrategy::Last`].
 //! - `SlidingWindowConfig::default()` uses `overlap = 20` with strict `overlap < max_length`.
 //! - `LayerMixMode::WeightedLastK(k)` computes `(sum(layers) / k) + sum(w_i * layer_i)`.

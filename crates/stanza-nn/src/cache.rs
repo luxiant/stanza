@@ -1,7 +1,7 @@
 //! Two-stage key-level singleflight shared foundation model cache (`FoundationCache`).
 //!
 //! Built purely on `std::sync::{Arc, RwLock, Mutex}` and `std::collections::BTreeMap`
-//! without any external locking crates (`DQ-127`). Holds the global `RwLock` only briefly
+//! without any external locking crates. Holds the global `RwLock` only briefly
 //! during key lookup/slot registration while performing disk I/O and tensor loading inside
 //! per-key `Mutex` slots so distinct models load concurrently without global lock contention.
 
@@ -212,9 +212,38 @@ struct FoundationCacheInner {
     embedders: SlotTable<dyn ContextualEmbedder>,
 }
 
-/// Thread-safe, `Clone + Send + Sync + 'static` two-stage key-level singleflight cache
-/// sharing [`Pretrain`], [`CharLm`], and [`ContextualEmbedder`] instances across processors
-/// and multilingual pipelines.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to FoundationCache.
+/// Two-stage key-level singleflight cache sharing [`Pretrain`], [`CharLm`], and
+/// [`ContextualEmbedder`] instances across processors and multilingual pipelines.
+///
+/// # Errors
+///
+/// Cache lookup and insertion methods propagate loader errors or [`StanzaError::Layer`] (`E404`)
+/// if an internal lock is poisoned.
+///
+/// # Thread Safety
+///
+/// `FoundationCache` is `Clone + Send + Sync + 'static`. The table lock is held only briefly
+/// during slot lookup; concurrent callers requesting the same key deduplicate work without
+/// blocking unrelated keys.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces implicit process-global caches with an explicit handle stored in layer-4
+/// `ProcessorContext` so separate pipelines can share or isolate weights deterministically.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_nn::FoundationCache;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let cache = FoundationCache::new();
+/// let stats = cache.stats()?;
+/// assert_eq!(stats.pretrain_entries, 0);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Clone)]
 pub struct FoundationCache {
     inner: Arc<FoundationCacheInner>,

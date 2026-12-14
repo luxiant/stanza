@@ -1,5 +1,5 @@
 //! Layer-4 [`Processor`] and [`ProcessorFactory`] for single- and multi-package
-//! named entity recognition (`NerProcessor`, `DQ-152`, `STOP-0` ruling 3).
+//! named entity recognition (`NerProcessor`).
 
 // DD:DQ-152 — Implements NerProcessor with single/multi-package merge_tags, token.ner + token.multi_ner updates, Sentence::build_ents(), and bulk_process.
 // DD:DQ-78 — Satisfies object-safe Send + Sync Processor and ProcessorFactory contracts.

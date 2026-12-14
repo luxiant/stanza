@@ -57,7 +57,29 @@ pub const COREF: &str = "coref";
 pub const MORPHSEG: &str = "morphseg";
 
 // DD:DQ-263 — Marks ProcessorName #[non_exhaustive] for SemVer-safe 1.x processor extensions.
+// DD:DQ-269 — Documents ProcessorName with ordering, Python differences, and offline example.
 /// Type-safe enumeration of the eleven standard Stanza pipeline processors.
+///
+/// Each variant maps deterministically to its canonical lowercase identifier via
+/// [`ProcessorName::as_str`] and parses case-insensitively via [`std::str::FromStr`].
+///
+/// # Thread Safety
+///
+/// `ProcessorName` is `Copy + Send + Sync + Ord + Hash`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Consolidates the string constants from `stanza.pipeline._constants` into a layer-1 enum
+/// so both `stanza-resources` and `stanza-pipeline` share processor names unidirectionally.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_infra::constants::ProcessorName;
+///
+/// assert_eq!(ProcessorName::ALL.len(), 11);
+/// assert_eq!(ProcessorName::Depparse.as_str(), "depparse");
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]

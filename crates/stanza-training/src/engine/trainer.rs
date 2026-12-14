@@ -204,7 +204,30 @@ pub enum EvalInterval {
     EveryNSteps(u64),
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline examples to TrainingConfig and TrainingEngine.
 /// Configuration controlling [`TrainingEngine`] execution, regularization, and scheduling.
+///
+/// # Errors
+///
+/// [`TrainingConfig::validate`] returns [`StanzaError::Training`] (`E510`) if `max_epochs == 0`,
+/// `grad_accum_steps == 0`, `monitor_metric` is empty, or early-stopping bounds are invalid.
+///
+/// # Thread Safety
+///
+/// `TrainingConfig` is `Clone + Send + Sync + Serialize + Deserialize`.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_training::TrainingConfig;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let cfg = TrainingConfig::new(5).with_seed(42);
+/// cfg.validate()?;
+/// assert_eq!(cfg.max_epochs, 5);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TrainingConfig {
@@ -358,7 +381,33 @@ impl TrainingConfig {
     }
 }
 
-/// Core training loop orchestrator executing Burn-style epochs over Candle-backed models.
+/// Core training loop orchestrator executing deterministic epochs over Candle-backed models.
+///
+/// Coordinates [`TrainStep`] and [`EvalStep`] execution, gradient accumulation and clipping,
+/// non-finite gradient guards, [`TrainingCheckpointer`] persistence, and early stopping.
+///
+/// # Errors
+///
+/// [`TrainingEngine::new`] and [`TrainingEngine::fit_or_resume`] return
+/// [`StanzaError::Training`] (`E510`) on invalid configurations, non-finite losses under
+/// [`NonFiniteGradPolicy::FailFast`], or snapshot resume mismatches.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Unifies per-task PyTorch training loops behind a single deterministic engine with
+/// bit-exact `RngCursor` resume semantics.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_training::{TrainingConfig, TrainingEngine};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let engine = TrainingEngine::new(TrainingConfig::new(3).with_seed(7))?;
+/// assert_eq!(engine.config().max_epochs, 3);
+/// # Ok(())
+/// # }
+/// ```
 pub struct TrainingEngine {
     config: TrainingConfig,
     checkpointer: Option<TrainingCheckpointer>,

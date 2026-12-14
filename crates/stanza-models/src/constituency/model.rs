@@ -1,9 +1,8 @@
-//! Transition-based neural constituency parser (`ConstituencyModel`, `ConstituencyEnsemble`,
-//! `DQ-162`, `STOP-0` ruling 2).
+//! Transition-based neural constituency parser (`ConstituencyModel`, `ConstituencyEnsemble`).
 //!
 //! Mirrors `stanza/models/constituency/{base_model.py, lstm_model.py, lstm_tree_stack.py,
 //! trainer.py, ensemble.py}` in pure Rust (`Send + Sync`, `#![deny(unsafe_code)]`) without
-//! any Java CoreNLP or Protobuf (`stanza.server.parser_eval`) coupling (`rej:java-corenlp-bridge`).
+//! any Java CoreNLP or Protobuf (`stanza.server.parser_eval`) coupling.
 
 // DD:DQ-162 — Implements transition-based ConstituencyModel, ConstituencyEnsemble logit voting, teacher-forcing forward_loss, and 3-format checkpoint round-trip.
 // DD:DQ-138 — Owns ParamStore and supports canonical safetensors bundles plus PyTorch ZIP and legacy sequential .pt checkpoints.
@@ -37,8 +36,7 @@ use crate::constituency::transition::{
 };
 
 // DD:DQ-263 — Marks ScoredTree #[non_exhaustive] for SemVer-safe v1.0.0 output evolution.
-/// Pure-Rust replacement for upstream `stanza.server.parser_eval.ScoredTree`
-/// (`rej:java-corenlp-bridge`).
+/// Pure-Rust replacement for upstream `stanza.server.parser_eval.ScoredTree`.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ScoredTree {
@@ -49,8 +47,7 @@ pub struct ScoredTree {
 }
 
 // DD:DQ-263 — Marks ParseResult #[non_exhaustive] for SemVer-safe v1.0.0 output evolution.
-/// Pure-Rust replacement for upstream `stanza.server.parser_eval.ParseResult`
-/// (`rej:java-corenlp-bridge`).
+/// Pure-Rust replacement for upstream `stanza.server.parser_eval.ParseResult`.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ParseResult {
@@ -106,7 +103,7 @@ pub enum StackHistory {
     /// Multi-layer unidirectional `LSTMTreeStack` (upstream default).
     #[default]
     Lstm,
-    /// Experimental `TransformerTreeStack` (explicitly rejected with `E406` per `STOP-0` ruling 2).
+    /// Experimental `TransformerTreeStack` (explicitly rejected with `E406`).
     Attn,
 }
 
@@ -147,17 +144,17 @@ pub enum ConstituencyComposition {
     TreeLstm,
     /// Bidirectional LSTM + elementwise max over content steps + split `reduce_forward`/`reduce_backward`.
     BiLstmMax,
-    /// Experimental bigram composition (rejected with `E406` per `STOP-0` ruling 2).
+    /// Experimental bigram composition (rejected with `E406`).
     Bigram,
-    /// Experimental multi-head attention composition (rejected with `E406` per `STOP-0` ruling 2).
+    /// Experimental multi-head attention composition (rejected with `E406`).
     Attn,
     /// Tree-LSTM with tag-conditioned initial cell embedding `constituent_reduce_embedding`.
     TreeLstmCx,
     /// Per-open-label untied affine parameters `reduce_linear_weight` / `reduce_linear_bias`.
     UntiedMax,
-    /// Experimental key-attention composition (rejected with `E406` per `STOP-0` ruling 2).
+    /// Experimental key-attention composition (rejected with `E406`).
     Key,
-    /// Experimental per-label key-attention composition (rejected with `E406` per `STOP-0` ruling 2).
+    /// Experimental per-label key-attention composition (rejected with `E406`).
     UntiedKey,
 }
 
@@ -351,7 +348,7 @@ impl ConstituencyConfig {
     }
 
     /// Validates configuration invariants and explicitly rejects unsupported experimental
-    /// variants (`STOP-0` ruling 2) with [`StanzaError::Model`] (`E406`).
+    /// variants with [`StanzaError::Model`] (`E406`).
     pub fn validate(&self) -> Result<()> {
         if self.hidden_size == 0
             || self.transition_embedding_dim == 0
@@ -922,7 +919,7 @@ pub(crate) struct AnalyzedTreeState {
     pub(crate) closed_constituents: Vec<Tensor>, // each [L_tree, H]
 }
 
-/// Transition-based neural constituency parser (`ConstituencyModel`, `Send + Sync`, `DQ-162`).
+/// Transition-based neural constituency parser (`ConstituencyModel`, `Send + Sync`).
 ///
 /// Unifies single-model inference (`parse_sentences`), teacher-forcing training
 /// (`forward_loss` + `Tensor::backward()`), tree representation extraction for
@@ -2828,7 +2825,7 @@ impl fmt::Debug for ConstituencyModel {
 }
 
 /// Multi-checkpoint constituency ensemble decoding with upstream `weighted_sum` logit voting
-/// (`stanza/models/constituency/ensemble.py::Ensemble`, `DQ-162`, `STOP-0` ruling 2).
+/// (`stanza/models/constituency/ensemble.py::Ensemble`).
 #[derive(Debug)]
 pub struct ConstituencyEnsemble {
     models: Vec<Arc<ConstituencyModel>>,
@@ -3131,7 +3128,7 @@ impl ConstituencyEnsemble {
     /// Loads a [`ConstituencyEnsemble`] from a canonical ensemble `safetensors` bundle.
     ///
     /// Explicitly rejects PyTorch `.pt` ensemble checkpoints whose `children_params` list
-    /// cannot be extracted by frozen layer-5 with [`StanzaError::Model`] (`E406`) (`STOP-0` ruling 2).
+    /// cannot be extracted by frozen layer-5 with [`StanzaError::Model`] (`E406`).
     #[allow(clippy::too_many_arguments)]
     pub fn load_bundle(
         path: impl AsRef<Path>,

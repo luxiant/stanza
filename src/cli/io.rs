@@ -1,4 +1,4 @@
-//! Pure stdin/stdout/file I/O helpers with atomic file replacement (`DQ-242`, `DQ-249`).
+//! Pure stdin/stdout/file I/O helpers with atomic file replacement.
 
 // DD:DQ-242 — Keeps data output on stdout or atomic files separated from stderr diagnostics.
 // DD:DQ-249 — Routes stdin and stdout through injectable CliContext streams for offline tests.

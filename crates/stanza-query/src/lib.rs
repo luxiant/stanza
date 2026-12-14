@@ -1,8 +1,40 @@
-//! Layer-7 pure-Rust pattern query, graph/tree rewriting, and UD enhancement engines for Rust Stanza.
+//! Layer-7 pure-Rust pattern query, graph and tree rewriting, and UD enhancement
+//! engines for the `stanza-resf` workspace.
 //!
-//! Replaces Java CoreNLP runtime dependencies with thread-safe, offline, linear-time
-//! regex, constituency tree, and dependency graph query/rewriting/enhancement engines built
-//! strictly atop layers 1 (`stanza-infra`) and 2 (`stanza-doc`).
+//! `stanza-query` depends strictly on layers 1 and 2 (`stanza-infra`, `stanza-doc`) and
+//! replaces Java CoreNLP query servers with offline, `Send + Sync` pure-Rust engines. Most
+//! users should depend on the top-level `stanza-resf` facade crate rather than this component
+//! directly.
+//!
+//! # Modules
+//!
+//! | Module | Responsibility |
+//! | --- | --- |
+//! | [`attr`], [`matcher`] | Uniform token/word attribute views and linear-time regex matching |
+//! | [`tokensregex`] | Token-sequence pattern matching ([`TokensRegexPattern`]) |
+//! | [`semgrex`] | Dependency-graph pattern matching ([`SemgrexPattern`]) |
+//! | [`ssurgeon`] | Dependency-graph rewriting ([`SsurgeonPattern`], [`SsurgeonRuleSet`]) |
+//! | [`tsurgeon`] | Constituency tree matching ([`TregexPattern`]) and rewriting ([`TsurgeonPattern`]) |
+//! | [`enhancer`] | Universal Dependencies enhanced dependency graph generator ([`UdEnhancer`]) |
+//!
+//! # Quick Start
+//!
+//! ```rust
+//! use stanza_doc::CoNLL;
+//! use stanza_query::SemgrexPattern;
+//!
+//! # fn main() -> stanza_infra::Result<()> {
+//! let conllu = "\
+//! 1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_
+//! 2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_
+//! ";
+//! let doc = CoNLL::conll2doc(conllu)?;
+//! let pattern = SemgrexPattern::compile("{upos:VERB}=v >nsubj {upos:NOUN}=s")?;
+//! let res = pattern.find_doc(&doc)?;
+//! assert_eq!(res.total_matches(), 1);
+//! # Ok(())
+//! # }
+//! ```
 
 #![deny(unsafe_code)]
 
@@ -11,6 +43,7 @@
 // DD:DQ-183 — Re-exports all stage-1 query-1 public types for top-level stanza facade exposure.
 // DD:DQ-186 — Completes layer-7 7-module architecture (adding tsurgeon and enhancer) without modifying frozen layers 1-6 or adding external crates.
 // DD:DQ-195 — Re-exports complete 7-module query-1 and query-2 public symbols for top-level stanza facade exposure.
+// DD:DQ-268 — Formats layer-7 crate documentation with module table, facade note, and offline doctest.
 
 pub mod attr;
 pub mod enhancer;

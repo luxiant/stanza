@@ -1,4 +1,4 @@
-//! Contextual lemma disambiguation classifier (`LemmaClassifierModel`, `DQ-151`).
+//! Contextual lemma disambiguation classifier (`LemmaClassifierModel`).
 //!
 //! Mirrors `stanza/models/lemma_classifier/{base_model.py, lstm_model.py, transformer_model.py}`:
 //! - `LSTM` backbone supporting both 1-layer BiLSTM (`num_heads == 0`) and causal multi-head
@@ -365,7 +365,7 @@ impl std::fmt::Debug for ClassifierBackend {
     }
 }
 
-/// Single-model inference and training contextual lemma classifier (`DQ-151`).
+/// Single-model inference and training contextual lemma classifier.
 #[derive(Debug)]
 pub struct LemmaClassifierModel {
     config: LemmaClassifierConfig,

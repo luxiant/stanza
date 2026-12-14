@@ -1,7 +1,7 @@
 //! Shared non-executing whitelist-based Pickle parser and tensor descriptor extractor.
 //!
 //! Used by both the modern PyTorch ZIP reader (`pytorch_zip`) and the legacy sequential
-//! container reader (`pytorch_legacy`) while enforcing `rej:pickle-execution`.
+//! container reader (`pytorch_legacy`) without executing Python Pickle bytecode.
 
 // DD:DQ-108 — Shares strict non-executing Pickle whitelist parsing across PyTorch checkpoint loaders.
 // DD:DQ-118 — Extends shared parser with streaming STOP offsets, 128-bit LONG magic support, and storage view metadata.

@@ -1,61 +1,164 @@
 #![deny(unsafe_code)]
-//! Top-level facade crate (`stanza-resf` / `stanza_resf`) for the pure-Rust Stanza natural language processing library.
+//! Pure-Rust implementation of Stanford Stanza (`v1.15.1` baseline) structured as a
+//! unidirectional eight-layer natural language processing workspace.
 //!
-//! Public symbols from lower-layer workspace crates are re-exported directly at the crate root
-//! without introducing a separate `prelude` module, preserving the flat top-level import style
-//! of Stanford Python Stanza.
+//! `stanza-resf` (library crate `stanza_resf`) is the top-level facade crate. It re-exports
+//! document structures, Universal Dependencies (UD) CoNLL-U codecs, resource management,
+//! single-language and multilingual pipelines, pure-Rust neural inference and training, pattern
+//! query and rewriting engines, and evaluators directly at the crate root without a separate
+//! `prelude` module. Default builds run on CPU with zero CLI dependencies; optional `cli`,
+//! `cuda`, and `metal` features enable the `stanza-resf` binary and GPU acceleration.
 //!
-//! Currently exposes layer-1 foundational primitives (`StanzaError`, `Result`,
-//! version and processor constants, resource path resolution, deterministic JSON/TOML helpers,
-//! and subscriber-free tracing diagnostics), the complete layer-2 surface
-//! (`Document`, `Sentence`, `Token`, `Word`, `Span`, coreference types, `TokenId`, `WordId`,
-//! `Dependency`, `CoNLL`, `ConllReadOptions`, `ConllWriteOptions`, `Tree`, `Vocab`,
-//! `CharVocab`, `CompositeVocab`, `MultiVocab`, `VocabEntry`, and CoNLL-U Level 1/2
-//! validation types and entry points), the complete layer-3 resource management surface
-//! (`resources`, `DownloadMethod`, `ResourceConfig`, `ResourceManifest`, `ResourceCache`,
-//! `InstalledInventory`, `ResourceRequest`, `PackageSpec`, `ProcessorSpec`, `DownloadPlan`,
-//! `ResolvedPipelineResources`, `download`, `download_with_options`, `prepare_pipeline_resources`,
-//! `DownloadOptions`, `DownloadReport`, `ProxyConfig`, `TransportConfig`, `ExtractOptions`,
-//! and `ExtractReport`), the complete layer-4 pipeline surface (`pipeline`, `Processor`,
-//! `ProcessorFactory`, `ProcessorContext`, `DeviceSpec`, `ProcessorConfig`, `ConfigValue`,
-//! `Requirement`, `ProcessorSpecEntry`, `ExecutionPlan`, `ProcessorRegistry`, `Pipeline`,
-//! `PipelineOptions`, `PipelineInput`, `PipelineStream`, `DEFAULT_STREAM_BATCH_SIZE`,
-//! `MultilingualPipeline`, `MultilingualPipelineOptions`, `LanguageDetector`, and
-//! `DEFAULT_MULTILINGUAL_CACHE_SIZE`), the complete layer-5 neural network foundation surface
-//! (`nn` exposing all 16 modules, plus 13 root re-exports: `ComputeDevice`, `DeviceRequest`,
-//! `DType`, `Tensor`, `ParamStore`, `Checkpoint`, `CheckpointFormat`, `CheckpointLoadOptions`,
-//! `FoundationCache`, `Pretrain`, `CharLm`, `ContextualEmbedder`, and `LoraAdapter`),
-//! and the complete layer-6 neural model surface (`models` exposing all 15 modules, plus
-//! 29 root re-exports: `default_registry`, `register_models`, `default_pipeline_options`,
-//! `default_multilingual_options`, `TokenizerModel`, `MwtModel`, `PosModel`, `LemmaModel`,
-//! `DepparseModel`, `TokenizeProcessor`, `MwtProcessor`, `PosProcessor`, `LemmaProcessor`,
-//! `DepparseProcessor`, `HfSubwordTokenizer`, `LemmaClassifierModel`, `NerModel`,
-//! `SentimentModel`, `LangIdModel`, `MorphSegModel`, `NerProcessor`, `SentimentProcessor`,
-//! `LangIdProcessor`, `MorphSegProcessor`, `ConstituencyModel`, `ConstituencyProcessor`,
-//! `TreeEmbedding`, `CorefModel`, and `CorefProcessor`), and the complete layer-7 query,
-//! rewriting, and UD enhancement surface (`query` exposing all 7 modules `attr`, `enhancer`,
-//! `matcher`, `tokensregex`, `semgrex`, `ssurgeon`, and `tsurgeon`, plus 27 root re-exports:
-//! `TokensRegexPattern`, `TokensRegexMatcher`, `TokensRegexOptions`, `TokensRegexDocResult`,
-//! `GraphViewMode`, `SemgrexPattern`, `SemgrexMatcher`, `SemgrexOptions`, `SemgrexDocResult`,
-//! `SsurgeonPattern`, `SsurgeonRuleSet`, `SsurgeonRuleSpec`, `SsurgeonOptions`,
-//! `SsurgeonDocResult`, `TregexPattern`, `TregexMatcher`, `TregexOptions`, `TregexMatch`,
-//! `TsurgeonPattern`, `TsurgeonScript`, `TsurgeonRuleSpec`, `TsurgeonOptions`,
-//! `TsurgeonDocResult`, `UdEnhancer`, `UdEnhancerOptions`, `EnhancerLanguageRules`, and
-//! `UdEnhancerDocResult`), and the complete layer-8 training surface (`training` exposing all
-//! 9 modules `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`, `prep`,
-//! `trainers`, and `release`, plus 51 root re-exports: `TrainingPaths`, `Dataset`, `Batcher`,
-//! `DataLoader`, `DataLoaderConfig`, `TrainableModel`, `TrainStep`, `EvalStep`, `TrainingConfig`,
-//! `TrainingEngine`, `TrainingCheckpointer`, `EarlyStoppingConfig`, `TrainingReport`,
-//! `ConfusionMatrix`, `UdLanguageMetadata`, `UdExtendedValidationReport`, `PretrainBuildConfig`,
-//! `build_pretrain_from_text`, `CharLmTrainerConfig`, `CharLmTrainer`, `TokenizerTrainerConfig`,
-//! `TokenizerTrainer`, `MwtTrainerConfig`, `MwtTrainer`, `PosTrainerConfig`, `PosTrainer`,
-//! `LemmaTrainerConfig`, `LemmaTrainer`, `LemmaClassifierTrainerConfig`,
-//! `LemmaClassifierTrainer`, `DepparseTrainerConfig`, `DepparseTrainer`, `NerTrainerConfig`,
-//! `NerTrainer`, `SentimentTrainerConfig`, `SentimentTrainer`, `LangIdTrainerConfig`,
-//! `LangIdTrainer`, `MorphSegTrainerConfig`, `MorphSegTrainer`, `ConstituencyTrainerConfig`,
-//! `ConstituencyTrainer`, `build_constituency_ensemble`, `CorefTrainerConfig`, `CorefTrainer`,
-//! `BatchConvertConfig`, `BatchConvertReport`, `batch_convert_directory`, `ManifestBuildConfig`,
-//! `ManifestBuildReport`, and `build_resource_manifest`).
+//! # Design Guarantees
+//!
+//! - **Memory safety:** Every crate enforces `#![deny(unsafe_code)]`.
+//! - **Deterministic execution:** Ordered maps (`BTreeMap`), deterministic vocabularies, explicit
+//!   PRNG seeds, and stable CoNLL-U / JSON / TOML serialization yield repeatable outputs.
+//! - **Lock-free concurrent inference:** Loaded models, vocabularies, caches, and pipelines
+//!   implement `Send + Sync`, allowing shared read-only execution across threads.
+//! - **Bounded, non-executing model and archive I/O:** PyTorch `.pt` files (both ZIP and legacy
+//!   sequential containers) are read through a non-executing whitelist parser without invoking
+//!   Python Pickle bytecode, and `default.zip` extraction applies two-phase Zip Slip and size
+//!   guards.
+//! - **Zero Java runtime dependency:** `TokensRegex`, `Semgrex`, `Ssurgeon`, `Tregex`, `Tsurgeon`,
+//!   UD enhanced dependency conversion, CoNLL-U Level 1–5 validation, and Evalb/CoNLL-18/CoNLL-12
+//!   evaluators run in pure Rust.
+//!
+//! # Feature Flags & Dependency Impact
+//!
+//! | Feature | Default | Enabled Capabilities | Dependency Impact |
+//! | --- | --- | --- | --- |
+//! | `default` | Yes | Complete layers 1–8 library API on CPU (`stanza_resf`) | Pure-Rust core workspace dependencies only |
+//! | `cli` | No | `cli` module and `stanza-resf` binary (9 subcommands) | Adds optional `clap`, `serde`, `serde_json`, `toml`, `tracing` to root crate |
+//! | `cuda` | No | NVIDIA CUDA backend forwarding (`stanza-nn`, `stanza-models`, `stanza-training`) | Enables `candle-core/cuda` and `candle-nn/cuda` (requires CUDA toolkit) |
+//! | `metal` | No | Apple Silicon Metal backend forwarding (`stanza-nn`, `stanza-models`, `stanza-training`) | Enables `candle-core/metal` and `candle-nn/metal` (macOS only) |
+//!
+//! # Quick Start
+//!
+//! Parse CoNLL-U in memory, run built-in non-neural processors, and execute pattern queries
+//! without downloading models or accessing the network:
+//!
+//! ```rust
+//! use stanza_resf::pipeline::{IdentityLemmatizer, PretokenizedTokenizer};
+//! use stanza_resf::{CoNLL, Pipeline, SemgrexPattern, TokensRegexPattern};
+//!
+//! # fn main() -> stanza_resf::Result<()> {
+//! let conllu = concat!(
+//! "# sent_id = 1\n",
+//! "# text = Cats sleep.\n",
+//! "1\tCats\tcat\tNOUN\tNNS\tNumber=Plur\t2\tnsubj\t_\t_\n",
+//! "2\tsleep\tsleep\tVERB\tVBP\tTense=Pres\t0\troot\t_\tSpaceAfter=No\n",
+//! "3\t.\t.\tPUNCT\t.\t_\t2\tpunct\t_\t_\n\n",
+//! );
+//!
+//! let doc = CoNLL::conll2doc(conllu)?;
+//! let noun_hits = TokensRegexPattern::compile("[{upos:NOUN}]")?.find_doc(&doc)?;
+//! assert_eq!(noun_hits.total_matches(), 1);
+//!
+//! let subj_hits = SemgrexPattern::compile("{upos:VERB} >nsubj {upos:NOUN}")?.find_doc(&doc)?;
+//! assert_eq!(subj_hits.total_matches(), 1);
+//!
+//! let pipe = Pipeline::from_processors(
+//! "en",
+//! vec![
+//! Box::new(PretokenizedTokenizer::new()),
+//! Box::new(IdentityLemmatizer::new()),
+//! ],
+//! )?;
+//! let annotated = pipe.process("Cats sleep")?;
+//! assert_eq!(annotated.sentences()[0].words().count(), 2);
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! Download official models and run the default neural pipeline:
+//!
+//! ```rust,no_run
+//! use stanza_resf::{Pipeline, default_pipeline_options, download};
+//!
+//! # fn main() -> stanza_resf::Result<()> {
+//! download("en")?;
+//! let pipe = Pipeline::with_options(default_pipeline_options("en"))?;
+//! let doc = pipe.process("Stanford University is in California.")?;
+//! assert!(!doc.sentences().is_empty());
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! Install and run the optional command-line interface (see the `cli` module when compiled with
+//! `--features cli`):
+//!
+//! ```bash
+//! cargo install stanza-resf --features cli
+//! stanza-resf download en
+//! printf "Stanford University is in California.\n" | stanza-resf run -l en | stanza-resf validate -
+//! ```
+//!
+//! # Module & Re-export Navigation
+//!
+//! Core types and entry points from layers 1 through 8 are re-exported directly at the crate
+//! root without a `prelude` module. Full subsystem modules are accessible under the following
+//! namespaces:
+//!
+//! | Module | Layer / Responsibility |
+//! | --- | --- |
+//! | [`constants`], [`paths`], [`diag`], [`serde`] | Layer 1 (`stanza-infra`): unified [`StanzaError`]/[`Result`], processor constants, cache paths, deterministic serialization, tracing helpers |
+//! | [`doc`], [`conll`], [`tree`], [`vocab`], [`validate`] | Layer 2 (`stanza-doc`): UD document hierarchy, PTB constituency [`Tree`], vocabularies, CoNLL-U codec, Level 1–2 validation |
+//! | [`resources`] | Layer 3 (`stanza-resources`): resource manifests, language catalog, MD5 verification, safe ZIP extraction, HTTP downloader |
+//! | [`pipeline`] | Layer 4 (`stanza-pipeline`): [`Processor`] traits, requirement ordering, [`Pipeline`], [`MultilingualPipeline`], streaming |
+//! | [`nn`] | Layer 5 (`stanza-nn`): Candle-backed [`Tensor`], [`ParamStore`], safe [`Checkpoint`] I/O, RNN/CNN/Transformer/LoRA blocks, optimizers |
+//! | [`models`] | Layer 6 (`stanza-models`): 11 neural task models and processors, Hugging Face subword tokenization, standard registry |
+//! | [`query`] | Layer 7 (`stanza-query`): `TokensRegex`, `Semgrex`, `Ssurgeon`, `Tregex`, `Tsurgeon`, and UD enhanced dependency conversion |
+//! | [`training`] | Layer 8 (`stanza-training`): training engine, 11 task trainers, CoNLL-18/Evalb/NER/Coref evaluators, UD Level 1–5 validation, release tools |
+//! | `cli` *(feature `cli`)* | Optional CLI entry points (`run_cli`, `run_cli_with_context`, `CliContext`, `CliExitCode`) backing the `stanza-resf` binary |
+//!
+//! # Migration from Python Stanza (`v1.15.1`) & Scope (`1.0.0`)
+//!
+//! Core domain types (`Document`, `Sentence`, `Token`, `Word`, `Span`, `CoNLL`, `Pipeline`,
+//! `MultilingualPipeline`, `DownloadMethod`, `download`) follow Stanford Stanza `v1.15.1` naming
+//! and CoNLL-U conventions with four structural changes for Rust:
+//!
+//! - **Typed error propagation:** Fallible operations return [`Result<T>`] backed by
+//!   [`StanzaError`] instead of raising Python exceptions.
+//! - **Single ownership without parent back-pointers:** Documents own sentences, tokens, and
+//!   words directly as `Send + Sync` values without reference cycles.
+//! - **Safe tensor serialization:** Pretrained `.pt` checkpoints load via a non-executing parser
+//!   and convert losslessly to canonical `safetensors` bundles; arbitrary Pickle execution is
+//!   rejected.
+//! - **Intentional exclusions:** Java CoreNLP bridges (`CoreNLPClient`, `install_corenlp`),
+//!   Pickle code execution, and external Python tokenizer wrappers (`spacy`, `jieba`, `sudachipy`)
+//!   are omitted.
+//!
+//! ```python
+//! # Python Stanza
+//! import stanza
+//! stanza.download("en")
+//! nlp = stanza.Pipeline("en")
+//! doc = nlp("Stanford University is in California.")
+//! ```
+//!
+//! ```rust,no_run
+//! // Rust stanza-resf
+//! use stanza_resf::{Pipeline, default_pipeline_options, download};
+//!
+//! # fn main() -> stanza_resf::Result<()> {
+//! download("en")?;
+//! let nlp = Pipeline::with_options(default_pipeline_options("en"))?;
+//! let doc = nlp.process("Stanford University is in California.")?;
+//! # let _ = doc;
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! **Verification scope (`1.0.0`):** Real-model conversion and inference parity against Python
+//! Stanza `v1.15.1` have been verified on Linux `x86_64` CPU for English (`tokenize`, `mwt`,
+//! `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `constituency`), Spanish (`tokenize`, `mwt`,
+//! `pos`, `lemma`, `depparse`), multilingual `langid`, and lossless `.pt` to `safetensors`
+//! conversion of `en/coref`. Cross-compilation to `x86_64-pc-windows-gnu` has been verified with
+//! `cargo check`. Five environments remain unverified locally due to hardware and OS constraints:
+//! `--features cuda`, `--features metal`, native macOS and Windows runtime execution, large
+//! Transformer presets (`en/coref`, `default_accurate`) and long training runs, and real `.pt`
+//! models for languages beyond `en`, `es`, and multilingual `langid`.
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
@@ -80,6 +183,8 @@
 // DD:DQ-240 — Conditionally exposes the optional cli module without adding a prelude or polluting default features.
 // DD:DQ-250 — Keeps default facade exports unchanged while gating pub mod cli behind feature = "cli".
 // DD:DQ-260 — Publishes the root facade crate as stanza-resf (library crate stanza_resf) while preserving sub-crate names.
+// DD:DQ-267 — Declares docs.rs metadata in Cargo.toml while keeping zero new external crates and frozen API signatures.
+// DD:DQ-268 — Formats top-level crate documentation in the six-section docs.rs layout with offline and no_run examples.
 
 #[cfg(feature = "cli")]
 pub mod cli;

@@ -1,5 +1,5 @@
 //! Transition-based neural constituency parser trainer and multi-checkpoint ensemble builder
-//! (`ConstituencyTrainer`, `build_constituency_ensemble`, `DQ-233`).
+//! (`ConstituencyTrainer`, `build_constituency_ensemble`).
 //!
 //! Aligns with `stanza/models/constituency/{trainer,tree_reader,ensemble}.py` and layer-6
 //! `ConstituencyModel` / `ConstituencyEnsemble`:
@@ -15,7 +15,7 @@
 //!   training-time rare-word `<UNK>` replacement via `rare_word_prob`), evaluates validation trees
 //!   with `evaluate_trees_with_options` (Evalb Labeled F1 primary metric), and atomically writes
 //!   `best/` bundles immediately loadable by `ConstituencyProcessor`.
-//! - Packages multiple compatible checkpoints into a canonical `DQ-169` single ensemble bundle
+//! - Packages multiple compatible checkpoints into a canonical unified ensemble bundle
 //!   (`models.{i}.*` + `weighted_sum`) via [`build_constituency_ensemble`].
 
 // DD:DQ-233 — Implements ConstituencyTrainer with PTB normalization, oracle transitions, Evalb F1 eval, LoRA aux training, and DQ-169 ensemble bundler.
@@ -58,7 +58,7 @@ pub const DEFAULT_RARE_WORD_THRESHOLD: f64 = 0.02;
 /// Default probability of replacing a rare leaf word with `<UNK>` during training (`0.02`).
 pub const DEFAULT_RARE_WORD_PROB: f64 = 0.02;
 
-/// Configuration for [`ConstituencyTrainer`] (`DQ-233`).
+/// Configuration for [`ConstituencyTrainer`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ConstituencyTrainerConfig {
@@ -560,7 +560,7 @@ impl Dataset<ConstituencyExample> for ConstituencyDataset {
 }
 
 /// Deterministically builds [`ConstituencyVocabs`] including `rare_words` filtered by
-/// `rare_word_threshold` (`DQ-233`, `STOP-0` branch `4-A`).
+/// `rare_word_threshold`.
 pub fn build_constituency_vocabs(
     examples: &[ConstituencyExample],
     scheme: TransitionScheme,
@@ -851,8 +851,7 @@ pub struct ConstituencyTrainingReport {
     pub lora_bundle_path: Option<PathBuf>,
 }
 
-/// High-level trainer orchestrating [`ConstituencyModel`] training, validation, and bundle export
-/// (`DQ-233`).
+/// High-level trainer orchestrating [`ConstituencyModel`] training, validation, and bundle export.
 #[derive(Clone)]
 pub struct ConstituencyTrainer {
     config: ConstituencyTrainerConfig,
@@ -1281,7 +1280,7 @@ impl ConstituencyTrainer {
     }
 }
 
-/// Configuration for [`build_constituency_ensemble`] (`DQ-233`, `DQ-169`).
+/// Configuration for [`build_constituency_ensemble`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ConstituencyEnsembleConfig {
@@ -1416,7 +1415,7 @@ fn save_ensemble_atomically(ensemble: &ConstituencyEnsemble, output_dir: &Path) 
 }
 
 /// Validates compatibility across in-memory [`ConstituencyModel`] members and atomically saves
-/// a canonical `DQ-169` ensemble `safetensors` bundle (`models.{i}.*` + `weighted_sum`).
+/// a canonical unified ensemble `safetensors` bundle (`models.{i}.*` + `weighted_sum`).
 pub fn build_constituency_ensemble_from_models(
     models: Vec<Arc<ConstituencyModel>>,
     weighted_sum: Option<&[Vec<f32>]>,
@@ -1448,8 +1447,7 @@ pub fn build_constituency_ensemble_from_models(
 
 /// Loads multiple constituency checkpoints from disk, verifies transition/constituent/scheme
 /// compatibility via [`ConstituencyEnsemble::from_models`], and atomically packages them into a
-/// single canonical `DQ-169` ensemble `safetensors` bundle (`models.{i}.*` + `weighted_sum`)
-/// (`DQ-233`, `STOP-0` branch `4-A`).
+/// single canonical unified ensemble `safetensors` bundle (`models.{i}.*` + `weighted_sum`).
 pub fn build_constituency_ensemble(
     config: &ConstituencyEnsembleConfig,
 ) -> Result<ConstituencyEnsembleReport> {

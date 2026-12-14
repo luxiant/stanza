@@ -109,7 +109,37 @@ pub struct TsurgeonDocResult {
     pub total_operations_applied: usize,
 }
 
-/// Immutable, thread-safe compiled Tsurgeon rule pairing one [`TregexPattern`] with sequential edits.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctest to TsurgeonPattern.
+/// Compiled constituency-tree rewriting rule pairing a [`TregexPattern`] with sequential edits.
+///
+/// # Errors
+///
+/// Compilation returns [`StanzaError::QueryParse`] (`E501`) on invalid Tregex or operation
+/// syntax; application returns [`StanzaError::QueryExec`] (`E502`) on iteration or step overflow.
+///
+/// # Thread Safety
+///
+/// `TsurgeonPattern` is immutable, `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Java CoreNLP `stanza.server.tsurgeon` with an offline pure-Rust tree rewriter.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::Tree;
+/// use stanza_query::TsurgeonPattern;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let tree = Tree::from_ptb_str("(ROOT (S (NP (NNS Cats)) (VP (VBP sleep))))")?;
+/// let rule = TsurgeonPattern::compile("NNS=n", ["relabel n NN"])?;
+/// let (rewritten, report) = rule.apply_tree(&tree)?;
+/// assert_eq!(report.operations_applied, 1);
+/// assert!(rewritten.as_ref().is_some_and(|t| t.to_ptb_string().contains("(NN Cats)")));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct TsurgeonPattern {
     tregex: TregexPattern,

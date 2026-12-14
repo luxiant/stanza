@@ -1,7 +1,7 @@
 //! Sentence sentiment and text classification trainer (`SentimentTrainer`, CNN & Constituency paths).
 //!
 //! Aligns with `stanza/models/classifier.py`, `stanza/models/classifiers/{data,trainer,cnn_classifier,constituency_classifier}.py`,
-//! and layer-6 `SentimentModel` (`DQ-153`, `DQ-163`, `DQ-230`):
+//! and layer-6 `SentimentModel`:
 //! - **CNN path (`ClassifierModelType::Cnn`)**: trains over token sequences or layer-2 `Document`s
 //!   with frozen `Pretrain`, optional `extra_wordvec_method` (`None`/`Sum`/`Concat`), optional
 //!   `bilstm`, `maxpool_width`, optional frozen forward/backward `CharLm`, and optional local HF
@@ -73,7 +73,7 @@ pub enum SentimentLossKind {
     LogWeightedCrossEntropy,
 }
 
-/// Primary validation metric monitored by [`SentimentTrainer`] (`DQ-230`).
+/// Primary validation metric monitored by [`SentimentTrainer`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -124,7 +124,7 @@ pub struct SentimentTrainerConfig {
     pub char_lowercase: bool,
     /// Optional projection dimension applied to `CharLm` outputs.
     pub charlm_projection: Option<usize>,
-    /// Legacy ELMo flag (always rejected with `E406` when `true`, `DQ-153`).
+    /// Legacy ELMo flag (always rejected with `E406` when `true`).
     pub use_elmo: bool,
     /// Whether a BiLSTM precedes the convolutional filters on the CNN path.
     pub bilstm: bool,
@@ -280,7 +280,7 @@ impl SentimentTrainerConfig {
     ///
     /// # Errors
     ///
-    /// Returns [`StanzaError::Model`] (`E406`) when `use_elmo == true` (`DQ-153`), and
+    /// Returns [`StanzaError::Model`] (`E406`) when `use_elmo == true`, and
     /// [`StanzaError::Training`] (`E510`) on invalid hyperparameters.
     pub fn validate(&self) -> Result<()> {
         if self.use_elmo {
@@ -349,7 +349,7 @@ impl SentimentTrainerConfig {
 }
 
 // DD:DQ-263 — Marks SentimentExample #[non_exhaustive] while keeping SentimentExample::new as constructor.
-/// One tokenized text classification example for the CNN path (`DQ-230`).
+/// One tokenized text classification example for the CNN path.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct SentimentExample {
@@ -378,7 +378,7 @@ impl SentimentExample {
 }
 
 // DD:DQ-263 — Marks ConstituencySentimentExample #[non_exhaustive] while keeping ::new as constructor.
-/// One constituency parse-tree classification example for `ModelType::Constituency` (`DQ-230`).
+/// One constituency parse-tree classification example for `ModelType::Constituency`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ConstituencySentimentExample {
@@ -406,7 +406,7 @@ impl ConstituencySentimentExample {
     }
 }
 
-/// Dataset of tokenized examples for the CNN sentiment path (`DQ-230`).
+/// Dataset of tokenized examples for the CNN sentiment path.
 #[derive(Debug, Clone)]
 pub struct SentimentDataset {
     examples: Vec<SentimentExample>,
@@ -469,7 +469,7 @@ impl Dataset<SentimentExample> for SentimentDataset {
     }
 }
 
-/// Dataset of constituency parse-tree examples for `ModelType::Constituency` (`DQ-230`).
+/// Dataset of constituency parse-tree examples for `ModelType::Constituency`.
 #[derive(Debug, Clone)]
 pub struct ConstituencySentimentDataset {
     examples: Vec<ConstituencySentimentExample>,
@@ -974,7 +974,7 @@ impl EvalStep<ConstituencySentimentBatch> for TrainableConstituencySentiment {
 }
 
 /// High-level sentence sentiment and text classification trainer supporting both CNN and
-/// `TreeEmbedding`-backed Constituency paths (`DQ-230`).
+/// `TreeEmbedding`-backed Constituency paths.
 #[derive(Clone)]
 pub struct SentimentTrainer {
     config: SentimentTrainerConfig,

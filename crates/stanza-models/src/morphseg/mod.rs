@@ -1,5 +1,4 @@
-//! Pure-Rust character-level BiLSTM(+CRF) morphological segmentation model and processor
-//! (`DQ-155`, `STOP-0` ruling 6).
+//! Pure-Rust character-level BiLSTM(+CRF) morphological segmentation model and processor.
 //!
 //! Segments surface words into morpheme sequences using character-level BMES boundary tagging
 //! (`char_emb` → `Dropout` → multi-layer `BiLstm` `encoder` → `Dropout` → `Linear` `tag_clf`

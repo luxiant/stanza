@@ -106,7 +106,37 @@ const DEFAULT_BIO_UD_DIR: &str = "extern_data/bio";
 const DEFAULT_DICTIONARY_DIR: &str = "extern_data/dictionary";
 const DEFAULT_STANZA_EXTERN_DIR: &str = "extern_data";
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to TrainingPaths.
 /// Strongly typed workspace paths for all 24 Stanza training and dataset directories.
+///
+/// # Errors
+///
+/// Resolution returns [`StanzaError::Environment`] (`E004`) if any overridden environment
+/// variable is set to an empty or whitespace-only string.
+///
+/// # Thread Safety
+///
+/// `TrainingPaths` is `Clone + Send + Sync + Serialize + Deserialize`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Mirrors `stanza.utils.default_paths.get_default_paths` while supporting pure lookup closures
+/// via [`TrainingPaths::resolve_with_env`] without mutating global process state.
+///
+/// # Examples
+///
+/// ```rust
+/// use std::path::PathBuf;
+/// use stanza_training::TrainingPaths;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let paths = TrainingPaths::resolve_with_env(|key| {
+///     (key == "DATA_ROOT").then(|| "/tmp/stanza-data".to_string())
+/// })?;
+/// assert_eq!(paths.data_root, PathBuf::from("/tmp/stanza-data"));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TrainingPaths {

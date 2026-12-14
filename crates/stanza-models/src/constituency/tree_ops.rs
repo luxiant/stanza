@@ -1,5 +1,5 @@
 //! Pure-Rust constituency tree binarization, debinarization, and unary chain collapsing
-//! (`binarize`, `debinarize`, `collapse_unary`, `uncollapse_unary`, `DQ-161`).
+//! (`binarize`, `debinarize`, `collapse_unary`, `uncollapse_unary`).
 //!
 //! Operates purely on layer-2 [`Tree`] values without mutating input trees, preserving
 //! single-word sentences, chained unary constituents, and root labels losslessly across

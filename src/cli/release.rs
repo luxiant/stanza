@@ -1,4 +1,4 @@
-//! Checkpoint conversion (`stanza-resf convert`) and release manifest builder (`stanza-resf manifest`) (`DQ-248`).
+//! Checkpoint conversion (`stanza-resf convert`) and release manifest builder (`stanza-resf manifest`).
 
 // DD:DQ-248 — Exposes layer-8 batch .pt->safetensors converter and release manifest builder via CLI.
 
@@ -169,7 +169,7 @@ impl From<LanguageSpecDto> for LanguageReleaseSpec {
     }
 }
 
-/// Internal CLI-only DTO for `stanza-resf manifest --spec <toml|json>` (`STOP-0` branch `3-A`).
+/// Internal CLI-only DTO for `stanza-resf manifest --spec <toml|json>`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ManifestSpecDto {

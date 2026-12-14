@@ -649,7 +649,7 @@ pub fn build_lora_contextual_embedder(
 /// Exports trainable LoRA tensors from `lora_store` into a single-file `safetensors` [`Checkpoint`]
 /// with `lora_rank`, `lora_alpha`, `lora_dropout`, and `lora_target_modules` metadata so
 /// layer-6 `stanza_models::bridge::load_lora_adapter_from_path` loads `best/bert_lora.safetensors`
-/// seamlessly.
+/// directly.
 pub fn export_lora_checkpoint(
     lora_store: &ParamStore,
     lora_config: &LoraConfig,

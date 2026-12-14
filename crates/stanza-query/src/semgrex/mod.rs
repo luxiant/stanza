@@ -437,7 +437,37 @@ impl SemgrexDocResult {
     }
 }
 
-/// Immutable, thread-safe compiled Semgrex pattern.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctest to SemgrexPattern.
+/// Compiled Universal Dependencies graph pattern matching nodes, relations, and named captures.
+///
+/// # Errors
+///
+/// Compilation returns [`StanzaError::QueryParse`] (`E501`) on malformed syntax; matching returns
+/// [`StanzaError::QueryExec`] (`E502`) if search steps exceed `max_steps`.
+///
+/// # Thread Safety
+///
+/// `SemgrexPattern` is immutable, `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Java CoreNLP `stanza.server.semgrex` with a pure-Rust graph matcher supporting basic
+/// and enhanced UD views via [`GraphViewMode`].
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::CoNLL;
+/// use stanza_query::SemgrexPattern;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
+/// let doc = CoNLL::conll2doc(conllu)?;
+/// let pat = SemgrexPattern::compile("{upos:VERB}=v >nsubj {upos:NOUN}=s")?;
+/// assert_eq!(pat.find_doc(&doc)?.total_matches(), 1);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct SemgrexPattern {
     source: String,

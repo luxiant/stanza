@@ -1,4 +1,4 @@
-//! Ensemble dictionary + edit classifier + character Seq2Seq lemmatizer (`DQ-141`).
+//! Ensemble dictionary + edit classifier + character Seq2Seq lemmatizer.
 
 pub mod contextual;
 pub mod edit;

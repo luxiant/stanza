@@ -65,7 +65,32 @@ impl LanguageDetector for PipelineLanguageDetector {
     }
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and examples to MultilingualPipelineOptions and MultilingualPipeline.
 /// Builder-style configuration for constructing a [`MultilingualPipeline`].
+///
+/// Controls LRU cache capacity (`DEFAULT_MULTILINGUAL_CACHE_SIZE`), language restriction lists,
+/// per-language [`PipelineOptions`] overrides, and shared [`ProcessorRegistry`] injection.
+///
+/// # Thread Safety
+///
+/// `MultilingualPipelineOptions` is `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces `stanza.MultilingualPipeline(**kwargs)` with a `#[non_exhaustive]` typed builder.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_pipeline::MultilingualPipelineOptions;
+///
+/// let opts = MultilingualPipelineOptions::new()
+///     .with_max_cache_size(4)
+///     .with_restrict(true)
+///     .with_allowed_languages(["en", "es"]);
+/// assert_eq!(opts.max_cache_size(), 4);
+/// assert!(opts.restrict());
+/// ```
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct MultilingualPipelineOptions {
@@ -419,6 +444,35 @@ impl LruPipelineCache {
 ///
 /// Shares a single [`ProcessorContext`] extension store across all loaded language pipelines
 /// and preserves original document ordering across multilingual batches.
+///
+/// # Errors
+///
+/// Returns [`StanzaError::Pipeline`] (`E301`) when a detected language is disallowed or cannot
+/// be loaded, plus any underlying resource (`E201`–`E205`) or processor (`E303`) error.
+///
+/// # Thread Safety
+///
+/// `MultilingualPipeline` implements `Send + Sync` using an internal `Mutex` solely to guard
+/// LRU cache lookup and eviction; individual cached pipelines run concurrently without holding
+/// the cache lock.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Mirrors `stanza.MultilingualPipeline` while using a pure-`std` LRU cache and an injectable
+/// [`LanguageDetector`] trait for deterministic offline testing.
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_pipeline::{MultilingualPipeline, MultilingualPipelineOptions};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let nlp = MultilingualPipeline::with_options(MultilingualPipelineOptions::new())?;
+/// let docs = nlp.bulk_process(["Hello world.", "Hola mundo."])?;
+/// assert_eq!(docs.len(), 2);
+/// # Ok(())
+/// # }
+/// ```
 pub struct MultilingualPipeline {
     detector: Arc<dyn LanguageDetector>,
     cache: Mutex<LruPipelineCache>,

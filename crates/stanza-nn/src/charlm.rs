@@ -253,7 +253,7 @@ impl CharLm {
     /// modern PyTorch ZIP `.pt`, or legacy sequential `.pt`).
     ///
     /// Automatically recognizes both top-level `'state_dict'` checkpoints and trainer-wrapped
-    /// `'model'` nested checkpoints (`STOP-0` ruling 4).
+    /// `'model'` nested checkpoints.
     pub fn load(path: impl AsRef<Path>, options: &CheckpointLoadOptions) -> Result<Self> {
         // DD:DQ-126 — Loads CharLm across all 4 safe checkpoint formats, normalizing top-level and trainer-wrapped layouts.
         let ckpt = load_checkpoint(path, options)?;
@@ -519,7 +519,7 @@ impl CharLm {
     /// Extracts contextual word-boundary character representations for a batch of tokenized
     /// sentences, returning one `[num_words_i, hidden_dim]` tensor per sentence.
     ///
-    /// Implements exact upstream `char_model.py::build_char_representation` rules (`STOP-0` ruling 4):
+    /// Implements exact upstream `char_model.py::build_char_representation` rules:
     /// - Prepends [`CHARLM_START`] (`"\n"`) and appends [`CHARLM_END`] (`" "`) after each word.
     /// - Records each word's boundary offset at its trailing [`CHARLM_END`] character.
     /// - For [`CharLmDirection::Backward`], reverses both word order and per-word character order

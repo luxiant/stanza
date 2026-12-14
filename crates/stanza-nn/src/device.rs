@@ -9,7 +9,33 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use stanza_infra::{Result, StanzaError};
 
+// DD:DQ-269 — Adds 4-part Rustdoc and examples to DeviceRequest and ComputeDevice.
 /// Backend-neutral compute device selection request.
+///
+/// Explicit accelerator requests (`Cuda`, `Metal`) fail with [`StanzaError::Device`] (`E402`)
+/// rather than silently falling back to CPU when the requested backend is unavailable.
+///
+/// # Thread Safety
+///
+/// `DeviceRequest` is `Copy + Send + Sync + Hash`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces PyTorch device strings with a `#[non_exhaustive]` enum that enforces explicit
+/// failure on unavailable GPU requests.
+///
+/// # Examples
+///
+/// ```rust
+/// use std::str::FromStr;
+/// use stanza_nn::DeviceRequest;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let req = DeviceRequest::from_str("cpu")?;
+/// assert_eq!(req, DeviceRequest::Cpu);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -124,6 +150,27 @@ impl fmt::Display for DeviceKind {
 ///
 /// Wraps the underlying tensor backend device so external crate types never appear in
 /// public API signatures.
+///
+/// # Errors
+///
+/// [`ComputeDevice::resolve`] returns [`StanzaError::Device`] (`E402`) if an explicit CUDA or
+/// Metal device is requested without the corresponding feature or hardware.
+///
+/// # Thread Safety
+///
+/// `ComputeDevice` is `Clone + Send + Sync`.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_nn::{ComputeDevice, DeviceRequest};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let dev = ComputeDevice::resolve(DeviceRequest::Cpu)?;
+/// assert_eq!(dev.to_string(), "cpu");
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Clone)]
 pub struct ComputeDevice {
     inner: candle_core::Device,

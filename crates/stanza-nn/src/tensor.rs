@@ -336,7 +336,35 @@ impl fmt::Debug for TensorId {
     }
 }
 
-/// Backend-isolated neural tensor value with cheap clone semantics (`Arc` backed).
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Tensor.
+/// Backend-isolated neural tensor value with reference-counted clone semantics.
+///
+/// # Errors
+///
+/// Tensor construction, shape transformations, indexing, and arithmetic operations return
+/// [`StanzaError::Tensor`] (`E401`) on shape mismatches, dtype mismatches, or invalid indices.
+///
+/// # Thread Safety
+///
+/// `Tensor` is `Clone + Send + Sync` and supports read-only sharing across concurrent threads.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces `torch.Tensor` with a pure-Rust Candle-backed wrapper that isolates third-party
+/// tensor types from public signatures.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_nn::{ComputeDevice, DType, Tensor};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let dev = ComputeDevice::cpu();
+/// let zeros = Tensor::zeros(vec![2, 3], DType::F32, &dev)?;
+/// assert_eq!(zeros.dims(), vec![2, 3]);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Clone)]
 pub struct Tensor {
     inner: candle_core::Tensor,

@@ -22,6 +22,11 @@ const WINDOWS_CACHE_SUBDIR: &str = "Cache";
 /// Resolves the Stanza resources directory using an injected environment lookup and platform cache root.
 ///
 /// Resolution precedence matches Stanford Stanza `v1.15.1`:
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctests to resolve_resources_dir and default_resources_dir.
+/// Resolves the local Stanza resources directory from an injected environment lookup and optional
+/// fallback cache directory.
+///
+/// Resolution follows three rules:
 /// 1. If `STANZA_RESOURCES_DIR` is set and contains non-whitespace characters, returns its trimmed path.
 /// 2. If `STANZA_RESOURCES_DIR` is set but empty or whitespace-only, returns [`StanzaError::Environment`] (`E004`)
 ///    rather than silently falling back.
@@ -33,6 +38,27 @@ const WINDOWS_CACHE_SUBDIR: &str = "Cache";
 ///
 /// Returns [`StanzaError::Environment`] (`E004`) if `STANZA_RESOURCES_DIR` is set to an empty or
 /// whitespace-only string, or if `STANZA_RESOURCES_DIR` is unset and `default_cache_dir` is `None`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Accepts a pure lookup closure instead of reading global `os.environ` directly, enabling
+/// deterministic offline resolution without mutating process environment variables.
+///
+/// # Examples
+///
+/// ```rust
+/// use std::path::PathBuf;
+/// use stanza_infra::paths::{ENV_RESOURCES_DIR, resolve_resources_dir};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let resolved = resolve_resources_dir(
+///     |var| (var == ENV_RESOURCES_DIR).then(|| "/tmp/stanza-cache".to_string()),
+///     None,
+/// )?;
+/// assert_eq!(resolved, PathBuf::from("/tmp/stanza-cache"));
+/// # Ok(())
+/// # }
+/// ```
 pub fn resolve_resources_dir<F>(get_env: F, default_cache_dir: Option<&Path>) -> Result<PathBuf>
 where
     F: Fn(&str) -> Option<String>,
@@ -61,11 +87,29 @@ where
 }
 
 /// Resolves the default Stanza resources directory using the current process environment
-/// and [`directories::BaseDirs::cache_dir`].
+/// and the OS user cache directory.
 ///
 /// # Errors
 ///
-/// Propagates [`StanzaError::Environment`] (`E004`) from [`resolve_resources_dir`].
+/// Returns [`StanzaError::Environment`] (`E004`) if `STANZA_RESOURCES_DIR` is empty or
+/// whitespace-only, or if the OS cache directory cannot be determined when the variable is unset.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Mirrors `stanza.resources.common.DEFAULT_MODEL_DIR` using OS-native cache paths while
+/// returning a typed error instead of falling back to an invalid home path.
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_infra::paths::default_resources_dir;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let dir = default_resources_dir()?;
+/// assert!(dir.ends_with("resources"));
+/// # Ok(())
+/// # }
+/// ```
 pub fn default_resources_dir() -> Result<PathBuf> {
     let base_dirs = directories::BaseDirs::new();
     let cache_dir = base_dirs.as_ref().map(directories::BaseDirs::cache_dir);

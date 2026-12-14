@@ -364,11 +364,41 @@ impl LoraLinear {
     }
 }
 
-/// Lightweight LoRA delta checkpoint bundle (`LoraConfig` + normalized low-rank delta tensors).
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to LoraAdapter.
+/// Low-rank adaptation (LoRA) delta checkpoint bundle pairing [`LoraConfig`] with normalized
+/// low-rank delta tensors.
 ///
 /// Automatically normalizes Hugging Face PEFT `"base_model.model."` prefixes and `".default."`
-/// adapter segments (`STOP-0` ruling 5) so `'bert_lora'` checkpoints load directly into
+/// adapter segments so `'bert_lora'` checkpoints load directly into
 /// [`super::TransformerEncoder`] parameter scopes.
+///
+/// # Errors
+///
+/// [`LoraAdapter::new`] returns [`StanzaError::Checkpoint`] (`E403`) if any tensor contains
+/// non-finite values or if normalized keys collide, or [`StanzaError::Layer`] (`E404`) if
+/// `config` fails validation.
+///
+/// # Thread Safety
+///
+/// `LoraAdapter` is `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Implements PEFT LoRA loading and export in pure Rust without requiring the Python `peft`
+/// or `transformers` packages.
+///
+/// # Examples
+///
+/// ```rust
+/// use std::collections::BTreeMap;
+/// use stanza_nn::{LoraAdapter, transformer::LoraConfig};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let adapter = LoraAdapter::new(LoraConfig::default(), BTreeMap::new())?;
+/// assert!(adapter.tensors().is_empty());
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct LoraAdapter {
     config: LoraConfig,
@@ -403,7 +433,7 @@ impl LoraAdapter {
     }
 
     /// Extracts all LoRA delta tensors (`*.lora_A.weight`, `*.lora_B.weight`) under `scope_prefix`
-    /// from `store` into a lightweight [`LoraAdapter`].
+    /// from `store` into a [`LoraAdapter`].
     pub fn from_param_store(
         config: LoraConfig,
         store: &ParamStore,
@@ -457,13 +487,13 @@ impl LoraAdapter {
         Self::new(config, raw)
     }
 
-    /// Saves this lightweight LoRA delta adapter to a single canonical `.safetensors` file.
+    /// Saves this LoRA delta adapter to a single canonical `.safetensors` file.
     pub fn save_safetensors(&self, path: impl AsRef<Path>) -> Result<()> {
         let metadata = self.build_metadata()?;
         save_safetensors(path, &self.tensors, &metadata)
     }
 
-    /// Saves this lightweight LoRA delta adapter to a canonical `safetensors` bundle directory.
+    /// Saves this LoRA delta adapter to a canonical `safetensors` bundle directory.
     pub fn save_bundle(&self, dir: impl AsRef<Path>) -> Result<()> {
         let metadata = self.build_metadata()?;
         let mut ckpt = Checkpoint::new(CheckpointFormat::SafetensorsBundle).with_metadata(metadata);

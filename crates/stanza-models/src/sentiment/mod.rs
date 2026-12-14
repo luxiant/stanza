@@ -1,5 +1,5 @@
 //! Sentence sentiment and text classification module (`SentimentModel`, `SentimentProcessor`,
-//! `SentimentProcessorFactory`, `DQ-153`).
+//! `SentimentProcessorFactory`).
 
 pub mod model;
 pub mod processor;

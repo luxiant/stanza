@@ -1,4 +1,4 @@
-//! Task-specific training corpus loaders for `stanza-resf train` (`DQ-247`, `STOP-0` branch `4-A`).
+//! Task-specific training corpus loaders for `stanza-resf train`.
 
 // DD:DQ-247 — Loads task-appropriate training formats (CoNLL-U, PTB, plain text, JSONL, TSV) with strict validation.
 

@@ -44,10 +44,26 @@ pub const DEFAULT_MODEL_URL: &str = "default";
 pub const PRETRAIN_NAMES: &[&str] = &["pretrain", "forward_charlm", "backward_charlm"];
 
 // DD:DQ-59 — Fixes DownloadMethod Default to DownloadResources, snake_case serde, and 1..=3 codes.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to DownloadMethod.
 /// Policy controlling whether resource manifests and models are reused locally or downloaded.
 ///
-/// Mirrors Stanford Stanza `v1.15.1` `stanza.pipeline.core.DownloadMethod` while living in layer 3
-/// so higher layers depend on it unidirectionally.
+/// # Thread Safety
+///
+/// `DownloadMethod` is `Copy + Send + Sync + Ord + Hash`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Mirrors `stanza.pipeline.core.DownloadMethod` while living in layer 3 so both resource
+/// downloaders and pipelines share it unidirectionally.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_resources::DownloadMethod;
+///
+/// assert_eq!(DownloadMethod::default(), DownloadMethod::DownloadResources);
+/// assert_eq!(DownloadMethod::None.as_str(), "none");
+/// ```
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]

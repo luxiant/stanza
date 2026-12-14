@@ -15,11 +15,34 @@ use crate::processor::ProcessorFactory;
 
 type RegistryKey = (String, Option<String>);
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to ProcessorRegistry.
 /// Explicit, thread-safe container mapping `(processor_name, variant)` pairs to [`ProcessorFactory`]s.
 ///
+/// # Errors
+///
+/// [`ProcessorRegistry::register`] returns [`StanzaError::Pipeline`] (`E301`) on duplicate
+/// `(name, variant)` entries; [`ProcessorRegistry::resolve`] returns `E301` when no matching
+/// factory is registered.
+///
+/// # Thread Safety
+///
+/// `ProcessorRegistry` is `Clone + Send + Sync` and stores entries in a deterministic `BTreeMap`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
 /// Unlike Python Stanza's module-level mutable registry populated by import side effects,
-/// [`ProcessorRegistry`] is constructed explicitly, cloned cheaply via `Arc`, and passed into
+/// `ProcessorRegistry` is constructed explicitly, cloned cheaply via `Arc`, and passed into
 /// pipeline builders. [`Default`] delegates to [`ProcessorRegistry::with_builtins`].
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_pipeline::ProcessorRegistry;
+///
+/// let registry = ProcessorRegistry::with_builtins();
+/// assert!(registry.contains("tokenize", Some("pretokenized")));
+/// assert!(registry.contains("lemma", Some("identity")));
+/// ```
 #[derive(Clone)]
 pub struct ProcessorRegistry {
     factories: BTreeMap<RegistryKey, Arc<dyn ProcessorFactory>>,

@@ -1,4 +1,4 @@
-//! Hybrid dictionary + neural multi-word token (MWT) expander (`DQ-140`).
+//! Hybrid dictionary + neural multi-word token (MWT) expander.
 
 pub mod model;
 pub mod processor;

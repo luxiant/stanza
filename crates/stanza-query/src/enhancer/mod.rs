@@ -284,7 +284,40 @@ impl UdEnhancerDocResult {
     }
 }
 
-/// Immutable, thread-safe pure-Rust Universal Dependencies Enhanced Graph Converter (`Send + Sync`).
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctest to UdEnhancer.
+/// Pure-Rust Universal Dependencies v2 Enhanced Graph Converter populating `DEPS` and gapping
+/// empty nodes.
+///
+/// # Errors
+///
+/// [`UdEnhancer::for_language`] returns [`stanza_infra::StanzaError::QueryParse`] (`E501`) under strict mode
+/// for unregistered languages; enhancement returns [`stanza_infra::StanzaError::QueryExec`] (`E502`) or
+/// [`stanza_infra::StanzaError::Document`] (`E101`) if post-validation is enabled and fails.
+///
+/// # Thread Safety
+///
+/// `UdEnhancer` is immutable, `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Java CoreNLP enhanced-dependency conversion with a pure-Rust rule engine supporting
+/// universal and language-specific profiles.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::CoNLL;
+/// use stanza_query::UdEnhancer;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
+/// let doc = CoNLL::conll2doc(conllu)?;
+/// let enhancer = UdEnhancer::for_language("en")?;
+/// let result = enhancer.enhance_doc(&doc)?;
+/// assert_eq!(result.document().sentences()[0].words().next().and_then(|w| w.deps()), Some("2:nsubj"));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone)]
 pub struct UdEnhancer {
     options: UdEnhancerOptions,

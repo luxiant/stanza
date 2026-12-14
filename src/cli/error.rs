@@ -1,4 +1,4 @@
-//! Deterministic CLI exit codes and structured error formatting (`DQ-242`).
+//! Deterministic CLI exit codes and structured error formatting.
 
 // DD:DQ-11 — Never leaks DD: markers into rendered CLI error messages or JSON envelopes.
 // DD:DQ-242 — Defines CliExitCode (0/1/2/3) and text/json structured error output formats.
@@ -10,7 +10,26 @@ use serde::Serialize;
 
 use crate::StanzaError;
 
-/// Deterministic process exit code contract for the `stanza-resf` CLI (`DQ-242`).
+// DD:DQ-269 — Adds 4-part Rustdoc and offline doctest to CliExitCode.
+/// Deterministic process exit code contract for the `stanza-resf` CLI.
+///
+/// Maps every CLI outcome to a stable POSIX status code (`0`, `1`, `2`, or `3`) suitable for
+/// shell pipelines and automated verification scripts.
+///
+/// # Thread Safety
+///
+/// `CliExitCode` is `Copy + Send + Sync + Hash`.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_resf::cli::CliExitCode;
+///
+/// assert_eq!(CliExitCode::Success.code(), 0);
+/// assert_eq!(CliExitCode::RuntimeError.code(), 1);
+/// assert_eq!(CliExitCode::UsageError.code(), 2);
+/// assert_eq!(CliExitCode::ValidationFailed.code(), 3);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum CliExitCode {
@@ -42,7 +61,7 @@ impl From<CliExitCode> for ExitCode {
     }
 }
 
-/// Output serialization format for CLI diagnostics written to `stderr` (`DQ-242`).
+/// Output serialization format for CLI diagnostics written to `stderr`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum CliErrorFormat {

@@ -1,7 +1,7 @@
 //! Static pretrained word vector loader (`Pretrain`), layer-2 `Vocab` bridge,
 //! plain-text word2vec/GloVe/fastText reader, and `Embedding` conversion.
 //!
-//! Matches `stanza/models/common/pretrain.py` conventions (`STOP-0` ruling 4):
+//! Matches `stanza/models/common/pretrain.py` conventions:
 //! - Skips an optional 2-column numeric header line (`<num_words> <dim>`).
 //! - Prepends `VOCAB_PREFIX` (`<PAD>`, `<UNK>`, `<EMPTY>`, `<ROOT>`) with zero vectors.
 //! - Treats `max_vocab` as the total vocabulary cap including the 4 prefix rows.

@@ -1,4 +1,4 @@
-//! Document-level neural coreference resolution (`coref`, `DQ-164`, `DQ-165`).
+//! Document-level neural coreference resolution (`coref`).
 //!
 //! Provides [`CorefConfig`], [`CorefModel`], deterministic mention clustering
 //! ([`cluster_mentions`], [`cluster_word_heads`]), MWT/`spaces_after`-aware text extraction

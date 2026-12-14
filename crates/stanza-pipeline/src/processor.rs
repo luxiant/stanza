@@ -12,10 +12,36 @@ use crate::config::ProcessorConfig;
 use crate::context::ProcessorContext;
 use crate::requirements::Requirement;
 
+// DD:DQ-269 — Adds 4-part Rustdoc to Processor and ProcessorFactory traits.
 /// Object-safe, thread-safe execution contract implemented by every pipeline processor.
 ///
 /// Built-in non-neural processors, layer-6 neural task processors, and custom user
 /// processors all implement this trait to annotate [`Document`] instances in place.
+///
+/// # Thread Safety
+///
+/// Implementations must be `Send + Sync` so a single loaded [`crate::Pipeline`] can serve concurrent
+/// inference threads without mutating model weights.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces Python `Processor` inheritance and mutable attribute bags with a static trait
+/// boundary declaring explicit [`Requirement`] dependencies.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::Document;
+/// use stanza_pipeline::{IdentityLemmatizer, PretokenizedTokenizer, Processor};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let mut doc = Document::with_text(Vec::new(), "Hello world");
+/// PretokenizedTokenizer::new().process(&mut doc)?;
+/// IdentityLemmatizer::new().process(&mut doc)?;
+/// assert_eq!(doc.sentences()[0].words().next().and_then(|w| w.lemma()), Some("Hello"));
+/// # Ok(())
+/// # }
+/// ```
 pub trait Processor: Send + Sync {
     /// Returns the canonical lowercase processor name (for example `"tokenize"` or `"lemma"`).
     fn name(&self) -> &str;
@@ -59,6 +85,26 @@ pub trait Processor: Send + Sync {
 ///
 /// Separating factory registration from processor instantiation allows pipelines to validate
 /// conditional prerequisites and compute execution order before loading model weights.
+///
+/// # Thread Safety
+///
+/// Implementations must be `Send + Sync` so factories can be stored inside a shared
+/// [`crate::ProcessorRegistry`].
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces `@register_processor` import-time side effects with explicit factory registration.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_pipeline::{IdentityLemmatizerFactory, ProcessorFactory};
+///
+/// let factory = IdentityLemmatizerFactory;
+/// assert_eq!(factory.name(), "lemma");
+/// assert_eq!(factory.variant(), Some("identity"));
+/// assert!(!factory.requires_model_download());
+/// ```
 pub trait ProcessorFactory: Send + Sync {
     /// Returns the canonical lowercase processor name handled by this factory.
     fn name(&self) -> &str;

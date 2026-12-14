@@ -1,5 +1,5 @@
 //! Layer-4 [`Processor`] and [`ProcessorFactory`] for sentence sentiment classification
-//! (`SentimentProcessor`, `DQ-153`, `DQ-163`).
+//! (`SentimentProcessor`).
 
 // DD:DQ-153 — Implements SentimentProcessor with strict integer label validation (E406), Sentence::set_sentiment comment sync, and bulk_process.
 // DD:DQ-163 — Supports ClassifierModelType::Constituency tree input extraction and conditional requires [tokenize, pos, constituency].

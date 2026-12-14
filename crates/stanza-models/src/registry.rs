@@ -1,4 +1,4 @@
-//! Neural processor registry bundles and pipeline option builders (`DQ-144`, `DQ-156`, `DQ-166`).
+//! Neural processor registry bundles and pipeline option builders.
 //!
 //! Explicitly wires all eleven standard layer-6 neural processor factories covering every
 //! [`stanza_infra::constants::ProcessorName::ALL`] entry: five core Universal Dependencies
@@ -77,6 +77,7 @@ pub fn register_structure_models(registry: &mut ProcessorRegistry) -> Result<()>
     registry.merge(&bundle)
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline examples to register_models, default_registry, default_pipeline_options, and default_multilingual_options.
 /// Registers all eleven standard layer-6 neural processor factories into `registry`
 /// (five core UD factories, four applied factories, and two structure/document factories,
 /// covering every [`stanza_infra::constants::ProcessorName::ALL`] entry).
@@ -85,6 +86,24 @@ pub fn register_structure_models(registry: &mut ProcessorRegistry) -> Result<()>
 ///
 /// Returns [`stanza_infra::StanzaError::Pipeline`] (`E301`) on duplicate registration,
 /// leaving `registry` unchanged.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces implicit import-time decorator registration with an explicit registration call.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_models::register_models;
+/// use stanza_pipeline::ProcessorRegistry;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let mut reg = ProcessorRegistry::with_builtins();
+/// register_models(&mut reg)?;
+/// assert!(reg.contains("pos", None));
+/// # Ok(())
+/// # }
+/// ```
 pub fn register_models(registry: &mut ProcessorRegistry) -> Result<()> {
     let mut bundle = ProcessorRegistry::empty();
     register_ud_models(&mut bundle)?;
@@ -96,7 +115,22 @@ pub fn register_models(registry: &mut ProcessorRegistry) -> Result<()> {
 /// Constructs a fresh [`ProcessorRegistry`] pre-populated with layer-4 built-in processors
 /// (`tokenize/pretokenized`, `lemma/identity`) and all eleven layer-6 neural processor factories
 /// (`tokenize`, `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`,
-/// `constituency`, `coref` — 13 total entries).
+/// `constituency`, `coref`, 13 total entries).
+///
+/// # Thread Safety
+///
+/// The returned [`ProcessorRegistry`] is `Clone + Send + Sync`.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_models::default_registry;
+///
+/// let reg = default_registry();
+/// assert_eq!(reg.len(), 13);
+/// assert!(reg.contains("tokenize", None));
+/// assert!(reg.contains("lemma", Some("identity")));
+/// ```
 pub fn default_registry() -> ProcessorRegistry {
     let mut registry = ProcessorRegistry::with_builtins();
     let res = register_models(&mut registry);
@@ -106,12 +140,35 @@ pub fn default_registry() -> ProcessorRegistry {
 }
 
 /// Constructs [`PipelineOptions`] for `lang` pre-wired with [`default_registry`].
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Equivalent to initializing `stanza.Pipeline(lang=lang)` with the full standard processor
+/// factory set, ready to pass to `Pipeline::with_options`.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_models::default_pipeline_options;
+///
+/// let opts = default_pipeline_options("en");
+/// assert_eq!(opts.lang(), "en");
+/// ```
 pub fn default_pipeline_options(lang: impl Into<String>) -> PipelineOptions {
     PipelineOptions::new(lang).with_registry(default_registry())
 }
 
 /// Constructs [`MultilingualPipelineOptions`] pre-wired with [`default_registry`], including
 /// the built-in neural `langid` factory for automatic language detection.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_models::default_multilingual_options;
+///
+/// let opts = default_multilingual_options().with_max_cache_size(4);
+/// assert_eq!(opts.max_cache_size(), 4);
+/// ```
 pub fn default_multilingual_options() -> MultilingualPipelineOptions {
     MultilingualPipelineOptions::new().with_registry(default_registry())
 }

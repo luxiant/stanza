@@ -1,5 +1,5 @@
 //! Unidirectional layer-4 to layer-5 bridge utilities and local Hugging Face / LoRA
-//! contextual embedder loader (`DQ-137`, `DQ-150`).
+//! contextual embedder loader.
 //!
 //! Connects layer-4 [`DeviceSpec`], [`ProcessorContext`], and [`ProcessorConfig`]
 //! contracts to layer-5 [`DeviceRequest`], [`ComputeDevice`], [`FoundationCache`],
@@ -161,7 +161,7 @@ pub fn bert_model_dir_from_config(config: &ProcessorConfig) -> Result<Option<Pat
 
 /// Loads a standalone local Hugging Face directory (`config.json`, `tokenizer.json`,
 /// and `model.safetensors` / `pytorch_model.bin` / `pytorch_model.pt`) as an
-/// [`Arc<dyn ContextualEmbedder>`] without mutating any shared cache (`DQ-150`).
+/// [`Arc<dyn ContextualEmbedder>`] without mutating any shared cache.
 pub fn load_transformer_embedder(
     model_dir: impl AsRef<Path>,
     bert_hidden_layers: Option<usize>,
@@ -172,7 +172,7 @@ pub fn load_transformer_embedder(
 
 /// Loads a fresh independent [`TransformerEmbedder`] from `model_dir`, optionally attaching
 /// and merging `lora_adapter` into this isolated encoder instance so no shared base encoder
-/// is ever modified (`DQ-150`).
+/// is ever modified.
 pub fn load_transformer_embedder_with_lora(
     model_dir: impl AsRef<Path>,
     lora_adapter: Option<&LoraAdapter>,
@@ -226,7 +226,7 @@ pub fn load_transformer_embedder_with_lora(
 }
 
 /// Retrieves or lazily loads a [`ContextualEmbedder`] from `cache` for local Hugging Face
-/// directory `model_dir` (`DQ-150`).
+/// directory `model_dir`.
 ///
 /// - When `lora_checkpoint_path` is `None`, shares the base encoder across all processors
 ///   via a deterministic cache key derived from `canonicalize(model_dir)`.

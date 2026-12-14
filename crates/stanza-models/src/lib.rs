@@ -1,12 +1,43 @@
-//! Layer-6 task-specific neural NLP models and processors for Rust Stanza.
+//! Layer-6 task-specific neural NLP models and pipeline processors for `stanza-resf`.
 //!
-//! Depends unidirectionally on layers 1 through 5 (`stanza-infra`, `stanza-doc`,
-//! `stanza-resources`, `stanza-pipeline`, `stanza-nn`) plus `serde` and `serde_json`,
-//! exposing `Send + Sync` single-model inference and training entry points alongside
-//! layer-4 [`stanza_pipeline::Processor`] and [`stanza_pipeline::ProcessorFactory`]
-//! implementations across all 15 modules: `bridge`, `common`, `subword`, `tokenize`,
-//! `mwt`, `pos`, `lemma`, `depparse`, `ner`, `sentiment`, `langid`, `morphseg`,
-//! `constituency`, `coref`, and `registry`.
+//! `stanza-models` depends unidirectionally on layers 1 through 5 (`stanza-infra`,
+//! `stanza-doc`, `stanza-resources`, `stanza-pipeline`, `stanza-nn`) and exposes `Send + Sync`
+//! inference and training models paired with layer-4 [`stanza_pipeline::Processor`] and
+//! [`stanza_pipeline::ProcessorFactory`] implementations across all 11 standard tasks. Most
+//! users should depend on the top-level `stanza-resf` facade crate rather than this component
+//! directly.
+//!
+//! # Feature Flags
+//!
+//! | Feature | Default | Enabled Capabilities | Dependency Impact |
+//! | --- | --- | --- | --- |
+//! | `default` | Yes | All 11 neural task models and processors on CPU | Pure-Rust layer 1–5 dependencies |
+//! | `cuda` | No | NVIDIA CUDA backend forwarding | Enables `stanza-nn/cuda` |
+//! | `metal` | No | Apple Silicon Metal backend forwarding | Enables `stanza-nn/metal` |
+//!
+//! # Modules
+//!
+//! | Module | Responsibility |
+//! | --- | --- |
+//! | [`bridge`], [`common`], [`subword`] | Layer-4/5 context bridges, shared vocab/bundle helpers, pure-Rust [`HfSubwordTokenizer`] |
+//! | [`tokenize`], [`mwt`], [`pos`], [`lemma`], [`depparse`] | Core Universal Dependencies models and processors |
+//! | [`ner`], [`sentiment`], [`langid`], [`morphseg`] | Applied sequence, classification, language ID, and morphological segmentation models |
+//! | [`constituency`], [`coref`] | Transition-based constituency parser ([`TreeEmbedding`]) and neural coreference resolver |
+//! | [`registry`] | Standard 11-processor registration ([`default_registry`], [`register_models`]) |
+//!
+//! # Quick Start
+//!
+//! ```rust
+//! use stanza_models::default_registry;
+//!
+//! # fn main() -> stanza_infra::Result<()> {
+//! let registry = default_registry();
+//! assert!(registry.contains("tokenize", None));
+//! assert!(registry.contains("depparse", None));
+//! assert!(registry.contains("coref", None));
+//! # Ok(())
+//! # }
+//! ```
 
 #![deny(unsafe_code)]
 
@@ -17,6 +48,8 @@
 // DD:DQ-156 — Exposes register_applied_models alongside register_ud_models.
 // DD:DQ-160 — Completes 15-module layer-6 crates/stanza-models with constituency and coref while keeping unidirectional boundaries and zero new crates.
 // DD:DQ-166 — Exposes register_structure_models and 11-factory register_models covering ProcessorName::ALL.
+// DD:DQ-267 — Declares CPU-default docs.rs target metadata without enabling GPU features.
+// DD:DQ-268 — Formats layer-6 crate documentation with feature table, module table, facade note, and offline doctest.
 
 pub mod bridge;
 pub mod common;

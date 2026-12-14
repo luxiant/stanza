@@ -1,20 +1,51 @@
 #![deny(unsafe_code)]
-//! Layer-8 pure-Rust training engine, corpus preprocessing, full 11-task neural trainers,
-//! evaluators, extended UD validation, and release engineering utilities.
+//! Layer-8 pure-Rust training engine, corpus preprocessing, 11-task neural trainers,
+//! benchmark evaluators, extended UD validation, and release engineering utilities.
 //!
-//! Adapts Burn's composable dataset, step separation, checkpointer, and early-stopping patterns to
-//! the workspace's layer-5 Candle backend (`ParamStore`, `GradStore`, `ExecutionMode`,
-//! `DeterministicRng`) while maintaining strictly unidirectional dependencies on layers 1–7.
-//! Exposes all 9 modules: `paths`, `dataset`, `engine`, `eval`, `confusion`, `ud_validate`,
-//! `prep`, `trainers` (`common`, `charlm`, `tokenize`, `mwt`, `pos`, `lemma`, `depparse`,
-//! `ner`, `sentiment`, `langid`, `morphseg`, `constituency`, `coref`), and `release`
-//! (`convert`, `manifest`).
+//! `stanza-training` depends unidirectionally on layers 1 through 7 and drives the layer-5
+//! Candle backend with composable datasets, dual atomic checkpointing, early stopping,
+//! pure-Rust evaluators, and `.pt` to `safetensors` release tooling. Most users should depend
+//! on the top-level `stanza-resf` facade crate rather than this component directly.
+//!
+//! # Feature Flags
+//!
+//! | Feature | Default | Enabled Capabilities | Dependency Impact |
+//! | --- | --- | --- | --- |
+//! | `default` | Yes | Training engine, 11 task trainers, evaluators, UD L1–5 validation, release tools on CPU | Pure-Rust layer 1–7 dependencies |
+//! | `cuda` | No | NVIDIA CUDA backend forwarding | Enables `stanza-nn/cuda`, `stanza-models/cuda` |
+//! | `metal` | No | Apple Silicon Metal backend forwarding | Enables `stanza-nn/metal`, `stanza-models/metal` |
+//!
+//! # Modules
+//!
+//! | Module | Responsibility |
+//! | --- | --- |
+//! | [`paths`], [`prep`], [`dataset`] | Canonical 24-variable [`TrainingPaths`], corpus utilities, [`Dataset`], and [`DataLoader`] |
+//! | [`engine`] | [`TrainingEngine`], [`TrainingConfig`], [`TrainingCheckpointer`], and early stopping |
+//! | [`trainers`] | `CharLm` and all 11 task trainers plus constituency ensemble builder |
+//! | [`eval`], [`confusion`] | CoNLL-18 UD, Evalb/Parseval, NER, MWT, Lemma, MorphSeg, CoNLL-2012 Coref, and [`ConfusionMatrix`] |
+//! | [`ud_validate`] | Extended Universal Dependencies CoNLL-U Level 1–5 validator |
+//! | [`release`] | Batch `.pt` to `safetensors` converter and `resources_<ver>.json` manifest builder |
+//!
+//! # Quick Start
+//!
+//! ```rust
+//! use stanza_training::ConfusionMatrix;
+//!
+//! # fn main() -> stanza_infra::Result<()> {
+//! let cm = ConfusionMatrix::from_pairs(&["NOUN", "VERB", "NOUN"], &["NOUN", "VERB", "VERB"])?;
+//! assert_eq!(cm.total(), 3);
+//! assert_eq!(cm.correct(), 2);
+//! # Ok(())
+//! # }
+//! ```
 
 // DD:DQ-4 — Enforces memory safety at the crate root via deny(unsafe_code).
 // DD:DQ-198 — Establishes layer-8 crates/stanza-training with unidirectional layer 1–7 dependencies.
 // DD:DQ-200 — Isolates third-party concrete types and maintains Send + Sync public contracts.
 // DD:DQ-216 — Exposes stage-2 corpus preprocessing, Pretrain builder, CharLm, and core UD 5 trainers.
 // DD:DQ-228 — Completes the 9-module layer-8 stanza-training architecture with all 11 task trainers and release tools.
+// DD:DQ-267 — Declares CPU-default docs.rs target metadata without enabling GPU features.
+// DD:DQ-268 — Formats layer-8 crate documentation with feature table, module table, facade note, and offline doctest.
 
 /// Deterministic confusion matrix aggregation and `confusion.py`-compatible rendering.
 pub mod confusion;
@@ -32,7 +63,7 @@ pub mod prep;
 pub mod release;
 /// Task-specific neural model trainers built atop the Burn-to-Candle training engine.
 pub mod trainers;
-/// Extended Universal Dependencies CoNLL-U Level 1–5 validator consuming deferred item `O-1`.
+/// Extended Universal Dependencies CoNLL-U Level 1–5 validator.
 pub mod ud_validate;
 
 pub use confusion::{ClassMetrics, ConfusionEntry, ConfusionFormatOptions, ConfusionMatrix};

@@ -1,4 +1,4 @@
-//! Character-level neural tokenizer and sentence splitter (`DQ-139`).
+//! Character-level neural tokenizer and sentence splitter.
 
 pub mod features;
 pub mod model;

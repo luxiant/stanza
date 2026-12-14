@@ -146,7 +146,43 @@ impl ConllWriteOptions {
     }
 }
 
-/// Namespace struct exposing Python Stanza-compatible CoNLL-U codec entry points.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline round-trip doctest to CoNLL.
+/// Bidirectional Universal Dependencies CoNLL-U codec namespace.
+///
+/// Mirrors `stanza.utils.conll.CoNLL` with lossless round-tripping of comments, multi-word
+/// tokens, empty nodes, `MISC` attributes, and optional `# constituency` annotations.
+///
+/// # Errors
+///
+/// Parsing methods return [`StanzaError::Conll`] (`E102`) on malformed columns, invalid IDs,
+/// or out-of-range multi-word token spans, and [`StanzaError::Io`] (`E001`) on file I/O errors.
+///
+/// # Thread Safety
+///
+/// `CoNLL` is a stateless, `Copy + Send + Sync` namespace type.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// All serialization and parsing rules are deterministic, and optional settings are passed via
+/// [`ConllReadOptions`] and [`ConllWriteOptions`] instead of keyword arguments.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::CoNLL;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let input = concat!(
+///     "# text = Hello.\n",
+///     "1\tHello\thello\tINTJ\tUH\t_\t0\troot\t_\tSpaceAfter=No\n",
+///     "2\t.\t.\tPUNCT\t.\t_\t1\tpunct\t_\t_\n\n",
+/// );
+/// let doc = CoNLL::conll2doc(input)?;
+/// assert_eq!(doc.sentences().len(), 1);
+/// assert!(CoNLL::doc2conll_text(&doc).contains("1\tHello\thello"));
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CoNLL;
 

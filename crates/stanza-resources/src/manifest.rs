@@ -504,7 +504,36 @@ impl<'de> Deserialize<'de> for LanguageManifestEntry {
     }
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to ResourceManifest.
 /// Strongly typed representation of Stanford Stanza's `resources_<ver>.json` manifest.
+///
+/// # Errors
+///
+/// Parsing and validation methods return [`StanzaError::Manifest`] (`E202`) on invalid JSON
+/// structure, missing URL templates, cyclic aliases, or malformed MD5 checksums.
+///
+/// # Thread Safety
+///
+/// `ResourceManifest` is `Clone + Send + Sync` and stores languages in a deterministic `BTreeMap`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Validates alias chains and checksum formats up front instead of indexing untyped nested dicts.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_resources::ResourceManifest;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let manifest = ResourceManifest::new(
+///     "https://example.com/{resources_version}/{lang}/{filename}",
+/// )?;
+/// manifest.validate()?;
+/// assert!(manifest.available_languages().is_empty());
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ResourceManifest {

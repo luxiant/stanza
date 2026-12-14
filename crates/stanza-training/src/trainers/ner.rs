@@ -55,7 +55,7 @@ const DEFAULT_NER_BERT_LR_MULT: f64 = 1.0;
 const DEFAULT_NER_GRAD_CLIP: f64 = 5.0;
 const DEFAULT_NER_DELTA_CUTOFF: usize = 1;
 
-/// Tagging scheme applied when normalizing gold NER tag sequences for training (`DQ-229`).
+/// Tagging scheme applied when normalizing gold NER tag sequences for training.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -498,7 +498,7 @@ fn validate_ner_tag_sequence(tags: &[String], scheme: NerTagScheme) -> Result<()
     Ok(())
 }
 
-/// Dataset of normalized token-level NER sentences (`DQ-229`).
+/// Dataset of normalized token-level NER sentences.
 #[derive(Debug, Clone)]
 pub struct NerDataset {
     samples: Vec<NerSentenceSample>,
@@ -616,7 +616,7 @@ impl Dataset<NerSentenceSample> for NerDataset {
 }
 
 /// Builds a deterministic layer-2 NER [`MultiVocab`] (`char`, `delta`, `tag`, optional `word`)
-/// matching `stanza/models/ner/data.py::DataLoader.init_vocab` (`DQ-229`).
+/// matching `stanza/models/ner/data.py::DataLoader.init_vocab`.
 #[allow(clippy::too_many_arguments)]
 pub fn build_ner_vocab(
     samples: &[NerSentenceSample],
@@ -856,7 +856,7 @@ impl EvalStep<NerBatch> for TrainableNer {
     }
 }
 
-/// High-level multi-representation CRF named entity recognition trainer (`DQ-229`).
+/// High-level multi-representation CRF named entity recognition trainer.
 #[derive(Clone)]
 pub struct NerTrainer {
     config: NerTrainerConfig,

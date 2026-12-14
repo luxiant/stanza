@@ -225,7 +225,7 @@ impl CharLmTrainerConfig {
 
 /// Builds a deterministic layer-2 [`CharVocab`] from plain-text corpus strings.
 ///
-/// Sorts characters by descending frequency with lexicographical tie-breaking (`DQ-44`),
+/// Sorts characters by descending frequency with lexicographical tie-breaking,
 /// filters entries below `cutoff`, and guarantees boundary characters `CHARLM_START` (`"\n"`)
 /// and `CHARLM_END` (`" "`) are present.
 ///

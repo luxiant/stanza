@@ -3,7 +3,7 @@
 //! Mirrors `stanza/models/lemma/trainer.py` and `stanza/models/common/seq2seq_model.py`,
 //! including POS embedding sequence-head prepending, edit operation classification,
 //! pointer-generator copy mechanism with `DeltaVocab`, v3 pure-`std` gzip+JSON dictionary
-//! loading, and `dict_only` lightweight checkpoints.
+//! loading, and `dict_only` dictionary-only checkpoints.
 
 // DD:DQ-141 — Implements LemmaConfig and single-model inference/training LemmaModel with dict, edit, and Seq2Seq copy paths.
 // DD:DQ-138 — Owns ParamStore and supports canonical safetensors bundles plus PyTorch .pt checkpoints.
@@ -1129,7 +1129,7 @@ impl LemmaModel {
 
     /// Returns `true` when any attached contextual classifier targets `(word, upos)`
     /// (`word.to_lowercase() in target_words && upos in target_upos`), used to keep
-    /// context-dependent words out of the static LRU cache (`DQ-151`).
+    /// context-dependent words out of the static LRU cache.
     pub fn is_contextual_target(&self, word: &str, upos: &str) -> bool {
         self.contextual_lemmatizers
             .iter()
@@ -1507,7 +1507,7 @@ impl LemmaModel {
 
     /// Restores a [`LemmaModel`] from a [`Checkpoint`] with optional shared auxiliary models
     /// (`Pretrain`, forward/backward `CharLm`, and `ContextualEmbedder`) required by embedded
-    /// `'contextual'` [`LemmaClassifierModel`] entries (`DQ-151`, `STOP-0` ruling 1).
+    /// `'contextual'` [`LemmaClassifierModel`] entries.
     pub fn from_checkpoint_with_aux(
         checkpoint: &Checkpoint,
         device: ComputeDevice,
@@ -1658,7 +1658,7 @@ impl LemmaModel {
     }
 
     /// Loads a [`LemmaModel`] from disk with optional auxiliary foundation models and dict-in-`.pt`
-    /// `'contextual'` second-pass tensor loading (`DQ-151`, `STOP-0` ruling 1).
+    /// `'contextual'` second-pass tensor loading.
     pub fn load_with_aux(
         path: impl AsRef<Path>,
         device: ComputeDevice,

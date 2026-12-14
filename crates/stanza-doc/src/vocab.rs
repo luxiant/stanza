@@ -48,10 +48,30 @@ pub const VOCAB_PREFIX_SIZE: usize = VOCAB_PREFIX.len();
 /// Schema version tag written to all serialized vocabulary JSON payloads.
 pub const VOCAB_SCHEMA_VERSION: u32 = 1;
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to Vocab.
 /// Deterministic bidirectional mapping between string units and dense integer IDs.
 ///
 /// Indices `0..4` are permanently reserved for [`VOCAB_PREFIX`]
 /// (`<PAD>`, `<UNK>`, `<EMPTY>`, `<ROOT>`).
+///
+/// # Thread Safety
+///
+/// `Vocab` is an immutable-when-shared, `Send + Sync` value type backed by `BTreeMap` and `Vec`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Corresponds to `stanza.models.common.vocab.BaseVocab`, guaranteeing deterministic insertion
+/// and serialization order across platforms and runs.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::{Vocab, vocab::UNK_ID};
+///
+/// let vocab = Vocab::from_units(["Cat", "Dog"], "en", true);
+/// assert!(vocab.contains("cat"));
+/// assert_eq!(vocab.unit2id("unknown"), UNK_ID);
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Vocab {
     lang: String,
@@ -982,8 +1002,28 @@ impl VocabEntry {
     }
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to MultiVocab.
 /// Deterministic container holding multiple named [`VocabEntry`] instances
-/// (such as `word`, `char`, `upos`, `xpos`, `feats`, `deprel`).
+/// (such as `word`, `char`, `upos`, `xpos`, `feats`, and `deprel`).
+///
+/// # Thread Safety
+///
+/// `MultiVocab` is `Send + Sync` and stores entries in a `BTreeMap` for stable serialization.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Corresponds to `stanza.models.common.vocab.MultiVocab`, replacing subclass inheritance with
+/// composition over [`VocabEntry`].
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::{MultiVocab, Vocab, VocabEntry};
+///
+/// let mut multi = MultiVocab::new();
+/// multi.insert("upos", VocabEntry::Base(Vocab::new("en", 0, false)));
+/// assert!(multi.get("upos").is_some());
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MultiVocab {
     vocabs: BTreeMap<String, VocabEntry>,

@@ -1,5 +1,5 @@
 //! Transition-based neural constituency parser, tree binarization utilities, and
-//! [`TreeEmbedding`] representation extractor (`DQ-161`, `DQ-162`, `DQ-163`).
+//! [`TreeEmbedding`] representation extractor.
 
 pub mod model;
 pub mod processor;

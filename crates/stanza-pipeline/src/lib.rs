@@ -1,17 +1,53 @@
-//! Layer-4 pipeline execution contracts, strongly typed configuration,
-//! backend-neutral context, requirement verification and ordering, explicit registry,
-//! built-in non-neural processors, single-language orchestrator (`Pipeline`), and
-//! multilingual router (`MultilingualPipeline`) for Rust Stanza.
+//! Layer-4 pipeline contracts, processor registry, requirement ordering, and
+//! single-language and multilingual orchestration for the `stanza-resf` workspace.
 //!
-//! This crate depends unidirectionally on layers 1 through 3 (`stanza-infra`,
-//! `stanza-doc`, and `stanza-resources`) and keeps all neural runtime concerns
-//! decoupled behind object-safe, `Send + Sync` trait boundaries.
+//! `stanza-pipeline` depends unidirectionally on layers 1 through 3 (`stanza-infra`,
+//! `stanza-doc`, `stanza-resources`) and isolates neural execution behind object-safe,
+//! `Send + Sync` [`Processor`] and [`ProcessorFactory`] traits. Most users should depend on
+//! the top-level `stanza-resf` facade crate rather than this component directly.
+//!
+//! # Modules
+//!
+//! | Module | Responsibility |
+//! | --- | --- |
+//! | [`builtin`] | Non-neural built-in processors ([`PretokenizedTokenizer`], [`IdentityLemmatizer`]) |
+//! | [`config`] | Typed [`ProcessorConfig`], [`ConfigValue`], and flat-option splitting |
+//! | [`context`] | Backend-neutral [`ProcessorContext`] and [`DeviceSpec`] |
+//! | [`core`] | Single-language [`Pipeline`], [`PipelineOptions`], [`PipelineInput`], and [`PipelineStream`] |
+//! | [`multilingual`] | [`MultilingualPipeline`], [`LanguageDetector`], and LRU cache routing |
+//! | [`processor`] | Object-safe `Send + Sync` [`Processor`] and [`ProcessorFactory`] traits |
+//! | [`registry`] | Explicit [`ProcessorRegistry`] mapping `(name, variant)` pairs to factories |
+//! | [`requirements`] | Requirement dependency graph verification and topological [`ExecutionPlan`] |
+//!
+//! # Quick Start
+//!
+//! ```rust
+//! use stanza_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
+//!
+//! # fn main() -> stanza_infra::Result<()> {
+//! let pipe = Pipeline::from_processors(
+//! "en",
+//! vec![
+//! Box::new(PretokenizedTokenizer::new()),
+//! Box::new(IdentityLemmatizer::new()),
+//! ],
+//! )?;
+//! let doc = pipe.process("Birds fly")?;
+//! let lemmas: Vec<Option<&str>> = doc.sentences()[0]
+//!.words()
+//!.map(|w| w.lemma())
+//!.collect();
+//! assert_eq!(lemmas, vec![Some("Birds"), Some("fly")]);
+//! # Ok(())
+//! # }
+//! ```
 
 #![deny(unsafe_code)]
 
 // DD:DQ-74 — Establishes layer-4 stanza-pipeline with unidirectional dependencies on layers 1-3.
 // DD:DQ-76 — Enforces Send + Sync contracts and excludes third-party concrete types from public APIs.
 // DD:DQ-88 — Completes the 8-module layer-4 stanza-pipeline crate with zero new external crates.
+// DD:DQ-268 — Formats layer-4 crate documentation with module table, facade note, and offline doctest.
 
 pub mod builtin;
 pub mod config;

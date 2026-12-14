@@ -1,4 +1,4 @@
-//! Sentence sentiment and text classification model (`SentimentModel`, `DQ-153`, `DQ-163`).
+//! Sentence sentiment and text classification model (`SentimentModel`).
 //!
 //! Mirrors `stanza/models/classifiers/{cnn_classifier.py, constituency_classifier.py, config.py,
 //! trainer.py, utils.py}`:
@@ -9,7 +9,7 @@
 //!   import) and 2-D strided `(h, w)` convolutions + `maxpool_width` 2-D max pooling + multi-layer
 //!   `fc_layers`.
 //! - `ClassifierModelType::Constituency`: [`TreeEmbedding`] built over a [`ConstituencyModel`]
-//!   + per-tree max pooling + dropout + GELU `fc_layers` (`DQ-163`, `STOP-0` ruling 4).
+//!   + per-tree max pooling + dropout + GELU `fc_layers`.
 //! - External runtime dependency `use_elmo == true` remains explicitly rejected with
 //!   [`StanzaError::Model`] (`E406`).
 
@@ -50,7 +50,7 @@ pub const DEFAULT_SENTIMENT_BATCH_SIZE: usize = 5000;
 pub enum ClassifierModelType {
     /// TextCNN (+ optional BiLSTM, CharLM, Transformer/LoRA) sentence classifier.
     Cnn,
-    /// Constituency-tree classifier built atop [`crate::constituency::TreeEmbedding`] (`DQ-163`).
+    /// Constituency-tree classifier built atop [`crate::constituency::TreeEmbedding`].
     Constituency,
 }
 
@@ -264,7 +264,7 @@ impl SentimentConfig {
         }
     }
 
-    /// Creates a [`SentimentConfig`] preconfigured for [`ClassifierModelType::Constituency`] (`DQ-163`).
+    /// Creates a [`SentimentConfig`] preconfigured for [`ClassifierModelType::Constituency`].
     pub fn new_constituency(num_classes: usize) -> Self {
         let mut cfg = Self::new(num_classes);
         cfg.model_type = ClassifierModelType::Constituency;
@@ -710,7 +710,7 @@ enum SentimentBackend {
 }
 
 /// Single-model inference and training TextCNN / BiLSTM / Transformer / ConstituencyTree
-/// sentiment classifier (`DQ-153`, `DQ-163`).
+/// sentiment classifier.
 pub struct SentimentModel {
     config: SentimentConfig,
     store: ParamStore,
@@ -1026,7 +1026,7 @@ impl SentimentModel {
     }
 
     /// Constructs a freshly initialized [`ClassifierModelType::Constituency`] sentiment
-    /// classifier (`ConstituencyClassifier`, `DQ-163`) backed by [`TreeEmbedding`] over `parser`.
+    /// classifier (`ConstituencyClassifier`) backed by [`TreeEmbedding`] over `parser`.
     pub fn new_constituency(
         mut config: SentimentConfig,
         labels: Vec<String>,
@@ -1304,7 +1304,7 @@ impl SentimentModel {
     }
 
     /// Runs the [`ClassifierModelType::Constituency`] forward pass over constituency [`Tree`]s,
-    /// matching `constituency_classifier.py::ConstituencyClassifier.forward` (`DQ-163`).
+    /// matching `constituency_classifier.py::ConstituencyClassifier.forward`.
     pub fn forward_trees(
         &self,
         trees: &[Tree],
@@ -1369,7 +1369,7 @@ impl SentimentModel {
     }
 
     /// Predicts strictly validated integer sentiment labels from constituency [`Tree`]s,
-    /// returning [`StanzaError::Model`] (`E406`) on any non-integer label (`DQ-163`).
+    /// returning [`StanzaError::Model`] (`E406`) on any non-integer label.
     pub fn predict_sentiment_ints_from_trees(&self, trees: &[Tree]) -> Result<Vec<i32>> {
         let str_labels = self.predict_labels_from_trees(trees)?;
         parse_strict_sentiment_ints(&str_labels)
@@ -1424,7 +1424,7 @@ impl SentimentModel {
     }
 
     /// Predicts strictly validated integer sentiment labels (`labels[class_idx].parse::<i32>()`),
-    /// returning [`StanzaError::Model`] (`E406`) immediately on any non-integer label (`DQ-153`).
+    /// returning [`StanzaError::Model`] (`E406`) immediately on any non-integer label.
     pub fn predict_sentiment_ints(&self, sentences: &[Vec<String>]) -> Result<Vec<i32>> {
         // DD:DQ-153 — Strictly parses predicted class label strings as integers, failing with E406 on non-integer labels.
         let str_labels = self.predict_labels(sentences)?;
@@ -1512,7 +1512,7 @@ impl SentimentModel {
 
     /// Restores a [`SentimentModel`] from a [`Checkpoint`] (canonical bundle, nested `'params'`
     /// `.pt`, or legacy flat `.pt`), supporting both `ClassifierModelType::Cnn` and
-    /// `ClassifierModelType::Constituency` (`DQ-163`).
+    /// `ClassifierModelType::Constituency`.
     #[allow(clippy::too_many_arguments)]
     pub fn from_checkpoint(
         ckpt: &Checkpoint,

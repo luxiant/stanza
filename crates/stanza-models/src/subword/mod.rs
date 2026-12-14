@@ -1,5 +1,5 @@
 //! Pure-Rust Hugging Face `tokenizer.json` subword tokenizer (`HfSubwordTokenizer`) and
-//! local Hugging Face configuration/weights loader (`DQ-149`, `DQ-150`).
+//! local Hugging Face configuration/weights loader.
 //!
 //! Implements layer-5 [`stanza_nn::SubwordTokenizer`] without any external C/Oniguruma or
 //! `tokenizers` crates, supporting `Normalizer`, `PreTokenizer`, `WordPiece`, `BPE`, `Unigram`,

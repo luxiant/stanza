@@ -1,5 +1,5 @@
 //! Deterministic Stanford Stanza `resources_<ver>.json` release manifest builder and atomic
-//! writer (`DQ-236`, `DQ-48` delegation, `STOP-0` branch `5-A`).
+//! writer.
 //!
 //! Mirrors `stanza/resources/prepare_resources.py` cleanly in pure Rust without duplicating
 //! manifest or checksum logic:
@@ -31,7 +31,7 @@ use stanza_resources::{
 };
 
 /// Per-language package, default-processor, and dependency specification consumed by
-/// [`build_resource_manifest`] (`DQ-236`).
+/// [`build_resource_manifest`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct LanguageReleaseSpec {
@@ -85,7 +85,7 @@ impl LanguageReleaseSpec {
     }
 }
 
-/// Configuration driving [`build_resource_manifest`] and [`write_resource_manifest`] (`DQ-236`).
+/// Configuration driving [`build_resource_manifest`] and [`write_resource_manifest`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ManifestBuildConfig {
@@ -150,7 +150,7 @@ impl ManifestBuildConfig {
     }
 }
 
-/// Summary report returned by [`build_resource_manifest`] and [`write_resource_manifest`] (`DQ-236`).
+/// Summary report returned by [`build_resource_manifest`] and [`write_resource_manifest`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ManifestBuildReport {
@@ -200,7 +200,7 @@ impl ManifestBuildReport {
 /// - a single artifact file (`.pt`, `.safetensors`, `default.zip`) via layer-3 [`md5_file`], or
 /// - a canonical `safetensors` bundle directory by walking all regular files in lexicographical
 ///   POSIX relative-path order and streaming `(rel_path_utf8 + NUL + file_bytes)` into a single
-///   layer-3 [`Md5Hasher`] (`STOP-0` branch `5-A`).
+///   layer-3 [`Md5Hasher`].
 pub fn compute_artifact_md5(path: impl AsRef<Path>) -> Result<String> {
     let p = path.as_ref();
     let meta = std::fs::metadata(p).map_err(|err| {
@@ -335,8 +335,9 @@ fn lookup_prev_lang_resources<'a>(
     }
 }
 
+// DD:DQ-269 — Adds 4-part Rustdoc and no_run example to build_resource_manifest.
 /// Scans `models_root` (`<models_root>/<lang>/<processor>/{<pkg>.pt, <pkg>.safetensors, <pkg>/}`)
-/// and builds a validated [`ResourceManifest`] alongside a [`ManifestBuildReport`] (`DQ-236`).
+/// and builds a validated [`ResourceManifest`] alongside a [`ManifestBuildReport`].
 ///
 /// # Errors
 ///
@@ -344,6 +345,27 @@ fn lookup_prev_lang_resources<'a>(
 /// - [`StanzaError::Manifest`] (`E202`) on empty URL, duplicate package artifacts, missing referenced
 ///   models, dangling/cyclic aliases, or cyclic dependencies.
 /// - [`StanzaError::Io`] (`E001`) on filesystem read errors.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Replaces `stanza/resources/prepare_resources.py` with a pure-Rust builder reusing layer-3
+/// streaming MD5 verification, path-traversal guards, and [`ResourceManifest::validate`].
+///
+/// # Examples
+///
+/// ```rust,no_run
+/// use stanza_training::{ManifestBuildConfig, build_resource_manifest};
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let cfg = ManifestBuildConfig::new(
+///     "https://example.com/{resources_version}/{lang}/{filename}",
+/// );
+/// let (manifest, report) = build_resource_manifest("release_models", &cfg)?;
+/// manifest.validate()?;
+/// assert_eq!(report.resources_version, cfg.resources_version);
+/// # Ok(())
+/// # }
+/// ```
 pub fn build_resource_manifest(
     models_root: impl AsRef<Path>,
     config: &ManifestBuildConfig,
@@ -517,7 +539,7 @@ pub fn build_resource_manifest(
 }
 
 /// Builds, validates, and atomically writes `resources_<ver>.json` to `output_path` via a sibling
-/// temporary file and rename (`DQ-236`).
+/// temporary file and rename.
 pub fn write_resource_manifest(
     models_root: impl AsRef<Path>,
     output_path: impl AsRef<Path>,

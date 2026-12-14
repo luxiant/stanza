@@ -1,4 +1,4 @@
-//! Document-level neural coreference resolution trainer (`CorefTrainer`, `DQ-234`).
+//! Document-level neural coreference resolution trainer (`CorefTrainer`).
 //!
 //! Aligns with `stanza/models/coref/{coref_model,model,config}.py` and layer-6 `CorefModel`:
 //! - Builds strictly document-isolated [`CorefDataset`] from layer-2 `Document`s (`Sentence::words()`,
@@ -52,7 +52,7 @@ use crate::trainers::common::{
     wrap_frozen_contextual_embedder,
 };
 
-/// Validation metric monitored by [`CorefTrainer`] (`DQ-234`).
+/// Validation metric monitored by [`CorefTrainer`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -77,7 +77,7 @@ impl CorefDevMetric {
     }
 }
 
-/// Strategy for selecting the head word of each gold mention span (`STOP-0` branch `4-A`).
+/// Strategy for selecting the head word of each gold mention span.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -93,7 +93,7 @@ pub enum CorefHeadStrategy {
     LastWord,
 }
 
-/// Configuration for [`CorefTrainer`] (`DQ-234`).
+/// Configuration for [`CorefTrainer`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct CorefTrainerConfig {
@@ -245,7 +245,7 @@ impl CorefTrainerConfig {
     }
 }
 
-/// Validated single-document coreference training/validation sample (`DQ-234`).
+/// Validated single-document coreference training/validation sample.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CorefDocumentSample {
     /// Document word sequence, sentence indices, and speakers (regular words only; `empty_words` excluded).
@@ -500,7 +500,7 @@ fn select_span_head_local(
     }
 }
 
-/// Strictly document-isolated dataset of [`CorefDocumentSample`] items (`DQ-234`).
+/// Strictly document-isolated dataset of [`CorefDocumentSample`] items.
 #[derive(Debug, Clone)]
 pub struct CorefDataset {
     samples: Vec<CorefDocumentSample>,
@@ -748,7 +748,6 @@ pub struct CorefTrainingReport {
 }
 
 /// High-level trainer orchestrating [`CorefModel`] training, validation, and bundle export
-/// (`DQ-234`).
 #[derive(Clone)]
 pub struct CorefTrainer {
     config: CorefTrainerConfig,

@@ -22,11 +22,33 @@ pub const DEFAULT_ZIP_FILENAME: &str = "default.zip";
 /// Standard model file extension used in Stanza's local cache layout.
 pub const MODEL_FILE_EXTENSION: &str = "pt";
 
-/// Safe, `Send + Sync` local cache layout manager for Stanza resources.
+// DD:DQ-269 — Adds 4-part Rustdoc and offline example to ResourceCache.
+/// Safe local cache layout manager for downloaded Stanza resources.
 ///
-/// Enforces the canonical `<model_dir>/<lang>/<processor>/<package>.pt` directory
-/// layout and blocks any path-traversal attempts in `lang`, `processor`, or `package`
-/// segments before joining paths.
+/// Enforces the canonical `<model_dir>/<lang>/<processor>/<package>.pt` directory layout and
+/// rejects path-traversal segments (`..`, `/`, `\`, NUL) with [`StanzaError::Resource`] (`E201`).
+///
+/// # Thread Safety
+///
+/// `ResourceCache` is `Clone + Send + Sync`.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Validates every path component before joining paths rather than formatting raw string paths.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_resources::ResourceCache;
+///
+/// # fn main() -> stanza_infra::Result<()> {
+/// let cache = ResourceCache::new("/tmp/stanza-cache");
+/// let path = cache.model_path("en", "pos", "ewt")?;
+/// assert!(path.ends_with("en/pos/ewt.pt"));
+/// assert!(cache.model_path("../escape", "pos", "ewt").is_err());
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResourceCache {
     root_dir: PathBuf,

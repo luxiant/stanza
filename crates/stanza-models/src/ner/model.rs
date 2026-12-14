@@ -1,4 +1,4 @@
-//! Multi-representation BiLSTM + Linear-Chain CRF Named Entity Recognizer (`NerModel`, `DQ-152`).
+//! Multi-representation BiLSTM + Linear-Chain CRF Named Entity Recognizer (`NerModel`).
 //!
 //! Mirrors `stanza/models/ner/{model.py, trainer.py, data.py, vocab.py}` parameter keys and
 //! channel concatenation order:
@@ -348,7 +348,7 @@ impl NerConfig {
     }
 }
 
-/// Single-model inference and training neural NER tagger (`DQ-152`).
+/// Single-model inference and training neural NER tagger.
 pub struct NerModel {
     config: NerConfig,
     store: ParamStore,

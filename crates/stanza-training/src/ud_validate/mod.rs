@@ -1,4 +1,4 @@
-//! Extended Universal Dependencies CoNLL-U Level 1–5 validator consuming deferred item `O-1`.
+//! Extended Universal Dependencies CoNLL-U Level 1–5 validator.
 //!
 //! Delegates Level 1 and Level 2 structural validation to frozen layer-2 `stanza-doc::validate`,
 //! then runs universal Level 3 checks and language-specific Level 4–5 checks backed by

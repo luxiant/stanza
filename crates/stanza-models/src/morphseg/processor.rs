@@ -1,5 +1,5 @@
 //! Layer-4 [`Processor`] and [`ProcessorFactory`] for morphological segmentation
-//! (`MorphSegProcessor`, `DQ-155`, `STOP-0` ruling 6).
+//! (`MorphSegProcessor`).
 
 // DD:DQ-155 — Implements MorphSegProcessor and MorphSegProcessorFactory (name="morphseg", requires=[tokenize], provides=[morphseg]) preserving empty_words.
 // DD:DQ-78 — Satisfies object-safe Send + Sync Processor and ProcessorFactory contracts.

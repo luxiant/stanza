@@ -72,8 +72,8 @@ pub const UD_UNIVERSAL_DEPRELS: [&str; 37] = [
 
 /// Validation level aligned with Universal Dependencies (`udtools`).
 ///
-/// Language-dependent Levels 3–5 are tracked under deferred ledger item `O-1`
-/// and may be added non-breakingly in future arcs.
+/// Language-dependent Universal Dependencies Levels 3–5 are provided by
+/// the extended validator in `stanza-training::ud_validate`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum ValidationLevel {
@@ -281,7 +281,35 @@ impl ValidationReport {
     }
 }
 
-/// Validates a CoNLL-U text string using default [`ValidationOptions`] (Level 1 + Level 2).
+// DD:DQ-269 — Adds 4-part Rustdoc and offline validation doctest to validate_conllu_str.
+/// Validates a CoNLL-U text string at Universal Dependencies Levels 1 and 2 using default
+/// [`ValidationOptions`].
+///
+/// # Returns
+///
+/// A [`ValidationReport`] listing all detected format, tree-structure, UPOS, FEATS, DEPREL,
+/// and enhanced-dependency issues in deterministic order.
+///
+/// # Differences from Python Stanza (`v1.15.1`)
+///
+/// Runs offline in pure Rust without invoking external `udtools` Python scripts. Language-specific
+/// Levels 3 through 5 are provided by `stanza-training::ud_validate`.
+///
+/// # Examples
+///
+/// ```rust
+/// use stanza_doc::validate_conllu_str;
+///
+/// let valid = concat!(
+///     "# sent_id = 1\n",
+///     "# text = Birds fly.\n",
+///     "1\tBirds\tbird\tNOUN\tNNS\tNumber=Plur\t2\tnsubj\t_\t_\n",
+///     "2\tfly\tfly\tVERB\tVBP\tTense=Pres\t0\troot\t_\tSpaceAfter=No\n",
+///     "3\t.\t.\tPUNCT\t.\t_\t2\tpunct\t_\t_\n\n",
+/// );
+/// let report = validate_conllu_str(valid);
+/// assert!(report.is_valid());
+/// ```
 pub fn validate_conllu_str(input: &str) -> ValidationReport {
     validate_conllu_str_with_options(input, &ValidationOptions::default())
 }

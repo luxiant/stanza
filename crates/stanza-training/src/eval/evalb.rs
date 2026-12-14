@@ -1,8 +1,8 @@
 //! Pure-Rust Evalb/Parseval constituency evaluator and PTB treebank I/O & statistics.
 //!
-//! Replaces Java CoreNLP `EvaluateExternalParser` (`rej:java-corenlp-bridge`) with a pure
+//! Replaces Java CoreNLP `EvaluateExternalParser` with a pure
 //! standard-library implementation of CoreNLP `TreeCollinizer` + `Evalb` + `CBEval` plus the
-//! PTB corpus I/O and 9 static statistics methods delegated from layer-2 (`DQ-33`, `DQ-44`).
+//! PTB corpus I/O and 9 static statistics methods delegated from layer-2.
 
 // DD:DQ-33 — Implements PTB treebank corpus I/O and TreebankStats delegated from layer-2 stanza-doc.
 // DD:DQ-44 — Consolidates parse_tree.py static corpus statistics into layer-8 TreebankStats.

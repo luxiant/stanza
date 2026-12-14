@@ -1,4 +1,4 @@
-//! Inference CLI subcommand (`stanza-resf run` / alias `stanza-resf annotate`) (`DQ-244`).
+//! Inference CLI subcommand (`stanza-resf run` / alias `stanza-resf annotate`).
 
 // DD:DQ-244 — Connects single-language and multilingual pipelines with streaming, parallel batch, and flat options.
 
@@ -16,7 +16,7 @@ use super::error::{CliError, CliExitCode, CliResult};
 use super::io::{read_input_text, write_json_output, write_output_text};
 use super::resources::{parse_package_spec, parse_processor_spec};
 
-/// Parses a single `--option <key=value>` entry according to `STOP-0` branch `5-A`:
+/// Parses a single `--option <key=value>` entry with typed value inference:
 /// `str:<raw>` forces a string; otherwise infers `Bool` -> `Int` -> finite `Float` -> `String`.
 pub(crate) fn parse_flat_option(raw: &str) -> CliResult<(String, ConfigValue)> {
     let Some((key, value)) = raw.split_once('=') else {

@@ -1,5 +1,5 @@
 #![deny(unsafe_code)]
-//! Unified `stanza-resf` CLI binary entry point (`DQ-240`, `DQ-241`, `DQ-261`).
+//! Unified `stanza-resf` CLI binary entry point.
 
 // DD:DQ-4 — Enforces deny(unsafe_code) at the CLI binary root.
 // DD:DQ-240 — Keeps src/bin/stanza-resf.rs as a thin entry point delegating to stanza_resf::cli.

@@ -56,6 +56,10 @@ edition.workspace = true
 version.workspace = true
 license.workspace = true
 
+[package.metadata.docs.rs]
+features = ["cli"]
+default-target = "x86_64-unknown-linux-gnu"
+
 [lints]
 workspace = true
 

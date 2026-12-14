@@ -1,4 +1,4 @@
-//! Pattern query, graph/tree rewriting, and UD enhancement subcommands (`stanza-resf query`) (`DQ-245`).
+//! Pattern query, graph/tree rewriting, and UD enhancement subcommands (`stanza-resf query`).
 
 // DD:DQ-245 — Exposes all six layer-7 stanza-query engines (tokensregex, semgrex, ssurgeon, tregex, tsurgeon, enhance).
 

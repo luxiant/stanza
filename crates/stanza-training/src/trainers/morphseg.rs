@@ -1,6 +1,6 @@
 //! Character-level BMES morphological segmentation trainer (`MorphSegTrainer`).
 //!
-//! Aligns with layer-6 `MorphSegModel` (`DQ-155`, `DQ-232`):
+//! Aligns with layer-6 `MorphSegModel`:
 //! - Reuses layer-6 canonical BMES utilities (`build_default_bmes_vocab`,
 //!   `encode_morphemes_to_bmes`) and deterministic `CharVocab` construction.
 //! - Extracts training/validation samples from layer-2 `Document` (`Sentence::words()`, strictly
@@ -45,7 +45,7 @@ use crate::trainers::common::{
 const DEFAULT_MORPHSEG_LR: f64 = 1e-3;
 const DEFAULT_MORPHSEG_GRAD_CLIP: f64 = 5.0;
 
-/// Primary validation metric monitored by [`MorphSegTrainer`] (`DQ-232`).
+/// Primary validation metric monitored by [`MorphSegTrainer`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -214,7 +214,7 @@ impl MorphSegTrainerConfig {
 }
 
 // DD:DQ-263 — Marks MorphSegExample #[non_exhaustive] while keeping MorphSegExample::new as constructor.
-/// One `(word, morphemes)` training or evaluation example (`DQ-232`).
+/// One `(word, morphemes)` training or evaluation example.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct MorphSegExample {
@@ -277,7 +277,7 @@ impl MorphSegExample {
     }
 }
 
-/// Dataset of validated `(word, morphemes)` examples (`DQ-232`).
+/// Dataset of validated `(word, morphemes)` examples.
 #[derive(Debug, Clone)]
 pub struct MorphSegDataset {
     examples: Vec<MorphSegExample>,
@@ -345,7 +345,7 @@ impl Dataset<MorphSegExample> for MorphSegDataset {
 }
 
 /// Builds a deterministic [`MultiVocab`] (`char` [`CharVocab`] + `tag` canonical BMES [`stanza_doc::vocab::Vocab`])
-/// for [`MorphSegModel`] (`DQ-232`).
+/// for [`MorphSegModel`].
 pub fn build_morphseg_vocab(
     examples: &[MorphSegExample],
     lang: &str,
@@ -499,7 +499,7 @@ impl EvalStep<MorphSegBatch> for TrainableMorphSeg {
     }
 }
 
-/// High-level character-level BMES morphological segmentation trainer (`DQ-232`).
+/// High-level character-level BMES morphological segmentation trainer.
 #[derive(Debug, Clone)]
 pub struct MorphSegTrainer {
     config: MorphSegTrainerConfig,

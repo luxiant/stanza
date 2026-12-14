@@ -28,7 +28,7 @@ pub fn chuliu_edmonds(scores: &[Vec<f64>]) -> Result<Vec<usize>> {
 }
 
 /// Finds the maximum spanning arborescence rooted at `0` with **exactly one** direct child of `0`
-/// (Universal Dependencies single-root constraint, `DQ-40`).
+/// (Universal Dependencies single-root constraint).
 ///
 /// Uses Stanojević & Cohen (2021) root-column reweighting generalized with
 /// `spread = (max_finite - min_finite).abs() + 1.0` so that:

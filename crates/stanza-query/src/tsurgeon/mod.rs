@@ -62,7 +62,7 @@ mod tests {
         assert_send_sync::<TsurgeonScript>();
     }
 
-    /// Offline parity tests matching all 16 OpenJDK 21 + CoreNLP v4.6.0 STOP-0 Tregex goldens (`TR1`..`TR16`).
+    /// Offline parity tests matching all 16 OpenJDK 21 + CoreNLP v4.6.0 reference Tregex goldens (`TR1`..`TR16`).
     #[test]
     fn tregex_corenlp_golden_parity_16_cases() {
         let t1 = Tree::from_ptb_str(
@@ -244,7 +244,7 @@ mod tests {
         out.map(|t| t.to_ptb_string())
     }
 
-    /// Offline parity tests matching all 21 OpenJDK 21 + CoreNLP v4.6.0 STOP-0 Tsurgeon goldens
+    /// Offline parity tests matching all 21 OpenJDK 21 + CoreNLP v4.6.0 reference Tsurgeon goldens
     /// (`TS1`..`TS19`) plus `delete` root `Ok(None)` fix and all 5 exception boundaries (`E1`..`E5`).
     #[test]
     fn tsurgeon_corenlp_golden_parity_21_cases_and_edge_bounds() {

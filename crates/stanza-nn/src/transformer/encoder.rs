@@ -3,7 +3,7 @@
 //! [`ContextualEmbedder`].
 //!
 //! Constructed purely from `stanza-nn` foundation layers (`Embedding`, `Linear`, `LayerNorm`,
-//! `Activation`, `Dropout`) with zero external tokenizer or transformer crates (`DQ-129`).
+//! `Activation`, `Dropout`) with zero external tokenizer or transformer crates.
 //! Registers canonical Hugging Face BERT/RoBERTa `state_dict` parameter paths:
 //! `embeddings.{word_embeddings, position_embeddings, token_type_embeddings, LayerNorm}` and
 //! `encoder.layer.{i}.{attention.self.{query, key, value}, attention.output.{dense, LayerNorm},
@@ -838,7 +838,7 @@ pub struct TokenizedSentence {
 }
 
 /// Pluggable, object-safe subword tokenizer boundary isolating `stanza-nn` from third-party
-/// tokenizer crates (`DQ-129`).
+/// tokenizer crates.
 pub trait SubwordTokenizer: Send + Sync {
     /// Converts a single pre-tokenized sentence into subword token IDs and word-to-subword spans.
     fn tokenize_sentence(&self, words: &[String]) -> Result<TokenizedSentence>;

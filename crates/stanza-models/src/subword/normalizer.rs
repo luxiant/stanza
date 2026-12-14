@@ -1,4 +1,4 @@
-//! Pure-Rust Hugging Face `tokenizer.json` normalizer pipeline (`DQ-149`).
+//! Pure-Rust Hugging Face `tokenizer.json` normalizer pipeline.
 
 // DD:DQ-149 — Implements Hugging Face Normalizer variants (BertNormalizer, Lowercase, Strip, Replace, Sequence) in pure Rust.
 
