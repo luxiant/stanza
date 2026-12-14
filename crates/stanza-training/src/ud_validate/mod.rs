@@ -1,11 +1,11 @@
 //! Extended Universal Dependencies CoNLL-U Level 1–5 validator.
 //!
-//! Delegates Level 1 and Level 2 structural validation to frozen layer-2 `stanza-doc::validate`,
+//! Delegates Level 1 and Level 2 structural validation to frozen layer-2 `stanza-resf-doc::validate`,
 //! then runs universal Level 3 checks and language-specific Level 4–5 checks backed by
 //! [`UdLanguageMetadata`] using official `udtools` kebab-case `testid` identifiers.
 
-// DD:DQ-39 — Delegates Level 1 and Level 2 checks to frozen layer-2 stanza-doc without modification.
-// DD:DQ-40 — Completes the O-1 Level 3-5 validation boundary in layer-8 stanza-training.
+// DD:DQ-39 — Delegates Level 1 and Level 2 checks to frozen layer-2 stanza-resf-doc without modification.
+// DD:DQ-40 — Completes the O-1 Level 3-5 validation boundary in layer-8 stanza-resf-training.
 // DD:DQ-199 — Reports missing required metadata and corrupt JSON schemas via StanzaError::Evaluation (E512).
 // DD:DQ-200 — Exposes no external concrete types and keeps all public types Send + Sync.
 // DD:DQ-212 — Consumes deferred item O-1 with UdLanguageMetadata and Level 1-5 validation entry points.
@@ -20,13 +20,13 @@ use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::conll::CoNLL;
-use stanza_doc::doc::Document;
-use stanza_doc::validate::{
+use stanza_resf_doc::conll::CoNLL;
+use stanza_resf_doc::doc::Document;
+use stanza_resf_doc::validate::{
     ValidationIssue, ValidationLevel, ValidationOptions, ValidationReport,
     validate_conllu_str_with_options, validate_document,
 };
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 pub use metadata::{UD_METADATA_FILES, UdFeatureSpec, UdLanguageMetadata};
 pub use rules::{UD_LEVEL3_TESTIDS, UD_LEVEL4_TESTIDS, UD_LEVEL5_TESTIDS};
@@ -69,7 +69,7 @@ impl fmt::Display for UdExtendedValidationLevel {
 pub struct UdExtendedValidationOptions {
     /// Highest UD validation level to execute (default: [`UdExtendedValidationLevel::Level5`]).
     pub max_level: UdExtendedValidationLevel,
-    /// Layer-2 structural validation options forwarded to `stanza-doc::validate`.
+    /// Layer-2 structural validation options forwarded to `stanza-resf-doc::validate`.
     pub base_options: ValidationOptions,
     /// When `true` (default), returns `StanzaError::Evaluation(E512)` if Level 4 or Level 5 is
     /// requested without corresponding populated metadata in [`UdLanguageMetadata`].
@@ -363,7 +363,7 @@ mod tests {
         fn new(label: &str) -> Self {
             let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "stanza-training-udval-{label}-{}-{seq}",
+                "stanza-resf-training-udval-{label}-{}-{seq}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).unwrap();

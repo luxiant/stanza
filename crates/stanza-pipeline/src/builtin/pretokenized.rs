@@ -3,9 +3,9 @@
 // DD:DQ-85 — Implements PretokenizedTokenizer and PretokenizedTokenizerFactory with UTF-8 char offsets.
 // DD:DQ-78 — Implements object-safe Send + Sync Processor and ProcessorFactory contracts.
 
-use stanza_doc::{Document, Sentence, Token, Word, WordId};
-use stanza_infra::constants::{ProcessorName, TOKENIZE};
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_doc::{Document, Sentence, Token, Word, WordId};
+use stanza_resf_infra::constants::{ProcessorName, TOKENIZE};
+use stanza_resf_infra::error::{Result, StanzaError};
 
 use crate::config::ProcessorConfig;
 use crate::context::ProcessorContext;
@@ -286,7 +286,7 @@ fn build_sentences_from_spans(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::TokenId;
+    use stanza_resf_doc::TokenId;
 
     fn assert_send_sync<T: Send + Sync>() {}
 

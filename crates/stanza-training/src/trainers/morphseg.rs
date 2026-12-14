@@ -18,18 +18,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Document;
-use stanza_doc::vocab::{CharVocab, MultiVocab, VocabEntry};
-use stanza_infra::{Result, StanzaError};
-use stanza_models::morphseg::{
+use stanza_resf_doc::Document;
+use stanza_resf_doc::vocab::{CharVocab, MultiVocab, VocabEntry};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::morphseg::{
     DEFAULT_MORPHSEG_BATCH_SIZE, DEFAULT_MORPHSEG_DELIMITER, MorphSegConfig, MorphSegModel,
     build_default_bmes_vocab, encode_morphemes_to_bmes,
 };
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::optim::GradClip;
-use stanza_nn::params::ParamStore;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode};
-use stanza_nn::weights::Checkpoint;
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::optim::GradClip;
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode};
+use stanza_resf_nn::weights::Checkpoint;
 
 use crate::dataset::{Batcher, DataLoader, DataLoaderConfig, Dataset, EpochDataLoader};
 use crate::engine::{
@@ -344,7 +344,7 @@ impl Dataset<MorphSegExample> for MorphSegDataset {
     }
 }
 
-/// Builds a deterministic [`MultiVocab`] (`char` [`CharVocab`] + `tag` canonical BMES [`stanza_doc::vocab::Vocab`])
+/// Builds a deterministic [`MultiVocab`] (`char` [`CharVocab`] + `tag` canonical BMES [`stanza_resf_doc::vocab::Vocab`])
 /// for [`MorphSegModel`].
 pub fn build_morphseg_vocab(
     examples: &[MorphSegExample],
@@ -738,10 +738,10 @@ impl MorphSegTrainer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::{Sentence, Token, Word, WordId};
-    use stanza_models::morphseg::MorphSegProcessor;
-    use stanza_nn::CheckpointLoadOptions;
-    use stanza_pipeline::Processor;
+    use stanza_resf_doc::{Sentence, Token, Word, WordId};
+    use stanza_resf_models::morphseg::MorphSegProcessor;
+    use stanza_resf_nn::CheckpointLoadOptions;
+    use stanza_resf_pipeline::Processor;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static MORPH_TEST_COUNTER: AtomicU64 = AtomicU64::new(1);

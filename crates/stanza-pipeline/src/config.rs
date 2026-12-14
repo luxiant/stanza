@@ -8,9 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::error::{Result, StanzaError};
-use stanza_resources::resolver::{IDENTITY_LEMMA_PACKAGE, ResolvedProcessor};
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::error::{Result, StanzaError};
+use stanza_resf_resources::resolver::{IDENTITY_LEMMA_PACKAGE, ResolvedProcessor};
 
 /// Strongly typed configuration value avoiding exposure of third-party dynamic value types.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -505,10 +505,10 @@ pub fn split_processor_options(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_resources::cache::ResourceCache;
-    use stanza_resources::config::DownloadMethod;
-    use stanza_resources::manifest::ResourceManifest;
-    use stanza_resources::resolver::{
+    use stanza_resf_resources::cache::ResourceCache;
+    use stanza_resf_resources::config::DownloadMethod;
+    use stanza_resf_resources::manifest::ResourceManifest;
+    use stanza_resf_resources::resolver::{
         PackageSpec, ProcessorSpec, ResourceRequest, resolve_pipeline_resources,
     };
 

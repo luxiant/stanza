@@ -3,7 +3,7 @@
 // DD:DQ-110 — Provides 7 non-exhaustive Activation variants with E404 validation.
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::tensor::Tensor;
 

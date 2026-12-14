@@ -5,7 +5,7 @@
 //! transformations (`UdEnhancer`, `SsurgeonRuleSet`, `TsurgeonScript`), and
 //! plain-text / checkpoint `Pretrain` conversion into canonical `safetensors`.
 
-// DD:DQ-216 — Establishes the prep module under layer-8 stanza-training.
+// DD:DQ-216 — Establishes the prep module under layer-8 stanza-resf-training.
 // DD:DQ-217 — Exposes deterministic corpus splitting, annotation stripping, and layer-7 query transforms.
 // DD:DQ-218 — Exposes plain-text and checkpoint Pretrain builders with filtering and L2 normalization.
 

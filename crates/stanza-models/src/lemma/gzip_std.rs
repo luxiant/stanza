@@ -4,7 +4,7 @@
 // DD:DQ-136 — Avoids adding external decompression crates by implementing pure-std RFC 1952+1951 Inflate.
 // DD:DQ-141 — Safely decompresses Stanza v1.15.1 dicts_version == 3 gzip+JSON lemma dictionaries with size and CRC32 guards.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Default maximum decompressed payload size permitted for a v3 gzip lemma dictionary (256 MiB).
 pub const DEFAULT_MAX_GZIP_OUTPUT_BYTES: usize = 256 * 1024 * 1024;

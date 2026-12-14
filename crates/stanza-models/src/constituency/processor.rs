@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
-use stanza_doc::Document;
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::CheckpointLoadOptions;
-use stanza_pipeline::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::CheckpointLoadOptions;
+use stanza_resf_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 
@@ -42,7 +42,7 @@ impl ConstituencyBackend {
         &self,
         tagged_sentences: &[Vec<(String, String)>],
         batch_size: usize,
-    ) -> Result<Vec<stanza_doc::Tree>> {
+    ) -> Result<Vec<stanza_resf_doc::Tree>> {
         match self {
             Self::Single(m) => m.parse_sentences(tagged_sentences, batch_size),
             Self::Ensemble(e) => e.parse_sentences(tagged_sentences, batch_size),
@@ -53,8 +53,8 @@ impl ConstituencyBackend {
 /// Neural constituency parsing processor (`name = "constituency"`).
 ///
 /// Supports both single-model and multi-checkpoint ensemble decoding, writes predicted trees
-/// via [`stanza_doc::Sentence::set_constituency`] (synchronizing `# constituency = <PTB>`
-/// CoNLL-U comments), leaves [`stanza_doc::Sentence::empty_words`] untouched, and batches
+/// via [`stanza_resf_doc::Sentence::set_constituency`] (synchronizing `# constituency = <PTB>`
+/// CoNLL-U comments), leaves [`stanza_resf_doc::Sentence::empty_words`] untouched, and batches
 /// across documents in [`Processor::bulk_process`].
 #[derive(Debug)]
 pub struct ConstituencyProcessor {

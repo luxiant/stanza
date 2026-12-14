@@ -3,7 +3,7 @@
 
 // DD:DQ-123 — Implements BasicAttention (4 upstream kinds), Seq2SeqEncoder, Seq2SeqDecoder, forward_train, decode_greedy, and deterministic decode_beam.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::layers::{Dropout, Embedding, InitStrategy, Linear};

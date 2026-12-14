@@ -2,7 +2,7 @@
 
 // DD:DQ-120 — Implements stateless BiLstm with PyTorch parameter keys, [i, f, g, o] gate order, variational rec_dropout, and PackedSequence support.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::layers::{Dropout, InitStrategy};

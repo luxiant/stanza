@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use stanza_doc::{Document, Sentence, Token, TokenId, Word, WordId};
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::{Result, StanzaError};
-use stanza_pipeline::{
+use stanza_resf_doc::{Document, Sentence, Token, TokenId, Word, WordId};
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 
@@ -470,7 +470,7 @@ impl ProcessorFactory for TokenizeProcessorFactory {
         let device = resolve_compute_device(ctx.device())?;
         let charlm_forward = if let Some(path) = forward_charlm_path(config)? {
             let cache = foundation_cache_from_context(ctx)?;
-            let opts = stanza_nn::CheckpointLoadOptions::new().with_device(device.clone());
+            let opts = stanza_resf_nn::CheckpointLoadOptions::new().with_device(device.clone());
             Some(cache.load_charlm(&path, &opts)?)
         } else {
             None

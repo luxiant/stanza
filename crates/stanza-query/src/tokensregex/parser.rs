@@ -2,7 +2,7 @@
 
 // DD:DQ-174 — Parses CoreNLP TokensRegex token and sequence syntax with 1-indexed E501 errors and strict Java-extension rejection.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::AttrKey;
 use crate::matcher::{RegexFlags, StringMatcher};

@@ -1,7 +1,7 @@
 //! Layer-7 pure-Rust pattern query, graph and tree rewriting, and UD enhancement
 //! engines for the `stanza-resf` workspace.
 //!
-//! `stanza-query` depends strictly on layers 1 and 2 (`stanza-infra`, `stanza-doc`) and
+//! `stanza-resf-query` depends strictly on layers 1 and 2 (`stanza-resf-infra`, `stanza-resf-doc`) and
 //! replaces Java CoreNLP query servers with offline, `Send + Sync` pure-Rust engines. Most
 //! users should depend on the top-level `stanza-resf` facade crate rather than this component
 //! directly.
@@ -20,10 +20,10 @@
 //! # Quick Start
 //!
 //! ```rust
-//! use stanza_doc::CoNLL;
-//! use stanza_query::SemgrexPattern;
+//! use stanza_resf_doc::CoNLL;
+//! use stanza_resf_query::SemgrexPattern;
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! let conllu = "\
 //! 1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_
 //! 2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_
@@ -38,7 +38,7 @@
 
 #![deny(unsafe_code)]
 
-// DD:DQ-170 — Organizes layer-7 stanza-query depending strictly on layers 1 and 2.
+// DD:DQ-170 — Organizes layer-7 stanza-resf-query depending strictly on layers 1 and 2.
 // DD:DQ-172 — Isolates the approved regex crate inside the matcher module without exposing third-party types.
 // DD:DQ-183 — Re-exports all stage-1 query-1 public types for top-level stanza facade exposure.
 // DD:DQ-186 — Completes layer-7 7-module architecture (adding tsurgeon and enhancer) without modifying frozen layers 1-6 or adding external crates.

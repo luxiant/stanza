@@ -5,8 +5,8 @@
 
 use std::fmt;
 
-use stanza_doc::Document;
-use stanza_infra::error::Result;
+use stanza_resf_doc::Document;
+use stanza_resf_infra::error::Result;
 
 use crate::config::ProcessorConfig;
 use crate::context::ProcessorContext;
@@ -31,10 +31,10 @@ use crate::requirements::Requirement;
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::Document;
-/// use stanza_pipeline::{IdentityLemmatizer, PretokenizedTokenizer, Processor};
+/// use stanza_resf_doc::Document;
+/// use stanza_resf_pipeline::{IdentityLemmatizer, PretokenizedTokenizer, Processor};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let mut doc = Document::with_text(Vec::new(), "Hello world");
 /// PretokenizedTokenizer::new().process(&mut doc)?;
 /// IdentityLemmatizer::new().process(&mut doc)?;
@@ -61,7 +61,7 @@ pub trait Processor: Send + Sync {
     ///
     /// # Errors
     ///
-    /// Returns a [`stanza_infra::StanzaError`] (typically [`stanza_infra::StanzaError::Processor`]
+    /// Returns a [`stanza_resf_infra::StanzaError`] (typically [`stanza_resf_infra::StanzaError::Processor`]
     /// with code `E303`) if processing fails.
     fn process(&self, doc: &mut Document) -> Result<()>;
 
@@ -98,7 +98,7 @@ pub trait Processor: Send + Sync {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_pipeline::{IdentityLemmatizerFactory, ProcessorFactory};
+/// use stanza_resf_pipeline::{IdentityLemmatizerFactory, ProcessorFactory};
 ///
 /// let factory = IdentityLemmatizerFactory;
 /// assert_eq!(factory.name(), "lemma");
@@ -125,7 +125,7 @@ pub trait ProcessorFactory: Send + Sync {
     ///
     /// # Errors
     ///
-    /// Returns [`stanza_infra::StanzaError::Config`] (`E005`) if conditional requirement options
+    /// Returns [`stanza_resf_infra::StanzaError::Config`] (`E005`) if conditional requirement options
     /// in `config` have invalid types.
     fn requires(&self, config: &ProcessorConfig) -> Result<Vec<Requirement>>;
 
@@ -133,14 +133,14 @@ pub trait ProcessorFactory: Send + Sync {
     ///
     /// # Errors
     ///
-    /// Returns [`stanza_infra::StanzaError::Config`] (`E005`) if configuration options are invalid.
+    /// Returns [`stanza_resf_infra::StanzaError::Config`] (`E005`) if configuration options are invalid.
     fn provides(&self, config: &ProcessorConfig) -> Result<Vec<Requirement>>;
 
     /// Builds a ready-to-run [`Processor`] instance using `config` and shared `ctx`.
     ///
     /// # Errors
     ///
-    /// Returns a [`stanza_infra::StanzaError`] if configuration validation or resource/model
+    /// Returns a [`stanza_resf_infra::StanzaError`] if configuration validation or resource/model
     /// initialization fails.
     fn build(&self, config: &ProcessorConfig, ctx: &ProcessorContext)
     -> Result<Box<dyn Processor>>;
@@ -168,8 +168,8 @@ impl fmt::Debug for dyn ProcessorFactory + '_ {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_infra::constants::ProcessorName;
-    use stanza_infra::error::StanzaError;
+    use stanza_resf_infra::constants::ProcessorName;
+    use stanza_resf_infra::error::StanzaError;
     use std::sync::Arc;
 
     fn assert_send_sync<T: Send + Sync>() {}

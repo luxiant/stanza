@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::tensor::Tensor;
@@ -1519,7 +1519,7 @@ mod tests {
             LayerMix, LayerMixMode, LoraConfig, LoraLinear, SubwordBatch, SubwordPoolingStrategy,
             TransformerConfig, TransformerEncoder, pool_subwords_to_words,
         };
-        use stanza_doc::vocab::CharVocab;
+        use stanza_resf_doc::vocab::CharVocab;
         use std::io::Cursor;
 
         let dev = ComputeDevice::cpu();

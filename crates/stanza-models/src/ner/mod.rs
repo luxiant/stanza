@@ -17,13 +17,13 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::vocab::{CharVocab, CompositeVocab, MultiVocab, Vocab, VocabEntry};
-    use stanza_doc::{Document, Sentence, Token, Word, WordId};
-    use stanza_nn::{
+    use stanza_resf_doc::vocab::{CharVocab, CompositeVocab, MultiVocab, Vocab, VocabEntry};
+    use stanza_resf_doc::{Document, Sentence, Token, Word, WordId};
+    use stanza_resf_nn::{
         Adam, CheckpointLoadOptions, ComputeDevice, DType, DeterministicRng, ExecutionMode,
         Optimizer, ParityReport, Pretrain, Tensor, Tolerance, compare_tensor,
     };
-    use stanza_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
+    use stanza_resf_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
 
     static TEST_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -243,16 +243,16 @@ mod tests {
         let mut meta = orig_ckpt.metadata.clone();
         let mut vocab_val =
             crate::common::multi_vocab_to_checkpoint_value(orig_ckpt.vocab.as_ref().unwrap());
-        if let stanza_nn::CheckpointValue::Map(vmap) = &mut vocab_val
-            && let Some(stanza_nn::CheckpointValue::Map(k2c)) = vmap.get_mut("_key2class")
+        if let stanza_resf_nn::CheckpointValue::Map(vmap) = &mut vocab_val
+            && let Some(stanza_resf_nn::CheckpointValue::Map(k2c)) = vmap.get_mut("_key2class")
         {
             k2c.insert(
                 "word".to_string(),
-                stanza_nn::CheckpointValue::String("PretrainedWordVocab".to_string()),
+                stanza_resf_nn::CheckpointValue::String("PretrainedWordVocab".to_string()),
             );
         }
         meta.extras.insert("vocab".to_string(), vocab_val);
-        let mut nested_ckpt = stanza_nn::Checkpoint::new(orig_ckpt.format).with_metadata(meta);
+        let mut nested_ckpt = stanza_resf_nn::Checkpoint::new(orig_ckpt.format).with_metadata(meta);
         let mut remapped_count = 0usize;
         for (k, t) in &orig_ckpt.tensors {
             let new_k = if let Some(rest) = k.strip_prefix("taggerlstm.") {

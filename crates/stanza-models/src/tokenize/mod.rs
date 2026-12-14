@@ -17,9 +17,11 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::{Document, TokenId};
-    use stanza_nn::{ComputeDevice, DeterministicRng, ExecutionMode, Tolerance, compare_tensor};
-    use stanza_pipeline::{Processor, ProcessorConfig, ProcessorContext, ProcessorFactory};
+    use stanza_resf_doc::{Document, TokenId};
+    use stanza_resf_nn::{
+        ComputeDevice, DeterministicRng, ExecutionMode, Tolerance, compare_tensor,
+    };
+    use stanza_resf_pipeline::{Processor, ProcessorConfig, ProcessorContext, ProcessorFactory};
 
     use crate::common::TokenVocab;
 
@@ -71,8 +73,10 @@ mod tests {
         let model = build_small_tokenizer(true, Some(vec![1, 3]));
         let device = ComputeDevice::cpu();
         let ids =
-            stanza_nn::Tensor::from_slice_u32(&[2, 3, 4, 5, 2, 3, 0, 0], [2, 4], &device).unwrap();
-        let feats = stanza_nn::Tensor::zeros([2, 4, 5], stanza_nn::DType::F32, &device).unwrap();
+            stanza_resf_nn::Tensor::from_slice_u32(&[2, 3, 4, 5, 2, 3, 0, 0], [2, 4], &device)
+                .unwrap();
+        let feats =
+            stanza_resf_nn::Tensor::zeros([2, 4, 5], stanza_resf_nn::DType::F32, &device).unwrap();
         let lengths = [4usize, 2usize];
 
         let out_before = model

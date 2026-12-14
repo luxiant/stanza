@@ -31,13 +31,13 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::vocab::Vocab;
-    use stanza_doc::{Document, Sentence, Token, Tree, Word, WordId};
-    use stanza_nn::{
+    use stanza_resf_doc::vocab::Vocab;
+    use stanza_resf_doc::{Document, Sentence, Token, Tree, Word, WordId};
+    use stanza_resf_nn::{
         Adam, CheckpointLoadOptions, ComputeDevice, DType, DeterministicRng, ExecutionMode,
         Optimizer, ParityReport, Pretrain, Tensor, Tolerance, compare_tensor,
     };
-    use stanza_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
+    use stanza_resf_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
 
     static TEST_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -324,19 +324,19 @@ mod tests {
         let mut top = ckpt.metadata.extras.clone();
         top.insert(
             "config".to_string(),
-            stanza_nn::CheckpointValue::Map(ckpt.metadata.config.clone()),
+            stanza_resf_nn::CheckpointValue::Map(ckpt.metadata.config.clone()),
         );
         let zip_pt = dir.join("const_zip.pt");
         let legacy_pt = dir.join("const_legacy.pt");
         crate::common::pt_test_helpers::write_zip_pt(&zip_pt, "params", &ckpt.tensors, &top);
         crate::common::pt_test_helpers::write_legacy_pt(&legacy_pt, "params", &ckpt.tensors, &top);
         assert_eq!(
-            stanza_nn::detect_checkpoint_format(&zip_pt).unwrap(),
-            stanza_nn::CheckpointFormat::PytorchZip
+            stanza_resf_nn::detect_checkpoint_format(&zip_pt).unwrap(),
+            stanza_resf_nn::CheckpointFormat::PytorchZip
         );
         assert_eq!(
-            stanza_nn::detect_checkpoint_format(&legacy_pt).unwrap(),
-            stanza_nn::CheckpointFormat::PyTorchLegacy
+            stanza_resf_nn::detect_checkpoint_format(&legacy_pt).unwrap(),
+            stanza_resf_nn::CheckpointFormat::PyTorchLegacy
         );
         for (label, pt_path) in [("zip_pt", &zip_pt), ("legacy_pt", &legacy_pt)] {
             let loaded_pt = ConstituencyModel::load(
@@ -466,13 +466,14 @@ mod tests {
         // Simulated `.pt` ensemble with model_type == ENSEMBLE and no extracted models.0.* tensors.
         let dev = ComputeDevice::cpu();
         let pretrain = make_pretrain(&dev);
-        let mut meta = stanza_nn::CheckpointMetadata::new();
+        let mut meta = stanza_resf_nn::CheckpointMetadata::new();
         meta.extras.insert(
             "model_type".to_string(),
-            stanza_nn::CheckpointValue::String("ENSEMBLE".to_string()),
+            stanza_resf_nn::CheckpointValue::String("ENSEMBLE".to_string()),
         );
         let fake_pt_ens =
-            stanza_nn::Checkpoint::new(stanza_nn::CheckpointFormat::PytorchZip).with_metadata(meta);
+            stanza_resf_nn::Checkpoint::new(stanza_resf_nn::CheckpointFormat::PytorchZip)
+                .with_metadata(meta);
         assert_eq!(
             ConstituencyModel::from_checkpoint(
                 &fake_pt_ens,

@@ -11,8 +11,8 @@ use std::str::FromStr;
 use std::sync::{Arc, RwLock};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::error::{Result, StanzaError};
-use stanza_resources::resolver::ResolvedPipelineResources;
+use stanza_resf_infra::error::{Result, StanzaError};
+use stanza_resf_resources::resolver::ResolvedPipelineResources;
 
 type ExtensionMap = BTreeMap<TypeId, Arc<dyn Any + Send + Sync>>;
 
@@ -35,9 +35,9 @@ type ExtensionMap = BTreeMap<TypeId, Arc<dyn Any + Send + Sync>>;
 ///
 /// ```rust
 /// use std::str::FromStr;
-/// use stanza_pipeline::DeviceSpec;
+/// use stanza_resf_pipeline::DeviceSpec;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let spec = DeviceSpec::from_str("cpu")?;
 /// assert!(spec.is_cpu());
 /// # Ok(())

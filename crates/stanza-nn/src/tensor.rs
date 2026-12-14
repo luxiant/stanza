@@ -7,11 +7,11 @@ use std::collections::HashMap;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 
-/// Explicit tensor dimension descriptor owned by `stanza-nn`.
+/// Explicit tensor dimension descriptor owned by `stanza-resf-nn`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub struct Shape(Vec<usize>);
 
@@ -356,9 +356,9 @@ impl fmt::Debug for TensorId {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_nn::{ComputeDevice, DType, Tensor};
+/// use stanza_resf_nn::{ComputeDevice, DType, Tensor};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let dev = ComputeDevice::cpu();
 /// let zeros = Tensor::zeros(vec![2, 3], DType::F32, &dev)?;
 /// assert_eq!(zeros.dims(), vec![2, 3]);
@@ -751,7 +751,7 @@ impl Tensor {
             }
             DType::F16 | DType::BF16 => {
                 // Delegate 16-bit raw byte extraction to Candle's safetensors::View implementation
-                // without adding a direct `half` dependency to stanza-nn.
+                // without adding a direct `half` dependency to stanza-resf-nn.
                 Ok(safetensors::View::data(&cpu.inner).into_owned())
             }
         }

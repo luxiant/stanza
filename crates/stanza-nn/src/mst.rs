@@ -6,7 +6,7 @@
 
 // DD:DQ-124 — Implements pure-std Chu-Liu/Edmonds MST and single-root decoder with deterministic tie-breaking.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::tensor::Tensor;

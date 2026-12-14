@@ -16,12 +16,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{
+use stanza_resf_doc::vocab::{
     CharVocab, CompositeVocab, EMPTY_ID, MultiVocab, PAD_ID, UNK_ID, VOCAB_PREFIX_SIZE, Vocab,
     VocabEntry,
 };
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     BiLstm, CharLm, CharModelConfig, CharacterModel, Checkpoint, CheckpointFormat,
     CheckpointLoadOptions, CheckpointMetadata, CheckpointValue, ComputeDevice, ContextualEmbedder,
     CrfConfig, DeterministicRng, Dropout, Embedding, ExecutionMode, InitStrategy, Linear,
@@ -813,7 +813,7 @@ impl NerModel {
         let c0_base = self.taggerlstm_c_init.as_eval_tensor();
         let h0 = expand_batch_state(&h0_base, batch_size)?;
         let c0 = expand_batch_state(&c0_base, batch_size)?;
-        let init_state = stanza_nn::LstmState::new(h0, c0)?;
+        let init_state = stanza_resf_nn::LstmState::new(h0, c0)?;
 
         let (mut lstm_out, _) = self.taggerlstm.forward_padded_with_lengths(
             &x,

@@ -1661,15 +1661,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
-name = "stanza-doc"
+name = "stanza-resf"
 version = "1.0.0"
 dependencies = [
+ "clap",
  "serde",
- "stanza-infra",
+ "serde_json",
+ "stanza-resf-doc",
+ "stanza-resf-infra",
+ "stanza-resf-models",
+ "stanza-resf-nn",
+ "stanza-resf-pipeline",
+ "stanza-resf-query",
+ "stanza-resf-resources",
+ "stanza-resf-training",
+ "toml",
+ "tracing",
 ]
 
 [[package]]
-name = "stanza-infra"
+name = "stanza-resf-doc"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "stanza-resf-infra",
+]
+
+[[package]]
+name = "stanza-resf-infra"
 version = "1.0.0"
 dependencies = [
  "directories",
@@ -1681,93 +1700,74 @@ dependencies = [
 ]
 
 [[package]]
-name = "stanza-models"
+name = "stanza-resf-models"
 version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
- "stanza-doc",
- "stanza-infra",
- "stanza-nn",
- "stanza-pipeline",
- "stanza-resources",
+ "stanza-resf-doc",
+ "stanza-resf-infra",
+ "stanza-resf-nn",
+ "stanza-resf-pipeline",
+ "stanza-resf-resources",
 ]
 
 [[package]]
-name = "stanza-nn"
+name = "stanza-resf-nn"
 version = "1.0.0"
 dependencies = [
  "candle-core",
  "candle-nn",
  "safetensors",
  "serde",
- "stanza-doc",
- "stanza-infra",
+ "stanza-resf-doc",
+ "stanza-resf-infra",
  "zip",
 ]
 
 [[package]]
-name = "stanza-pipeline"
+name = "stanza-resf-pipeline"
 version = "1.0.0"
 dependencies = [
  "serde",
- "stanza-doc",
- "stanza-infra",
- "stanza-resources",
+ "stanza-resf-doc",
+ "stanza-resf-infra",
+ "stanza-resf-resources",
 ]
 
 [[package]]
-name = "stanza-query"
+name = "stanza-resf-query"
 version = "1.0.0"
 dependencies = [
  "regex",
  "serde",
- "stanza-doc",
- "stanza-infra",
+ "stanza-resf-doc",
+ "stanza-resf-infra",
 ]
 
 [[package]]
-name = "stanza-resf"
-version = "1.0.0"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "stanza-doc",
- "stanza-infra",
- "stanza-models",
- "stanza-nn",
- "stanza-pipeline",
- "stanza-query",
- "stanza-resources",
- "stanza-training",
- "toml",
- "tracing",
-]
-
-[[package]]
-name = "stanza-resources"
+name = "stanza-resf-resources"
 version = "1.0.0"
 dependencies = [
  "serde",
- "stanza-infra",
+ "stanza-resf-infra",
  "ureq",
  "zip",
 ]
 
 [[package]]
-name = "stanza-training"
+name = "stanza-resf-training"
 version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
- "stanza-doc",
- "stanza-infra",
- "stanza-models",
- "stanza-nn",
- "stanza-pipeline",
- "stanza-query",
- "stanza-resources",
+ "stanza-resf-doc",
+ "stanza-resf-infra",
+ "stanza-resf-models",
+ "stanza-resf-nn",
+ "stanza-resf-pipeline",
+ "stanza-resf-query",
+ "stanza-resf-resources",
  "tracing",
 ]
 

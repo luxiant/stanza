@@ -5,8 +5,8 @@
 
 use std::collections::BTreeMap;
 
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::Tensor;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::Tensor;
 
 /// Returns `true` when `tags` uses the basic (unprefixed) tagging scheme (no `B-`/`I-`/`S-`/`E-`).
 pub fn is_basic_scheme(tags: &[&str]) -> bool {

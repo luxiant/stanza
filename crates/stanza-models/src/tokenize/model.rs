@@ -13,8 +13,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     BiLstm, CharLm, Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata,
     CheckpointValue, ComputeDevice, Conv1d, Conv1dConfig, DeterministicRng, Dropout, Embedding,
     ExecutionMode, Linear, LstmConfig, ParamStore, Tensor, pack_padded_sequence,

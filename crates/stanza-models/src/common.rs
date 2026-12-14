@@ -8,12 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{
+use stanza_resf_doc::vocab::{
     CharVocab, CompositeVocab, EMPTY_ID, MultiVocab, PAD, UNK, VOCAB_PREFIX, Vocab, VocabEntry,
 };
-use stanza_infra::serde as infra_serde;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::serde as infra_serde;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata, CheckpointValue,
     ComputeDevice, DType, ParamStore, Tensor, load_checkpoint, save_checkpoint,
 };
@@ -1544,7 +1544,7 @@ pub fn cross_entropy_with_ignore_sum(
 /// Creates a 1-D `U32` index tensor from `usize` slice after checking bounds against `u32::MAX`.
 pub(crate) fn usize_slice_to_u32_tensor(
     values: &[usize],
-    shape: impl Into<stanza_nn::Shape>,
+    shape: impl Into<stanza_resf_nn::Shape>,
     device: &ComputeDevice,
 ) -> Result<Tensor> {
     let mut converted = Vec::with_capacity(values.len());
@@ -1757,7 +1757,7 @@ pub(crate) mod pt_test_helpers {
     use std::collections::BTreeMap;
     use std::path::Path;
 
-    use stanza_nn::{CheckpointValue, ComputeDevice, DType, Tensor};
+    use stanza_resf_nn::{CheckpointValue, ComputeDevice, DType, Tensor};
 
     fn push_binunicode(buf: &mut Vec<u8>, s: &str) {
         let bytes = s.as_bytes();

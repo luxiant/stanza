@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     AttentionKind, BasicAttention, BeamSearchConfig, BiLstm, Checkpoint, CheckpointFormat,
     CheckpointLoadOptions, CheckpointMetadata, CheckpointValue, ComputeDevice, DeterministicRng,
     Dropout, Embedding, ExecutionMode, InitStrategy, Linear, LstmConfig, Param, ParamStore,

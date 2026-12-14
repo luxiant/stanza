@@ -7,11 +7,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use stanza_doc::Document;
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::CheckpointLoadOptions;
-use stanza_pipeline::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::CheckpointLoadOptions;
+use stanza_resf_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 
@@ -20,7 +20,7 @@ use crate::morphseg::model::{DEFAULT_MORPHSEG_DELIMITER, MorphSegModel};
 
 /// Neural morphological segmentation processor (`name = "morphseg"`).
 ///
-/// Writes predicted morpheme lists to [`stanza_doc::Word::set_morphemes`] on regular words
+/// Writes predicted morpheme lists to [`stanza_resf_doc::Word::set_morphemes`] on regular words
 /// (`Sentence::words_mut()`) while leaving `Sentence::empty_words` untouched.
 #[derive(Debug)]
 pub struct MorphSegProcessor {
@@ -210,10 +210,10 @@ fn resolve_morphseg_model_path(config: &ProcessorConfig) -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::vocab::{CharVocab, MultiVocab, VocabEntry};
-    use stanza_doc::{Sentence, Token, Word, WordId};
-    use stanza_nn::{ComputeDevice, DeterministicRng};
-    use stanza_pipeline::{ConfigValue, DeviceSpec};
+    use stanza_resf_doc::vocab::{CharVocab, MultiVocab, VocabEntry};
+    use stanza_resf_doc::{Sentence, Token, Word, WordId};
+    use stanza_resf_nn::{ComputeDevice, DeterministicRng};
+    use stanza_resf_pipeline::{ConfigValue, DeviceSpec};
 
     use crate::morphseg::model::{MorphSegConfig, build_default_bmes_vocab};
 

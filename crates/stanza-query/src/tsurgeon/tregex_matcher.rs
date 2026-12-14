@@ -7,8 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Sentence, Tree};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::{Document, Sentence, Tree};
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::tree_index::{IndexedTree, TreeNodeId, ptb_basic_category, tree_node_by_path};
 use super::tregex_parser::{
@@ -120,15 +120,15 @@ pub(crate) struct RawTregexMatch {
 /// # Differences from Python Stanza (`v1.15.1`)
 ///
 /// Replaces Java CoreNLP `stanza.server.tregex` with a pure-Rust matcher operating directly on
-/// layer-2 [`stanza_doc::Tree`].
+/// layer-2 [`stanza_resf_doc::Tree`].
 ///
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::Tree;
-/// use stanza_query::TregexPattern;
+/// use stanza_resf_doc::Tree;
+/// use stanza_resf_query::TregexPattern;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let tree = Tree::from_ptb_str("(ROOT (S (NP (NNS Cats)) (VP (VBP sleep))))")?;
 /// let pat = TregexPattern::compile("NP < NNS")?;
 /// assert_eq!(pat.find_tree(&tree)?.len(), 1);

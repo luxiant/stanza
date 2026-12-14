@@ -13,14 +13,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{CharVocab, MultiVocab, Vocab, VocabEntry};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::charlm::{CHARLM_END, CHARLM_START, CharLm, CharLmConfig, CharLmDirection};
-use stanza_nn::device::{ComputeDevice, DType};
-use stanza_nn::optim::GradClip;
-use stanza_nn::params::ParamStore;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
-use stanza_nn::weights::{
+use stanza_resf_doc::vocab::{CharVocab, MultiVocab, Vocab, VocabEntry};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::charlm::{CHARLM_END, CHARLM_START, CharLm, CharLmConfig, CharLmDirection};
+use stanza_resf_nn::device::{ComputeDevice, DType};
+use stanza_resf_nn::optim::GradClip;
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
+use stanza_resf_nn::weights::{
     Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata, CheckpointValue,
 };
 

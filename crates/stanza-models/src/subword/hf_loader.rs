@@ -10,8 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     Activation, CheckpointLoadOptions, ComputeDevice, DType, DeterministicRng, ParamStore, Tensor,
     TensorKeyMapper, TransformerConfig, TransformerEncoder, load_checkpoint,
 };

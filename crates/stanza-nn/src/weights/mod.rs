@@ -17,8 +17,8 @@ use std::io::Read;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::MultiVocab;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::vocab::MultiVocab;
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::params::{LoadReport, ParamStore};
@@ -187,7 +187,7 @@ pub struct CheckpointInspection {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_nn::{Checkpoint, CheckpointFormat};
+/// use stanza_resf_nn::{Checkpoint, CheckpointFormat};
 ///
 /// let ckpt = Checkpoint::new(CheckpointFormat::SafetensorsBundle);
 /// assert!(ckpt.tensors.is_empty());
@@ -722,7 +722,7 @@ pub(crate) fn finalize_loaded_tensor(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::vocab::{Vocab, VocabEntry};
+    use stanza_resf_doc::vocab::{Vocab, VocabEntry};
     use std::io::Write;
     use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -1202,7 +1202,8 @@ mod tests {
 
         // Serde name consistency check for CheckpointFormat::PyTorchLegacy.
         let fmt_json =
-            stanza_infra::serde::to_json_string_pretty(&CheckpointFormat::PyTorchLegacy).unwrap();
+            stanza_resf_infra::serde::to_json_string_pretty(&CheckpointFormat::PyTorchLegacy)
+                .unwrap();
         assert_eq!(fmt_json.trim(), "\"pytorch_legacy\"");
 
         assert_eq!(

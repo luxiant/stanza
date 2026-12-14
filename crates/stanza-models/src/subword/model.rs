@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Parsed subword segmentation model from `tokenizer.json`'s `"model"` object.
 #[derive(Debug, Clone)]

@@ -18,7 +18,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::layers::{Dropout, InitStrategy, Linear};
 use crate::params::{LoadReport, Param, ParamScope, ParamStore};
@@ -391,9 +391,9 @@ impl LoraLinear {
 ///
 /// ```rust
 /// use std::collections::BTreeMap;
-/// use stanza_nn::{LoraAdapter, transformer::LoraConfig};
+/// use stanza_resf_nn::{LoraAdapter, transformer::LoraConfig};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let adapter = LoraAdapter::new(LoraConfig::default(), BTreeMap::new())?;
 /// assert!(adapter.tensors().is_empty());
 /// # Ok(())
@@ -545,7 +545,7 @@ impl LoraAdapter {
     }
 
     fn build_metadata(&self) -> Result<CheckpointMetadata> {
-        let config_json = stanza_infra::serde::to_json_string_pretty(&self.config)?;
+        let config_json = stanza_resf_infra::serde::to_json_string_pretty(&self.config)?;
         Ok(CheckpointMetadata::new()
             .with_model_kind("lora_adapter")
             .with_config_entry("rank", CheckpointValue::Int(self.config.rank as i64))
@@ -556,7 +556,7 @@ impl LoraAdapter {
 }
 
 /// Normalizes Hugging Face PEFT and Stanza `'bert_lora'` checkpoint keys into canonical
-/// `stanza-nn` paths (stripping `"bert_lora."`, `"base_model.model."`, and `".default."`).
+/// `stanza-resf-nn` paths (stripping `"bert_lora."`, `"base_model.model."`, and `".default."`).
 pub fn normalize_lora_key(raw: &str) -> String {
     // DD:DQ-130 — Auto-normalizes PEFT "base_model.model." prefix and ".default." segments on LoRA keys.
     let mut s = raw.to_string();
@@ -591,7 +591,7 @@ fn is_lora_tensor_key(key: &str) -> bool {
 
 fn extract_lora_config(ckpt: &Checkpoint) -> Result<LoraConfig> {
     if let Some(CheckpointValue::String(json)) = ckpt.metadata.extras.get("lora_config_json") {
-        let cfg: LoraConfig = stanza_infra::serde::from_json_str(json)
+        let cfg: LoraConfig = stanza_resf_infra::serde::from_json_str(json)
             .map_err(|err| StanzaError::checkpoint(format!("invalid lora_config_json: {err}")))?;
         cfg.validate()
             .map_err(|err| StanzaError::checkpoint(err.to_string()))?;

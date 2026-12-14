@@ -17,9 +17,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{PAD_ID, UNK_ID, VOCAB_PREFIX};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_doc::vocab::{PAD_ID, UNK_ID, VOCAB_PREFIX};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     BiLstm, CharLm, Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata,
     CheckpointValue, ComputeDevice, ContextualEmbedder, DType, DeterministicRng, Embedding,
     ExecutionMode, InitStrategy, Linear, LstmConfig, Param, ParamScope, ParamStore, Pretrain,

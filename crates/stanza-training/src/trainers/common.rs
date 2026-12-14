@@ -8,26 +8,28 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{CharVocab, CompositeVocab, Vocab, VocabEntry};
-use stanza_infra::{Result, StanzaError};
-use stanza_models::bridge::resolve_compute_device as bridge_resolve_device;
-use stanza_models::subword::{HfSubwordTokenizer, load_hf_transformer_config};
-use stanza_nn::device::{ComputeDevice, DType};
-use stanza_nn::optim::{ConstantLr, LinearWarmupCosineLr, LrScheduler, ReduceOnPlateauLr, StepLr};
-pub use stanza_nn::optim::{OptimizerConfig, ParamGroupRule, PlateauMode, build_optimizer};
-use stanza_nn::params::ParamStore;
-use stanza_nn::pretrain::Pretrain;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
-use stanza_nn::transformer::{
+use stanza_resf_doc::vocab::{CharVocab, CompositeVocab, Vocab, VocabEntry};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::bridge::resolve_compute_device as bridge_resolve_device;
+use stanza_resf_models::subword::{HfSubwordTokenizer, load_hf_transformer_config};
+use stanza_resf_nn::device::{ComputeDevice, DType};
+use stanza_resf_nn::optim::{
+    ConstantLr, LinearWarmupCosineLr, LrScheduler, ReduceOnPlateauLr, StepLr,
+};
+pub use stanza_resf_nn::optim::{OptimizerConfig, ParamGroupRule, PlateauMode, build_optimizer};
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::pretrain::Pretrain;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
+use stanza_resf_nn::transformer::{
     ContextualEmbedder, DEFAULT_SLIDING_WINDOW_OVERLAP, LayerMix, LayerMixMode, LoraConfig,
     SlidingWindowConfig, SubwordBatch, SubwordPoolingStrategy, SubwordTokenizer,
     TransformerEncoder, merge_window_embeddings, pool_subwords_to_words, split_into_windows,
 };
-use stanza_nn::weights::{
+use stanza_resf_nn::weights::{
     Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata, CheckpointValue,
     TensorKeyMapper, load_checkpoint,
 };
-use stanza_pipeline::DeviceSpec;
+use stanza_resf_pipeline::DeviceSpec;
 
 /// Default word frequency cutoff when a large [`Pretrain`] (`>= 5000` words) is supplied.
 pub const DEFAULT_WORD_CUTOFF: usize = 7;
@@ -648,7 +650,7 @@ pub fn build_lora_contextual_embedder(
 
 /// Exports trainable LoRA tensors from `lora_store` into a single-file `safetensors` [`Checkpoint`]
 /// with `lora_rank`, `lora_alpha`, `lora_dropout`, and `lora_target_modules` metadata so
-/// layer-6 `stanza_models::bridge::load_lora_adapter_from_path` loads `best/bert_lora.safetensors`
+/// layer-6 `stanza_resf_models::bridge::load_lora_adapter_from_path` loads `best/bert_lora.safetensors`
 /// directly.
 pub fn export_lora_checkpoint(
     lora_store: &ParamStore,
@@ -767,17 +769,17 @@ mod tests {
 
     #[test]
     fn layer6_internal_bug_fixes_allow_lemma_decoder_grads_and_charlm_dropout_training() {
-        use stanza_doc::vocab::{CharVocab, CompositeVocab, MultiVocab, Vocab, VocabEntry};
-        use stanza_models::common::{SEQ2SEQ_EOS_ID, SEQ2SEQ_SOS_ID, Seq2SeqVocab};
-        use stanza_models::depparse::{
+        use stanza_resf_doc::vocab::{CharVocab, CompositeVocab, MultiVocab, Vocab, VocabEntry};
+        use stanza_resf_models::common::{SEQ2SEQ_EOS_ID, SEQ2SEQ_SOS_ID, Seq2SeqVocab};
+        use stanza_resf_models::depparse::{
             DepparseConfig, DepparseGoldArc, DepparseModel, DepparseWordInput,
         };
-        use stanza_models::lemma::{LemmaConfig, LemmaModel};
-        use stanza_models::pos::{PosConfig, PosGoldTags, PosModel};
-        use stanza_nn::charlm::{CharLm, CharLmConfig, CharLmDirection};
-        use stanza_nn::device::DType;
-        use stanza_nn::params::ParamStore;
-        use stanza_nn::tensor::DeterministicRng;
+        use stanza_resf_models::lemma::{LemmaConfig, LemmaModel};
+        use stanza_resf_models::pos::{PosConfig, PosGoldTags, PosModel};
+        use stanza_resf_nn::charlm::{CharLm, CharLmConfig, CharLmDirection};
+        use stanza_resf_nn::device::DType;
+        use stanza_resf_nn::params::ParamStore;
+        use stanza_resf_nn::tensor::DeterministicRng;
         use std::collections::BTreeMap;
         use std::sync::Arc;
 
@@ -977,14 +979,14 @@ mod tests {
 
     #[test]
     fn frozen_eval_embedder_and_training_3_layer6_fixes_regression() {
-        use stanza_doc::Tree;
-        use stanza_doc::vocab::MultiVocab;
-        use stanza_models::constituency::{
+        use stanza_resf_doc::Tree;
+        use stanza_resf_doc::vocab::MultiVocab;
+        use stanza_resf_models::constituency::{
             ConstituencyConfig, ConstituencyModel, ConstituencyVocabs,
         };
-        use stanza_models::ner::{NerConfig, NerModel};
-        use stanza_models::sentiment::{ConvFilterSpec, SentimentConfig, SentimentModel};
-        use stanza_nn::{
+        use stanza_resf_models::ner::{NerConfig, NerModel};
+        use stanza_resf_models::sentiment::{ConvFilterSpec, SentimentConfig, SentimentModel};
+        use stanza_resf_nn::{
             CharLm, CharLmConfig, CharLmDirection, Pretrain, TransformerConfig, save_safetensors,
         };
 
@@ -1044,12 +1046,13 @@ mod tests {
         save_safetensors(
             dir.join("model.safetensors"),
             &base_store.export_tensors().unwrap(),
-            &stanza_nn::CheckpointMetadata::new(),
+            &stanza_resf_nn::CheckpointMetadata::new(),
         )
         .unwrap();
 
         // FrozenEvalEmbedder must succeed even in ExecutionMode::Train with dropout > 0.
-        let raw_frozen = stanza_models::load_transformer_embedder(&dir, Some(1), &dev).unwrap();
+        let raw_frozen =
+            stanza_resf_models::load_transformer_embedder(&dir, Some(1), &dev).unwrap();
         let wrapped_frozen = wrap_frozen_contextual_embedder(raw_frozen);
         let frozen_reps = wrapped_frozen
             .embed_sentences(

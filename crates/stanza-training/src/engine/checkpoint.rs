@@ -7,7 +7,7 @@
 //!   `EarlyStoppingState`, and deterministic `RngCursor`).
 
 // DD:DQ-68 — Uses same-filesystem temporary staging, Drop cleanup guard, sync_data, and atomic rename.
-// DD:DQ-106 — Reconstructs per-step DeterministicRng streams from persisted RngCursor without mutating stanza-nn.
+// DD:DQ-106 — Reconstructs per-step DeterministicRng streams from persisted RngCursor without mutating stanza-resf-nn.
 // DD:DQ-107 — Persists best/ and snapshot model weights in canonical safetensors bundle format.
 // DD:DQ-200 — Exposes no external concrete types and keeps all checkpoint types Send + Sync.
 // DD:DQ-204 — Implements TrainingCheckpointer, CheckpointingStrategy, and TrainingStateManifest.
@@ -19,11 +19,13 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::optim::{OptimizerState, SchedulerState};
-use stanza_nn::tensor::{DeterministicRng, RngSeed};
-use stanza_nn::weights::{Checkpoint, CheckpointLoadOptions, load_checkpoint, save_checkpoint};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::optim::{OptimizerState, SchedulerState};
+use stanza_resf_nn::tensor::{DeterministicRng, RngSeed};
+use stanza_resf_nn::weights::{
+    Checkpoint, CheckpointLoadOptions, load_checkpoint, save_checkpoint,
+};
 
 use super::early_stopping::{EarlyStoppingState, MetricDirection};
 
@@ -245,9 +247,9 @@ pub struct LoadedTrainingSnapshot {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_training::engine::{CheckpointingStrategy, MetricDirection, TrainingCheckpointer};
+/// use stanza_resf_training::engine::{CheckpointingStrategy, MetricDirection, TrainingCheckpointer};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let ckpt = TrainingCheckpointer::new(
 ///     "/tmp/stanza-run",
 ///     CheckpointingStrategy::KeepLastN { keep_last: 2 },
@@ -415,7 +417,7 @@ impl TrainingCheckpointer {
     ) -> Result<LoadedTrainingSnapshot> {
         let dir = snapshot_dir.as_ref();
         let manifest_path = dir.join(MANIFEST_FILENAME);
-        let manifest: TrainingStateManifest = stanza_infra::serde::read_json(&manifest_path)?;
+        let manifest: TrainingStateManifest = stanza_resf_infra::serde::read_json(&manifest_path)?;
         if manifest.schema_version != TRAINING_STATE_SCHEMA_VERSION {
             return Err(StanzaError::training(format!(
                 "unsupported training state manifest schema_version {} (expected {})",
@@ -527,7 +529,7 @@ impl TrainingCheckpointer {
                 let manifest_path = self.epoch_snapshot_dir(ep).join(MANIFEST_FILENAME);
                 if manifest_path.exists()
                     && let Ok(manifest) =
-                        stanza_infra::serde::read_json::<TrainingStateManifest>(&manifest_path)
+                        stanza_resf_infra::serde::read_json::<TrainingStateManifest>(&manifest_path)
                     && let Some(metric) = manifest.epoch_metric
                     && metric.is_finite()
                 {
@@ -640,7 +642,7 @@ fn write_json_file_atomic<T: Serialize>(target: &Path, value: &T) -> Result<()> 
     let tmp = parent.join(format!(".tmp-manifest-{pid}-{seq}.json"));
     let mut guard = TempFileCleanupGuard::new(tmp.clone());
 
-    let mut rendered = stanza_infra::serde::to_json_string_pretty(value)?;
+    let mut rendered = stanza_resf_infra::serde::to_json_string_pretty(value)?;
     rendered.push('\n');
 
     {
@@ -743,9 +745,9 @@ fn replace_dir_atomically(staging: &Path, target: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_nn::device::DType;
-    use stanza_nn::tensor::Tensor;
-    use stanza_nn::weights::{CheckpointFormat, CheckpointMetadata};
+    use stanza_resf_nn::device::DType;
+    use stanza_resf_nn::tensor::Tensor;
+    use stanza_resf_nn::weights::{CheckpointFormat, CheckpointMetadata};
 
     static TEST_SEQ: AtomicU64 = AtomicU64::new(1);
 
@@ -759,7 +761,7 @@ mod tests {
         fn new(label: &str) -> Self {
             let seq = TEST_SEQ.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "stanza-training-ckpt-{label}-{}-{seq}",
+                "stanza-resf-training-ckpt-{label}-{}-{seq}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).unwrap();

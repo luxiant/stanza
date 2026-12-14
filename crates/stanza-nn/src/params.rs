@@ -8,7 +8,7 @@ use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::tensor::{Shape, Tensor, TensorId};
@@ -214,9 +214,9 @@ impl LoadReport {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_nn::{ComputeDevice, DType, ParamStore};
+/// use stanza_resf_nn::{ComputeDevice, DType, ParamStore};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let store = ParamStore::new(ComputeDevice::cpu(), DType::F32);
 /// assert!(store.is_empty()?);
 /// # Ok(())

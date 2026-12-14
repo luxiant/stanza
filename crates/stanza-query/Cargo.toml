@@ -1,5 +1,5 @@
 [package]
-name = "stanza-query"
+name = "stanza-resf-query"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
@@ -20,7 +20,7 @@ include = [
 workspace = true
 
 [dependencies]
-stanza-infra.workspace = true
-stanza-doc.workspace = true
+stanza-resf-infra.workspace = true
+stanza-resf-doc.workspace = true
 serde.workspace = true
 regex.workspace = true

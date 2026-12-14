@@ -1,6 +1,6 @@
 //! Pure-Rust CoreNLP Tregex pattern query and Tsurgeon constituency tree rewriting engines.
 //!
-//! Operates directly on frozen 2-layer [`stanza_doc::Tree`] and [`stanza_doc::Sentence`]
+//! Operates directly on frozen 2-layer [`stanza_resf_doc::Tree`] and [`stanza_resf_doc::Sentence`]
 //! structures without any JVM or CoreNLP runtime dependency.
 
 // DD:DQ-186 — Adds layer-7 tsurgeon module depending strictly on layers 1 and 2 with zero new external crates.
@@ -35,7 +35,7 @@ pub use tsurgeon_parser::{
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::{CoNLL, Tree};
+    use stanza_resf_doc::{CoNLL, Tree};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

@@ -4,7 +4,7 @@
 //! Supports both modern PyTorch ZIP archives and legacy sequential containers
 //! strictly through layer-5's non-executing whitelist loader, writes
 //! output files/bundles atomically via staging paths, and optionally reloads every written
-//! artifact via `stanza_nn::load_checkpoint` to assert exact key, shape, dtype, and numerical parity.
+//! artifact via `stanza_resf_nn::load_checkpoint` to assert exact key, shape, dtype, and numerical parity.
 
 // DD:DQ-235 — Implements batch .pt/.pth to safetensors conversion with atomic writes and round-trip parity verification.
 
@@ -12,8 +12,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     Checkpoint, CheckpointFormat, CheckpointLoadOptions, Tolerance, compare_tensor,
     detect_checkpoint_format, load_checkpoint, save_checkpoint,
 };
@@ -519,9 +519,9 @@ fn collect_pt_files_sorted(root: &Path) -> Result<Vec<PathBuf>> {
 /// # Examples
 ///
 /// ```rust,no_run
-/// use stanza_training::{BatchConvertConfig, batch_convert_directory};
+/// use stanza_resf_training::{BatchConvertConfig, batch_convert_directory};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let cfg = BatchConvertConfig::new();
 /// let report = batch_convert_directory("models_pt", "models_safetensors", &cfg)?;
 /// assert!(report.failures.is_empty());
@@ -608,7 +608,7 @@ pub fn batch_convert_directory(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_nn::{CheckpointValue, ComputeDevice, DType, Tensor};
+    use stanza_resf_nn::{CheckpointValue, ComputeDevice, DType, Tensor};
     use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicU64, Ordering};
 

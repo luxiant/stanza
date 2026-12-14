@@ -3,7 +3,7 @@
 
 // DD:DQ-187 — Projects frozen layer-2 Tree into a preorder dense array with O(1) parent, child, and leaf-span lookup.
 
-use stanza_doc::Tree;
+use stanza_resf_doc::Tree;
 
 /// 0-based preorder identifier of a node inside an [`IndexedTree`].
 pub(crate) type TreeNodeId = usize;

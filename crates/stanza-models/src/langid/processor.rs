@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
-use stanza_doc::Document;
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::CheckpointLoadOptions;
-use stanza_pipeline::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::CheckpointLoadOptions;
+use stanza_resf_pipeline::{
     ConfigValue, Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 
@@ -227,8 +227,8 @@ fn read_max_seq_length_alias(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_nn::{ComputeDevice, DeterministicRng};
-    use stanza_pipeline::DeviceSpec;
+    use stanza_resf_nn::{ComputeDevice, DeterministicRng};
+    use stanza_resf_pipeline::DeviceSpec;
     use std::collections::BTreeMap;
 
     use crate::langid::model::{LANGID_PAD_TOKEN, LANGID_UNK_TOKEN, LangIdConfig};

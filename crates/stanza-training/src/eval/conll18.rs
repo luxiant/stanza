@@ -15,9 +15,9 @@ use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::conll::{CoNLL, ConllWriteOptions};
-use stanza_doc::doc::Document;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::conll::{CoNLL, ConllWriteOptions};
+use stanza_resf_doc::doc::Document;
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::ScoreMetrics;
 

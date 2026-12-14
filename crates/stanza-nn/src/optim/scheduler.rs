@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Serializable learning-rate scheduler state supporting deterministic checkpoint round-trip.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -27,13 +27,13 @@ pub struct SchedulerState {
 impl SchedulerState {
     /// Serializes this scheduler state to deterministic pretty-printed JSON.
     pub fn to_json_string_pretty(&self) -> Result<String> {
-        stanza_infra::serde::to_json_string_pretty(self)
+        stanza_resf_infra::serde::to_json_string_pretty(self)
             .map_err(|err| StanzaError::optimizer(err.to_string()))
     }
 
     /// Deserializes a [`SchedulerState`] from JSON.
     pub fn from_json_str(json: &str) -> Result<Self> {
-        stanza_infra::serde::from_json_str(json)
+        stanza_resf_infra::serde::from_json_str(json)
             .map_err(|err| StanzaError::optimizer(err.to_string()))
     }
 }

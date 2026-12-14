@@ -13,7 +13,7 @@ use std::fmt;
 use std::path::Path;
 use std::sync::{Arc, Mutex, RwLock};
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::charlm::CharLm;
 use crate::device::{ComputeDevice, DeviceKind};
@@ -235,9 +235,9 @@ struct FoundationCacheInner {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_nn::FoundationCache;
+/// use stanza_resf_nn::FoundationCache;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let cache = FoundationCache::new();
 /// let stats = cache.stats()?;
 /// assert_eq!(stats.pretrain_entries, 0);
@@ -385,7 +385,7 @@ mod tests {
     use super::*;
     use crate::device::DType;
     use crate::tensor::Tensor;
-    use stanza_doc::vocab::Vocab;
+    use stanza_resf_doc::vocab::Vocab;
     use std::sync::Barrier;
     use std::sync::atomic::{AtomicUsize, Ordering};
 

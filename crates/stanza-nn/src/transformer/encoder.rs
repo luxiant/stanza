@@ -2,7 +2,7 @@
 //! boundary with offline [`VocabSubwordTokenizer`], and [`TransformerEmbedder`] implementing
 //! [`ContextualEmbedder`].
 //!
-//! Constructed purely from `stanza-nn` foundation layers (`Embedding`, `Linear`, `LayerNorm`,
+//! Constructed purely from `stanza-resf-nn` foundation layers (`Embedding`, `Linear`, `LayerNorm`,
 //! `Activation`, `Dropout`) with zero external tokenizer or transformer crates.
 //! Registers canonical Hugging Face BERT/RoBERTa `state_dict` parameter paths:
 //! `embeddings.{word_embeddings, position_embeddings, token_type_embeddings, LayerNorm}` and
@@ -17,7 +17,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::ComputeDevice;
 use crate::layers::{Activation, Dropout, Embedding, InitStrategy, LayerNorm, Linear};
@@ -837,7 +837,7 @@ pub struct TokenizedSentence {
     pub word_spans: Vec<Range<usize>>,
 }
 
-/// Pluggable, object-safe subword tokenizer boundary isolating `stanza-nn` from third-party
+/// Pluggable, object-safe subword tokenizer boundary isolating `stanza-resf-nn` from third-party
 /// tokenizer crates.
 pub trait SubwordTokenizer: Send + Sync {
     /// Converts a single pre-tokenized sentence into subword token IDs and word-to-subword spans.

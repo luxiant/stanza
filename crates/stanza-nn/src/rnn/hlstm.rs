@@ -2,7 +2,7 @@
 
 // DD:DQ-120 — Implements Dozat/Stanza additive residual HighwayLstm with lstm.{l}, highway.{l}, and gate.{l} keys.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::layers::{Activation, Dropout, InitStrategy, Linear};
 use crate::params::ParamScope;

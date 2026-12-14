@@ -6,7 +6,7 @@
 // DD:DQ-32 — Interleaves empty nodes in canonical order (including inside MWT ranges) across to_dict and from_dict.
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::coref::CorefAttachment;
 use super::id::{TokenId, WordId};
@@ -476,12 +476,12 @@ impl Document {
 
     /// Serializes this document's dictionary representation into deterministic pretty-printed JSON.
     pub fn to_json_string_pretty(&self) -> Result<String> {
-        stanza_infra::serde::to_json_string_pretty(&self.to_dict())
+        stanza_resf_infra::serde::to_json_string_pretty(&self.to_dict())
     }
 
     /// Deserializes a [`Document`] from a JSON string representing a [`DocumentDict`].
     pub fn from_json_str(s: &str) -> Result<Self> {
-        let dict: DocumentDict = stanza_infra::serde::from_json_str(s)?;
+        let dict: DocumentDict = stanza_resf_infra::serde::from_json_str(s)?;
         Self::from_dict(dict)
     }
 }
@@ -648,7 +648,7 @@ mod tests {
     fn span_to_dict_serializes_all_four_keys_including_null_offsets() {
         let span = Span::new("Stanford", "ORG", None, None, 0..1);
         let dict = span.to_dict();
-        let json = stanza_infra::serde::to_json_string_pretty(&dict).unwrap();
+        let json = stanza_resf_infra::serde::to_json_string_pretty(&dict).unwrap();
         assert!(json.contains("\"text\": \"Stanford\""));
         assert!(json.contains("\"type\": \"ORG\""));
         assert!(json.contains("\"start_char\": null"));

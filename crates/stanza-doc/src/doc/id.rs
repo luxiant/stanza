@@ -7,7 +7,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Identifier for a CoNLL-U token row or flat dictionary entry.
 ///
@@ -434,11 +434,11 @@ mod tests {
         words.sort();
         assert_eq!(words, vec![w0, w1, w1_1, w1_2, w2]);
 
-        let encoded = stanza_infra::serde::to_json_string_pretty(&words).unwrap();
-        let decoded: Vec<WordId> = stanza_infra::serde::from_json_str(&encoded).unwrap();
+        let encoded = stanza_resf_infra::serde::to_json_string_pretty(&words).unwrap();
+        let decoded: Vec<WordId> = stanza_resf_infra::serde::from_json_str(&encoded).unwrap();
         assert_eq!(decoded, words);
 
-        let from_int: WordId = stanza_infra::serde::from_json_str("5").unwrap();
+        let from_int: WordId = stanza_resf_infra::serde::from_json_str("5").unwrap();
         assert_eq!(from_int, WordId::single(5).unwrap());
 
         assert!(WordId::single(0).is_err());

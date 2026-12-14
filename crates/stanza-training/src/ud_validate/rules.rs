@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use stanza_doc::doc::{Sentence, Word, WordId};
+use stanza_resf_doc::doc::{Sentence, Word, WordId};
 
 use super::metadata::UdLanguageMetadata;
 use super::{UdExtendedValidationIssue, UdExtendedValidationLevel};

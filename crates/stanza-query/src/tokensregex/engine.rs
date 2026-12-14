@@ -5,7 +5,7 @@
 
 // DD:DQ-175 — Executes TokensRegex over regular syntactic words with zero-width loop prevention and max_steps E502 guard.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::{SentenceView, WordView};
 

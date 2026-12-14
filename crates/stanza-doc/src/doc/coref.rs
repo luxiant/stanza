@@ -5,7 +5,7 @@
 // DD:DQ-32 — Defines CorefWordIndex for zero-anaphora nodes and omits false boolean flags in CorefAttachment JSON.
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Word position inside a sentence for a [`CorefMention`].
 ///
@@ -280,14 +280,14 @@ mod tests {
     #[test]
     fn coref_attachment_json_omits_false_flags_and_roundtrips() {
         let attachment = CorefAttachment::new(0, "Barack Obama", true, false, true);
-        let json = stanza_infra::serde::to_json_string_pretty(&attachment).unwrap();
+        let json = stanza_resf_infra::serde::to_json_string_pretty(&attachment).unwrap();
         assert!(json.contains("\"index\": 0"));
         assert!(json.contains("\"representative_text\": \"Barack Obama\""));
         assert!(json.contains("\"is_start\": true"));
         assert!(json.contains("\"is_representative\": true"));
         assert!(!json.contains("is_end"));
 
-        let decoded: CorefAttachment = stanza_infra::serde::from_json_str(&json).unwrap();
+        let decoded: CorefAttachment = stanza_resf_infra::serde::from_json_str(&json).unwrap();
         assert_eq!(decoded, attachment);
     }
 

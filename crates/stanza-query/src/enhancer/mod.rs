@@ -4,7 +4,7 @@
 //! Enhanced UD directed multi-graphs (`Word::deps` and gapping `Sentence::empty_words`)
 //! without any JVM or CoreNLP runtime dependency.
 
-// DD:DQ-186 — Completes layer-7 stanza-query 7-module architecture with zero new external crates and untouched frozen layers 1-6.
+// DD:DQ-186 — Completes layer-7 stanza-resf-query 7-module architecture with zero new external crates and untouched frozen layers 1-6.
 // DD:DQ-192 — Exposes immutable Send + Sync UdEnhancer implementing the 5-stage Enhanced UD conversion pipeline.
 // DD:DQ-193 — Exposes EnhancerLanguageRules with built-in universal/en/zh profiles, custom injection, and Level-2 write-back.
 // DD:DQ-194 — Exposes UdEnhancerOptions, UdEnhancerSentenceReport, UdEnhancerDocResult, compiled UdEnhancer, and process_doc convenience APIs.
@@ -14,8 +14,8 @@ mod engine;
 mod rules;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Sentence};
-use stanza_infra::Result;
+use stanza_resf_doc::{Document, Sentence};
+use stanza_resf_infra::Result;
 
 use crate::matcher::{RegexFlags, StringMatcher};
 
@@ -290,9 +290,9 @@ impl UdEnhancerDocResult {
 ///
 /// # Errors
 ///
-/// [`UdEnhancer::for_language`] returns [`stanza_infra::StanzaError::QueryParse`] (`E501`) under strict mode
-/// for unregistered languages; enhancement returns [`stanza_infra::StanzaError::QueryExec`] (`E502`) or
-/// [`stanza_infra::StanzaError::Document`] (`E101`) if post-validation is enabled and fails.
+/// [`UdEnhancer::for_language`] returns [`stanza_resf_infra::StanzaError::QueryParse`] (`E501`) under strict mode
+/// for unregistered languages; enhancement returns [`stanza_resf_infra::StanzaError::QueryExec`] (`E502`) or
+/// [`stanza_resf_infra::StanzaError::Document`] (`E101`) if post-validation is enabled and fails.
 ///
 /// # Thread Safety
 ///
@@ -306,10 +306,10 @@ impl UdEnhancerDocResult {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::CoNLL;
-/// use stanza_query::UdEnhancer;
+/// use stanza_resf_doc::CoNLL;
+/// use stanza_resf_query::UdEnhancer;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
 /// let doc = CoNLL::conll2doc(conllu)?;
 /// let enhancer = UdEnhancer::for_language("en")?;
@@ -351,7 +351,7 @@ impl UdEnhancer {
 
     /// Compiles a [`UdEnhancer`] from explicit [`UdEnhancerOptions`].
     ///
-    /// Returns [`stanza_infra::StanzaError::QueryParse`] (`E501`) if `strict_language` rejects an
+    /// Returns [`stanza_resf_infra::StanzaError::QueryParse`] (`E501`) if `strict_language` rejects an
     /// unknown language or if the configured relative-pronoun regex is invalid or uses unsupported
     /// lookaround/backreference syntax.
     pub fn with_options(options: UdEnhancerOptions) -> Result<Self> {
@@ -487,7 +487,7 @@ pub fn process_doc_with_options(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::{CoNLL, ValidationLevel, ValidationOptions, WordId, validate_sentence};
+    use stanza_resf_doc::{CoNLL, ValidationLevel, ValidationOptions, WordId, validate_sentence};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

@@ -18,16 +18,16 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Document;
-use stanza_infra::{Result, StanzaError};
-use stanza_models::common::{SEQ2SEQ_EOS_ID, SEQ2SEQ_SOS_ID, Seq2SeqVocab};
-use stanza_models::mwt::{MwtConfig, MwtModel, MwtProcessor};
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::optim::GradClip;
-use stanza_nn::params::ParamStore;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode};
-use stanza_nn::weights::Checkpoint;
-use stanza_pipeline::Processor;
+use stanza_resf_doc::Document;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::common::{SEQ2SEQ_EOS_ID, SEQ2SEQ_SOS_ID, Seq2SeqVocab};
+use stanza_resf_models::mwt::{MwtConfig, MwtModel, MwtProcessor};
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::optim::GradClip;
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode};
+use stanza_resf_nn::weights::Checkpoint;
+use stanza_resf_pipeline::Processor;
 
 use crate::dataset::{Batcher, DataLoader, DataLoaderConfig, Dataset, EpochDataLoader};
 use crate::engine::{
@@ -1108,7 +1108,7 @@ mod tests {
         // Reload best/ bundle and run through MwtProcessor.
         let reloaded = MwtModel::load(
             rep_full.best_bundle_dir.as_ref().unwrap(),
-            stanza_nn::device::ComputeDevice::cpu(),
+            stanza_resf_nn::device::ComputeDevice::cpu(),
         )
         .unwrap();
         let proc = MwtProcessor::new(Arc::new(reloaded));

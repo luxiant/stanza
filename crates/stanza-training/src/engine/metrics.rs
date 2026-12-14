@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Summary statistics recorded at the end of a single training epoch.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -422,7 +422,7 @@ mod tests {
         fn new(label: &str) -> Self {
             let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "stanza-training-metrics-{label}-{}-{seq}",
+                "stanza-resf-training-metrics-{label}-{}-{seq}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).unwrap();
@@ -492,7 +492,7 @@ mod tests {
         assert_eq!(lines.len(), 3);
         let parsed: Vec<TrainingEvent> = lines
             .iter()
-            .map(|l| stanza_infra::serde::from_json_str(l).unwrap())
+            .map(|l| stanza_resf_infra::serde::from_json_str(l).unwrap())
             .collect();
         assert_eq!(parsed, events);
     }

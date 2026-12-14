@@ -3,10 +3,10 @@
 // DD:DQ-85 — Implements IdentityLemmatizer and IdentityLemmatizerFactory copying surface text to lemma.
 // DD:DQ-78 — Implements object-safe Send + Sync Processor and ProcessorFactory contracts.
 
-use stanza_doc::Document;
-use stanza_infra::constants::{LEMMA, ProcessorName};
-use stanza_infra::error::Result;
-use stanza_resources::resolver::IDENTITY_LEMMA_PACKAGE;
+use stanza_resf_doc::Document;
+use stanza_resf_infra::constants::{LEMMA, ProcessorName};
+use stanza_resf_infra::error::Result;
+use stanza_resf_resources::resolver::IDENTITY_LEMMA_PACKAGE;
 
 use crate::config::ProcessorConfig;
 use crate::context::ProcessorContext;
@@ -130,7 +130,7 @@ impl ProcessorFactory for IdentityLemmatizerFactory {
 mod tests {
     use super::*;
     use crate::builtin::pretokenized::PretokenizedTokenizer;
-    use stanza_doc::{Sentence, Token, Word, WordId};
+    use stanza_resf_doc::{Sentence, Token, Word, WordId};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

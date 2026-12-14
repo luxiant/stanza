@@ -2,7 +2,7 @@
 
 // DD:DQ-119 — Implements PackedSequence, pack_padded_sequence, and pad_packed_sequence with strict E404 boundary checks.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::tensor::{Shape, Tensor};
 

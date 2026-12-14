@@ -11,7 +11,7 @@
 use std::sync::Arc;
 
 use regex::RegexBuilder;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Compilation options controlling how a regular expression is compiled by [`StringMatcher`].
 ///

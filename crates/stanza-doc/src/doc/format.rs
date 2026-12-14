@@ -4,7 +4,7 @@
 // DD:DQ-26 — Provides Sentence::dependencies() with safe root representation and pure format_* helpers.
 // DD:DQ-32 — Matches upstream v1.15.1 pretty_print and ('text', head_id, 'deprel') formatting contracts.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::id::WordId;
 use super::model::{Dependency, Document, Sentence, Span, Token, Word};

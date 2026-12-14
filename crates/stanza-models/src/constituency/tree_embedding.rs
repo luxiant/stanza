@@ -11,9 +11,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Tree;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_doc::Tree;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     CharLm, Checkpoint, CheckpointValue, ComputeDevice, ContextualEmbedder, DeterministicRng,
     ExecutionMode, Linear, ParamScope, ParamStore, Pretrain, Tensor,
 };

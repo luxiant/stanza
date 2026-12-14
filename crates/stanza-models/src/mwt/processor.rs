@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use stanza_doc::{Document, Token, TokenId, Word, WordId};
-use stanza_infra::Result;
-use stanza_infra::constants::ProcessorName;
-use stanza_pipeline::{
+use stanza_resf_doc::{Document, Token, TokenId, Word, WordId};
+use stanza_resf_infra::Result;
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 

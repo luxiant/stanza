@@ -1,11 +1,11 @@
 //! Constituency parse tree (`Tree`) and pure-`std` Penn Treebank (PTB) S-expression codec.
 //!
 //! Provides a single-ownership, `Send + Sync` constituency tree representation
-//! decoupled from parser transition logic (`stanza-models`), tree transformation
-//! engines (`stanza-query`), and treebank evaluation scripts (`stanza-training`).
+//! decoupled from parser transition logic (`stanza-resf-models`), tree transformation
+//! engines (`stanza-resf-query`), and treebank evaluation scripts (`stanza-resf-training`).
 
 // DD:DQ-21 — Maintains Send + Sync value semantics without external concrete types in public APIs.
-// DD:DQ-33 — Places single-ownership Tree in layer-2 stanza-doc and delegates models/query/eval upward.
+// DD:DQ-33 — Places single-ownership Tree in layer-2 stanza-resf-doc and delegates models/query/eval upward.
 // DD:DQ-34 — Implements a pure-std PTB S-expression codec reporting 1-indexed line/column E103 errors.
 // DD:DQ-35 — Supports Sentence.constituency synchronization with # constituency comment escaping.
 // DD:DQ-44 — Fixes PTB implicit ROOT wrapping, leaf-only paren unescaping, no-trailing-newline pretty_print, and 6 pure Tree helpers.
@@ -15,7 +15,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Functional-tag delimiters stripped by [`Tree::simplify_labels`].
 const FUNCTIONAL_TAG_DELIMITERS: [char; 4] = ['-', '=', '#', '*'];
@@ -50,9 +50,9 @@ pub(crate) const CONSTITUENCY_NEWLINE_ESCAPE: &str = "*NL*";
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::Tree;
+/// use stanza_resf_doc::Tree;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let tree = Tree::from_ptb_str("(ROOT (S (NP (NNS Cats)) (VP (VBP sleep))))")?;
 /// assert_eq!(tree.label(), "ROOT");
 /// assert_eq!(tree.leaf_labels(), vec!["Cats", "sleep"]);

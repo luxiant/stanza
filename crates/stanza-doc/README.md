@@ -1,4 +1,4 @@
-# stanza-doc
+# stanza-resf-doc
 
 Layer 2 Universal Dependencies document hierarchy (`Document`, `Sentence`, `Token`, `Word`, `Span`, coreference chains), Penn Treebank constituency `Tree`, deterministic `Vocab` and `MultiVocab`, bidirectional CoNLL-U codec (`CoNLL`), and pure-Rust Level 1–2 validation for the [`stanza-resf`](https://github.com/luxiant/stanza) workspace.
 
@@ -8,13 +8,13 @@ Most users should depend on [`stanza-resf`](https://crates.io/crates/stanza-resf
 
 ```toml
 [dependencies]
-stanza-doc = "1.0"
+stanza-resf-doc = "1.0"
 ```
 
 ```rust
-use stanza_doc::{CoNLL, validate_conllu_str};
+use stanza_resf_doc::{CoNLL, validate_conllu_str};
 
-fn main() -> stanza_infra::Result<()> {
+fn main() -> stanza_resf_infra::Result<()> {
     let conllu = concat!(
         "# sent_id = 1\n",
         "# text = Dogs bark.\n",
@@ -31,6 +31,6 @@ fn main() -> stanza_infra::Result<()> {
 
 ## Documentation & License
 
-- API documentation: [docs.rs/stanza-doc](https://docs.rs/stanza-doc)
+- API documentation: [docs.rs/stanza-resf-doc](https://docs.rs/stanza-resf-doc)
 - Workspace repository: [github.com/luxiant/stanza](https://github.com/luxiant/stanza)
 - Licensed under Apache-2.0. See [LICENSE](../../LICENSE) for details.

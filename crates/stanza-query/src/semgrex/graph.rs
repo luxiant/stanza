@@ -12,9 +12,9 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::doc::{CorefAttachment, misc_get, misc_remove, misc_set, space_after_to_misc};
-use stanza_doc::{Sentence, Token, TokenId, Word, WordId};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::doc::{CorefAttachment, misc_get, misc_remove, misc_set, space_after_to_misc};
+use stanza_resf_doc::{Sentence, Token, TokenId, Word, WordId};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::{AttrKey, SentenceView, parse_feats_map};
 

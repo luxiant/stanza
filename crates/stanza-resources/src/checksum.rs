@@ -17,7 +17,7 @@ use std::fs::File;
 use std::io::{self, Read, Write};
 use std::path::Path;
 
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::error::{Result, StanzaError};
 
 /// Length of a raw MD5 digest in bytes.
 pub const MD5_DIGEST_LEN: usize = 16;

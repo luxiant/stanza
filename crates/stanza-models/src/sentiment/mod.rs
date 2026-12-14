@@ -16,13 +16,13 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::vocab::{PAD, UNK, Vocab};
-    use stanza_doc::{Document, Sentence, Token, Word, WordId};
-    use stanza_nn::{
+    use stanza_resf_doc::vocab::{PAD, UNK, Vocab};
+    use stanza_resf_doc::{Document, Sentence, Token, Word, WordId};
+    use stanza_resf_nn::{
         Adam, CheckpointLoadOptions, ComputeDevice, DType, DeterministicRng, ExecutionMode,
         Optimizer, ParityReport, Pretrain, Tensor, Tolerance, compare_tensor,
     };
-    use stanza_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
+    use stanza_resf_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
 
     static TEST_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -298,9 +298,9 @@ mod tests {
         use crate::constituency::{
             ConstituencyComposition, ConstituencyConfig, ConstituencyModel, ConstituencyVocabs,
         };
-        use stanza_doc::Tree;
-        use stanza_infra::constants::ProcessorName;
-        use stanza_pipeline::Requirement;
+        use stanza_resf_doc::Tree;
+        use stanza_resf_infra::constants::ProcessorName;
+        use stanza_resf_pipeline::Requirement;
 
         let dev = ComputeDevice::cpu();
         let pretrain = make_pretrain(&dev);
@@ -409,7 +409,7 @@ mod tests {
         let mut top = ckpt.metadata.extras.clone();
         top.insert(
             "config".to_string(),
-            stanza_nn::CheckpointValue::Map(ckpt.metadata.config.clone()),
+            stanza_resf_nn::CheckpointValue::Map(ckpt.metadata.config.clone()),
         );
         let zip_pt = dir.join("const_sent_zip.pt");
         let legacy_pt = dir.join("const_sent_legacy.pt");
@@ -537,7 +537,7 @@ mod tests {
         let mut scalar_ckpt = model.to_checkpoint().unwrap();
         scalar_ckpt.metadata.config.insert(
             "filter_channels".to_string(),
-            stanza_nn::CheckpointValue::Int(12),
+            stanza_resf_nn::CheckpointValue::Int(12),
         );
         let reloaded_scalar = SentimentModel::from_checkpoint(
             &scalar_ckpt,

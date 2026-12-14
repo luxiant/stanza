@@ -44,14 +44,14 @@ candle-nn = { version = "0.11", default-features = false }
 safetensors = "0.8"
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl", "unicode-gencat", "unicode-bool", "unicode-script"] }
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
-stanza-infra = { version = "1.0.0", path = "crates/stanza-infra" }
-stanza-doc = { version = "1.0.0", path = "crates/stanza-doc" }
-stanza-resources = { version = "1.0.0", path = "crates/stanza-resources" }
-stanza-pipeline = { version = "1.0.0", path = "crates/stanza-pipeline" }
-stanza-nn = { version = "1.0.0", path = "crates/stanza-nn" }
-stanza-models = { version = "1.0.0", path = "crates/stanza-models" }
-stanza-query = { version = "1.0.0", path = "crates/stanza-query" }
-stanza-training = { version = "1.0.0", path = "crates/stanza-training" }
+stanza-resf-infra = { version = "1.0.0", path = "crates/stanza-infra" }
+stanza-resf-doc = { version = "1.0.0", path = "crates/stanza-doc" }
+stanza-resf-resources = { version = "1.0.0", path = "crates/stanza-resources" }
+stanza-resf-pipeline = { version = "1.0.0", path = "crates/stanza-pipeline" }
+stanza-resf-nn = { version = "1.0.0", path = "crates/stanza-nn" }
+stanza-resf-models = { version = "1.0.0", path = "crates/stanza-models" }
+stanza-resf-query = { version = "1.0.0", path = "crates/stanza-query" }
+stanza-resf-training = { version = "1.0.0", path = "crates/stanza-training" }
 
 [package]
 name = "stanza-resf"
@@ -87,8 +87,8 @@ workspace = true
 [features]
 default = []
 cli = ["dep:clap", "dep:serde", "dep:serde_json", "dep:toml", "dep:tracing"]
-cuda = ["stanza-nn/cuda", "stanza-models/cuda", "stanza-training/cuda"]
-metal = ["stanza-nn/metal", "stanza-models/metal", "stanza-training/metal"]
+cuda = ["stanza-resf-nn/cuda", "stanza-resf-models/cuda", "stanza-resf-training/cuda"]
+metal = ["stanza-resf-nn/metal", "stanza-resf-models/metal", "stanza-resf-training/metal"]
 
 [[bin]]
 name = "stanza-resf"
@@ -106,11 +106,11 @@ serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
-stanza-infra.workspace = true
-stanza-doc.workspace = true
-stanza-resources.workspace = true
-stanza-pipeline.workspace = true
-stanza-nn.workspace = true
-stanza-models.workspace = true
-stanza-query.workspace = true
-stanza-training.workspace = true
+stanza-resf-infra.workspace = true
+stanza-resf-doc.workspace = true
+stanza-resf-resources.workspace = true
+stanza-resf-pipeline.workspace = true
+stanza-resf-nn.workspace = true
+stanza-resf-models.workspace = true
+stanza-resf-query.workspace = true
+stanza-resf-training.workspace = true

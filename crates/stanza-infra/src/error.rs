@@ -24,7 +24,7 @@ use std::path::PathBuf;
 /// # Examples
 ///
 /// ```rust
-/// use stanza_infra::{Result, StanzaError};
+/// use stanza_resf_infra::{Result, StanzaError};
 ///
 /// fn check_non_empty(value: &str) -> Result<&str> {
 ///     if value.is_empty() {
@@ -64,7 +64,7 @@ pub type Result<T> = std::result::Result<T, StanzaError>;
 /// # Examples
 ///
 /// ```rust
-/// use stanza_infra::StanzaError;
+/// use stanza_resf_infra::StanzaError;
 ///
 /// let err = StanzaError::invalid_input("lang", "empty language code");
 /// assert_eq!(err.code(), "E003");

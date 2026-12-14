@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Environment variable for the processed training data root (default: `"data"`).
 pub const ENV_DATA_ROOT: &str = "DATA_ROOT";
@@ -127,9 +127,9 @@ const DEFAULT_STANZA_EXTERN_DIR: &str = "extern_data";
 ///
 /// ```rust
 /// use std::path::PathBuf;
-/// use stanza_training::TrainingPaths;
+/// use stanza_resf_training::TrainingPaths;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let paths = TrainingPaths::resolve_with_env(|key| {
 ///     (key == "DATA_ROOT").then(|| "/tmp/stanza-data".to_string())
 /// })?;
@@ -332,7 +332,7 @@ impl TrainingPaths {
     /// Returns [`StanzaError::Serialization`] (`E002`) on invalid TOML or unknown keys, or
     /// [`StanzaError::Config`] (`E005`) if any configured path value is empty or whitespace-only.
     pub fn from_toml_str(input: &str) -> Result<Self> {
-        let partial: PartialTrainingPaths = stanza_infra::serde::from_toml_str(input)?;
+        let partial: PartialTrainingPaths = stanza_resf_infra::serde::from_toml_str(input)?;
         partial.into_paths()
     }
 
@@ -343,7 +343,7 @@ impl TrainingPaths {
     /// Returns [`StanzaError::Io`] (`E001`), [`StanzaError::Serialization`] (`E002`), or
     /// [`StanzaError::Config`] (`E005`).
     pub fn from_toml_file(path: impl AsRef<Path>) -> Result<Self> {
-        let partial: PartialTrainingPaths = stanza_infra::serde::read_toml(path.as_ref())?;
+        let partial: PartialTrainingPaths = stanza_resf_infra::serde::read_toml(path.as_ref())?;
         partial.into_paths()
     }
 
@@ -356,7 +356,7 @@ impl TrainingPaths {
     /// Returns [`StanzaError::Serialization`] (`E002`) on invalid JSON or unknown keys, or
     /// [`StanzaError::Config`] (`E005`) if any configured path value is empty or whitespace-only.
     pub fn from_json_str(input: &str) -> Result<Self> {
-        let partial: PartialTrainingPaths = stanza_infra::serde::from_json_str(input)?;
+        let partial: PartialTrainingPaths = stanza_resf_infra::serde::from_json_str(input)?;
         partial.into_paths()
     }
 
@@ -367,7 +367,7 @@ impl TrainingPaths {
     /// Returns [`StanzaError::Io`] (`E001`), [`StanzaError::Serialization`] (`E002`), or
     /// [`StanzaError::Config`] (`E005`).
     pub fn from_json_file(path: impl AsRef<Path>) -> Result<Self> {
-        let partial: PartialTrainingPaths = stanza_infra::serde::read_json(path.as_ref())?;
+        let partial: PartialTrainingPaths = stanza_resf_infra::serde::read_json(path.as_ref())?;
         partial.into_paths()
     }
 
@@ -781,7 +781,7 @@ mod tests {
         fn new(label: &str) -> Self {
             let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "stanza-training-paths-{label}-{}-{seq}",
+                "stanza-resf-training-paths-{label}-{}-{seq}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).unwrap();
@@ -917,7 +917,7 @@ mod tests {
         assert_eq!(from_toml.udbase, PathBuf::from("/work/ud"));
 
         let json_path = dir.path.join("paths.json");
-        let rendered = stanza_infra::serde::to_json_string_pretty(&from_toml).unwrap();
+        let rendered = stanza_resf_infra::serde::to_json_string_pretty(&from_toml).unwrap();
         fs::write(&json_path, rendered).unwrap();
         let from_json = TrainingPaths::from_json_file(&json_path).unwrap();
         assert_eq!(from_json, from_toml);

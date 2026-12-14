@@ -3,7 +3,7 @@
 // DD:DQ-99 — Adopts clean gradient clipping and precision-safe norm aggregation patterns inspired by Burn.
 // DD:DQ-113 — Provides GradClip (MaxNorm/MaxValue), clip_gradients, and GradAccumulator.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::tensor::{GradStore, Tensor};

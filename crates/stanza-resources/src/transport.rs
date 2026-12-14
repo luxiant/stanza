@@ -18,8 +18,8 @@ use std::io::{Read, Write};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::constants::CRATE_VERSION;
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::constants::CRATE_VERSION;
+use stanza_resf_infra::error::{Result, StanzaError};
 use ureq::config::RedirectAuthHeaders;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, Proxy, ResponseExt};

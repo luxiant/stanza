@@ -8,9 +8,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use stanza_doc::vocab::{VOCAB_PREFIX, Vocab};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::chuliu_edmonds_one_root;
+use stanza_resf_doc::vocab::{VOCAB_PREFIX, Vocab};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::chuliu_edmonds_one_root;
 
 /// Default maximum number of constraint-repair CLE rounds (`head_constraints.py`).
 pub const DEFAULT_MAX_CONSTRAINT_ITERATIONS: usize = 5;

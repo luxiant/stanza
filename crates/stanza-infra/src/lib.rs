@@ -1,7 +1,7 @@
 #![deny(unsafe_code)]
 //! Layer-1 foundational utilities for the `stanza-resf` workspace.
 //!
-//! `stanza-infra` defines the unified [`StanzaError`] and [`Result`] types, shared version and
+//! `stanza-resf-infra` defines the unified [`StanzaError`] and [`Result`] types, shared version and
 //! processor constants, platform-aware resource cache path resolution, deterministic JSON and
 //! TOML helpers, and subscriber-free tracing diagnostics. Most users should depend on the
 //! top-level `stanza-resf` facade crate rather than this component directly.
@@ -20,9 +20,9 @@
 //!
 //! ```rust
 //! use std::path::PathBuf;
-//! use stanza_infra::paths::{ENV_RESOURCES_DIR, resolve_resources_dir};
+//! use stanza_resf_infra::paths::{ENV_RESOURCES_DIR, resolve_resources_dir};
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! let dir = resolve_resources_dir(
 //! |key| (key == ENV_RESOURCES_DIR).then(|| "/tmp/stanza-models".to_string()),
 //! None,

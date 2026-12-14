@@ -7,11 +7,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use stanza_doc::Document;
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::CheckpointLoadOptions;
-use stanza_pipeline::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::CheckpointLoadOptions;
+use stanza_resf_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 

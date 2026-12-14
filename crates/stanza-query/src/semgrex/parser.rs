@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::AttrKey;
 use crate::matcher::{RegexFlags, StringMatcher};

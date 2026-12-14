@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
-use stanza_doc::Document;
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::CheckpointLoadOptions;
-use stanza_pipeline::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::CheckpointLoadOptions;
+use stanza_resf_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 
@@ -238,10 +238,10 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::validate::{ValidationLevel, ValidationOptions, validate_sentence};
-    use stanza_doc::vocab::{CharVocab, CompositeVocab, MultiVocab, Vocab, VocabEntry};
-    use stanza_doc::{Sentence, Token, TokenId, Word, WordId};
-    use stanza_nn::{
+    use stanza_resf_doc::validate::{ValidationLevel, ValidationOptions, validate_sentence};
+    use stanza_resf_doc::vocab::{CharVocab, CompositeVocab, MultiVocab, Vocab, VocabEntry};
+    use stanza_resf_doc::{Sentence, Token, TokenId, Word, WordId};
+    use stanza_resf_nn::{
         CharLm, CharLmConfig, CharLmDirection, ComputeDevice, DType, DeterministicRng, ParamStore,
         ParityReport, Pretrain, Tensor, Tolerance, compare_tensor,
     };
@@ -792,8 +792,8 @@ mod tests {
         .unwrap();
         let orig_ckpt = model.to_checkpoint().unwrap();
 
-        let mut nested_ckpt =
-            stanza_nn::Checkpoint::new(orig_ckpt.format).with_metadata(orig_ckpt.metadata.clone());
+        let mut nested_ckpt = stanza_resf_nn::Checkpoint::new(orig_ckpt.format)
+            .with_metadata(orig_ckpt.metadata.clone());
         if let Some(v) = orig_ckpt.vocab.clone() {
             nested_ckpt = nested_ckpt.with_vocab(v);
         }

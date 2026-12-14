@@ -14,7 +14,7 @@ use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Official UD metadata filenames recognized by [`UdLanguageMetadata::from_dir`].
 pub const UD_METADATA_FILES: [&str; 6] = [
@@ -79,7 +79,7 @@ impl UdFeatureSpec {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_training::UdLanguageMetadata;
+/// use stanza_resf_training::UdLanguageMetadata;
 ///
 /// let meta = UdLanguageMetadata::empty_for_lang("en");
 /// assert_eq!(meta.lang, "en");

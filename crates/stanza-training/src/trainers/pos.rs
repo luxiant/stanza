@@ -19,20 +19,20 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Document;
-use stanza_doc::vocab::{CompositeVocab, MultiVocab, Vocab, VocabEntry};
-use stanza_infra::{Result, StanzaError};
-use stanza_models::bridge::load_transformer_embedder;
-use stanza_models::pos::{PosConfig, PosGoldTags, PosModel, PosProcessor, TagColumnLink};
-use stanza_nn::charlm::CharLm;
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::optim::GradClip;
-use stanza_nn::params::ParamStore;
-use stanza_nn::pretrain::Pretrain;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode};
-use stanza_nn::transformer::{ContextualEmbedder, LoraConfig};
-use stanza_nn::weights::{Checkpoint, CheckpointLoadOptions, CheckpointValue};
-use stanza_pipeline::Processor;
+use stanza_resf_doc::Document;
+use stanza_resf_doc::vocab::{CompositeVocab, MultiVocab, Vocab, VocabEntry};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::bridge::load_transformer_embedder;
+use stanza_resf_models::pos::{PosConfig, PosGoldTags, PosModel, PosProcessor, TagColumnLink};
+use stanza_resf_nn::charlm::CharLm;
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::optim::GradClip;
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::pretrain::Pretrain;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode};
+use stanza_resf_nn::transformer::{ContextualEmbedder, LoraConfig};
+use stanza_resf_nn::weights::{Checkpoint, CheckpointLoadOptions, CheckpointValue};
+use stanza_resf_pipeline::Processor;
 
 use crate::dataset::{Batcher, DataLoader, DataLoaderConfig, Dataset, EpochDataLoader};
 use crate::engine::{
@@ -985,9 +985,9 @@ impl PosTrainer {
 mod tests {
     use std::io::Cursor;
 
-    use stanza_nn::charlm::CharLmDirection;
-    use stanza_nn::transformer::{TransformerConfig, TransformerEncoder};
-    use stanza_nn::weights::save_safetensors;
+    use stanza_resf_nn::charlm::CharLmDirection;
+    use stanza_resf_nn::transformer::{TransformerConfig, TransformerEncoder};
+    use stanza_resf_nn::weights::save_safetensors;
 
     use super::*;
     use crate::prep::{PretrainBuildConfig, build_pretrain_from_reader, load_conllu_corpus_str};
@@ -1062,11 +1062,11 @@ mod tests {
         let tf_cfg = TransformerConfig::new(12, 8, 1, 2, 16, 32)
             .with_hidden_dropout_prob(0.05)
             .with_attention_probs_dropout_prob(0.05);
-        let store = ParamStore::new(ComputeDevice::cpu(), stanza_nn::device::DType::F32);
+        let store = ParamStore::new(ComputeDevice::cpu(), stanza_resf_nn::device::DType::F32);
         let mut rng = DeterministicRng::from_u64(123);
         let _enc = TransformerEncoder::new(&store.scope(""), tf_cfg, &mut rng).unwrap();
         let tensors = store.export_tensors().unwrap();
-        let meta = stanza_nn::weights::CheckpointMetadata::new().with_model_kind("bert");
+        let meta = stanza_resf_nn::weights::CheckpointMetadata::new().with_model_kind("bert");
         save_safetensors(dir.join("model.safetensors"), &tensors, &meta).unwrap();
     }
 
@@ -1235,7 +1235,7 @@ mod tests {
         assert!(best_dir.join("bert_lora.safetensors").is_file());
 
         // Verify bridge.rs auto-loads the companion bert_lora.safetensors cleanly.
-        let adapter = stanza_models::bridge::load_lora_adapter_from_path(
+        let adapter = stanza_resf_models::bridge::load_lora_adapter_from_path(
             best_dir,
             &ComputeDevice::cpu(),
             &CheckpointLoadOptions::new(),

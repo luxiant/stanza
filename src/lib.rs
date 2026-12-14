@@ -31,8 +31,8 @@
 //! | --- | --- | --- | --- |
 //! | `default` | Yes | Complete layers 1–8 library API on CPU (`stanza_resf`) | Pure-Rust core workspace dependencies only |
 //! | `cli` | No | `cli` module and `stanza-resf` binary (9 subcommands) | Adds optional `clap`, `serde`, `serde_json`, `toml`, `tracing` to root crate |
-//! | `cuda` | No | NVIDIA CUDA backend forwarding (`stanza-nn`, `stanza-models`, `stanza-training`) | Enables `candle-core/cuda` and `candle-nn/cuda` (requires CUDA toolkit) |
-//! | `metal` | No | Apple Silicon Metal backend forwarding (`stanza-nn`, `stanza-models`, `stanza-training`) | Enables `candle-core/metal` and `candle-nn/metal` (macOS only) |
+//! | `cuda` | No | NVIDIA CUDA backend forwarding (`stanza-resf-nn`, `stanza-resf-models`, `stanza-resf-training`) | Enables `candle-core/cuda` and `candle-nn/cuda` (requires CUDA toolkit) |
+//! | `metal` | No | Apple Silicon Metal backend forwarding (`stanza-resf-nn`, `stanza-resf-models`, `stanza-resf-training`) | Enables `candle-core/metal` and `candle-nn/metal` (macOS only) |
 //!
 //! # Quick Start
 //!
@@ -103,14 +103,14 @@
 //!
 //! | Module | Layer / Responsibility |
 //! | --- | --- |
-//! | [`constants`], [`paths`], [`diag`], [`serde`] | Layer 1 (`stanza-infra`): unified [`StanzaError`]/[`Result`], processor constants, cache paths, deterministic serialization, tracing helpers |
-//! | [`doc`], [`conll`], [`tree`], [`vocab`], [`validate`] | Layer 2 (`stanza-doc`): UD document hierarchy, PTB constituency [`Tree`], vocabularies, CoNLL-U codec, Level 1–2 validation |
-//! | [`resources`] | Layer 3 (`stanza-resources`): resource manifests, language catalog, MD5 verification, safe ZIP extraction, HTTP downloader |
-//! | [`pipeline`] | Layer 4 (`stanza-pipeline`): [`Processor`] traits, requirement ordering, [`Pipeline`], [`MultilingualPipeline`], streaming |
-//! | [`nn`] | Layer 5 (`stanza-nn`): Candle-backed [`Tensor`], [`ParamStore`], safe [`Checkpoint`] I/O, RNN/CNN/Transformer/LoRA blocks, optimizers |
-//! | [`models`] | Layer 6 (`stanza-models`): 11 neural task models and processors, Hugging Face subword tokenization, standard registry |
-//! | [`query`] | Layer 7 (`stanza-query`): `TokensRegex`, `Semgrex`, `Ssurgeon`, `Tregex`, `Tsurgeon`, and UD enhanced dependency conversion |
-//! | [`training`] | Layer 8 (`stanza-training`): training engine, 11 task trainers, CoNLL-18/Evalb/NER/Coref evaluators, UD Level 1–5 validation, release tools |
+//! | [`constants`], [`paths`], [`diag`], [`serde`] | Layer 1 (`stanza-resf-infra`): unified [`StanzaError`]/[`Result`], processor constants, cache paths, deterministic serialization, tracing helpers |
+//! | [`doc`], [`conll`], [`tree`], [`vocab`], [`validate`] | Layer 2 (`stanza-resf-doc`): UD document hierarchy, PTB constituency [`Tree`], vocabularies, CoNLL-U codec, Level 1–2 validation |
+//! | [`resources`] | Layer 3 (`stanza-resf-resources`): resource manifests, language catalog, MD5 verification, safe ZIP extraction, HTTP downloader |
+//! | [`pipeline`] | Layer 4 (`stanza-resf-pipeline`): [`Processor`] traits, requirement ordering, [`Pipeline`], [`MultilingualPipeline`], streaming |
+//! | [`nn`] | Layer 5 (`stanza-resf-nn`): Candle-backed [`Tensor`], [`ParamStore`], safe [`Checkpoint`] I/O, RNN/CNN/Transformer/LoRA blocks, optimizers |
+//! | [`models`] | Layer 6 (`stanza-resf-models`): 11 neural task models and processors, Hugging Face subword tokenization, standard registry |
+//! | [`query`] | Layer 7 (`stanza-resf-query`): `TokensRegex`, `Semgrex`, `Ssurgeon`, `Tregex`, `Tsurgeon`, and UD enhanced dependency conversion |
+//! | [`training`] | Layer 8 (`stanza-resf-training`): training engine, 11 task trainers, CoNLL-18/Evalb/NER/Coref evaluators, UD Level 1–5 validation, release tools |
 //! | `cli` *(feature `cli`)* | Optional CLI entry points (`run_cli`, `run_cli_with_context`, `CliContext`, `CliExitCode`) backing the `stanza-resf` binary |
 //!
 //! # Migration from Python Stanza (`v1.15.1`) & Scope (`1.0.0`)
@@ -162,6 +162,7 @@
 //! models for languages beyond `en`, `es`, and multilingual `langid`.
 
 // DD:DQ-2 — Root crate serves as the top-level library facade in the multi-crate workspace.
+// DD:DQ-286 — Re-exports all eight renamed stanza-resf-* layer crates under stable root facade modules.
 // DD:DQ-4 — Enforce memory safety at the crate root via deny(unsafe_code).
 // DD:DQ-5 — Re-export public symbols directly at the crate root without a prelude module.
 // DD:DQ-10 — Re-export unified StanzaError and Result at the top-level crate root.
@@ -190,7 +191,7 @@
 #[cfg(feature = "cli")]
 pub mod cli;
 
-pub use stanza_doc::{
+pub use stanza_resf_doc::{
     CharVocab, CoNLL, CompositeVocab, ConllReadOptions, ConllWriteOptions, CorefAttachment,
     CorefChain, CorefMention, CorefWordIndex, Dependency, Document, MultiVocab, Sentence, Span,
     Token, TokenId, Tree, ValidationIssue, ValidationLevel, ValidationOptions, ValidationReport,
@@ -198,17 +199,17 @@ pub use stanza_doc::{
     validate_conllu_file_with_options, validate_conllu_str, validate_conllu_str_with_options,
     validate_document, validate_sentence, vocab,
 };
-pub use stanza_infra::constants::{
+pub use stanza_resf_infra::constants::{
     self, CRATE_VERSION, ProcessorName, RESOURCES_VERSION, STANZA_BASELINE_VERSION,
     normalize_lang_code,
 };
-pub use stanza_infra::error::{Result, StanzaError};
-pub use stanza_infra::paths::{
+pub use stanza_resf_infra::error::{Result, StanzaError};
+pub use stanza_resf_infra::paths::{
     self, ENV_RESOURCES_DIR, default_resources_dir, resolve_resources_dir,
 };
-pub use stanza_infra::{diag, serde};
-pub use stanza_models as models;
-pub use stanza_models::{
+pub use stanza_resf_infra::{diag, serde};
+pub use stanza_resf_models as models;
+pub use stanza_resf_models::{
     ConstituencyModel, ConstituencyProcessor, CorefModel, CorefProcessor, DepparseModel,
     DepparseProcessor, HfSubwordTokenizer, LangIdModel, LangIdProcessor, LemmaClassifierModel,
     LemmaModel, LemmaProcessor, MorphSegModel, MorphSegProcessor, MwtModel, MwtProcessor, NerModel,
@@ -216,20 +217,20 @@ pub use stanza_models::{
     TokenizerModel, TreeEmbedding, default_multilingual_options, default_pipeline_options,
     default_registry, register_models,
 };
-pub use stanza_nn as nn;
-pub use stanza_nn::{
+pub use stanza_resf_nn as nn;
+pub use stanza_resf_nn::{
     CharLm, Checkpoint, CheckpointFormat, CheckpointLoadOptions, ComputeDevice, ContextualEmbedder,
     DType, DeviceRequest, FoundationCache, LoraAdapter, ParamStore, Pretrain, Tensor,
 };
-pub use stanza_pipeline as pipeline;
-pub use stanza_pipeline::{
+pub use stanza_resf_pipeline as pipeline;
+pub use stanza_resf_pipeline::{
     ConfigValue, DEFAULT_MULTILINGUAL_CACHE_SIZE, DEFAULT_STREAM_BATCH_SIZE, DeviceSpec,
     ExecutionPlan, LanguageDetector, MultilingualPipeline, MultilingualPipelineOptions, Pipeline,
     PipelineInput, PipelineOptions, PipelineStream, Processor, ProcessorConfig, ProcessorContext,
     ProcessorFactory, ProcessorRegistry, ProcessorSpecEntry, Requirement,
 };
-pub use stanza_query as query;
-pub use stanza_query::{
+pub use stanza_resf_query as query;
+pub use stanza_resf_query::{
     EnhancerLanguageRules, GraphViewMode, SemgrexDocResult, SemgrexMatcher, SemgrexOptions,
     SemgrexPattern, SsurgeonDocResult, SsurgeonOptions, SsurgeonPattern, SsurgeonRuleSet,
     SsurgeonRuleSpec, TokensRegexDocResult, TokensRegexMatcher, TokensRegexOptions,
@@ -237,16 +238,16 @@ pub use stanza_query::{
     TsurgeonDocResult, TsurgeonOptions, TsurgeonPattern, TsurgeonRuleSpec, TsurgeonScript,
     UdEnhancer, UdEnhancerDocResult, UdEnhancerOptions,
 };
-pub use stanza_resources as resources;
-pub use stanza_resources::{
+pub use stanza_resf_resources as resources;
+pub use stanza_resf_resources::{
     DownloadMethod, DownloadOptions, DownloadPlan, DownloadReport, ExtractOptions, ExtractReport,
     InstalledInventory, PackageSpec, ProcessorSpec, ProxyConfig, ResolvedPipelineResources,
     ResourceCache, ResourceConfig, ResourceManifest, ResourceRequest, TransportConfig, download,
     download_with_options, prepare_pipeline_resources,
 };
-pub use stanza_training as training;
+pub use stanza_resf_training as training;
 // DD:DQ-237 — Completes layer-8 top-level facade with 19 stage-3 symbols (51 layer-8 root symbols total).
-pub use stanza_training::{
+pub use stanza_resf_training::{
     BatchConvertConfig, BatchConvertReport, Batcher, CharLmTrainer, CharLmTrainerConfig,
     ConfusionMatrix, ConstituencyTrainer, ConstituencyTrainerConfig, CorefTrainer,
     CorefTrainerConfig, DataLoader, DataLoaderConfig, Dataset, DepparseTrainer,

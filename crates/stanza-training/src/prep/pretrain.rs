@@ -16,12 +16,12 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{UNK_ID, VOCAB_PREFIX, VOCAB_PREFIX_SIZE, Vocab};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::device::{ComputeDevice, DType};
-use stanza_nn::pretrain::Pretrain;
-use stanza_nn::tensor::Tensor;
-use stanza_nn::weights::CheckpointLoadOptions;
+use stanza_resf_doc::vocab::{UNK_ID, VOCAB_PREFIX, VOCAB_PREFIX_SIZE, Vocab};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::device::{ComputeDevice, DType};
+use stanza_resf_nn::pretrain::Pretrain;
+use stanza_resf_nn::tensor::Tensor;
+use stanza_resf_nn::weights::CheckpointLoadOptions;
 
 /// Configuration governing static pretrained word-vector construction and conversion.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

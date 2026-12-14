@@ -2,7 +2,7 @@
 //! Layer-8 pure-Rust training engine, corpus preprocessing, 11-task neural trainers,
 //! benchmark evaluators, extended UD validation, and release engineering utilities.
 //!
-//! `stanza-training` depends unidirectionally on layers 1 through 7 and drives the layer-5
+//! `stanza-resf-training` depends unidirectionally on layers 1 through 7 and drives the layer-5
 //! Candle backend with composable datasets, dual atomic checkpointing, early stopping,
 //! pure-Rust evaluators, and `.pt` to `safetensors` release tooling. Most users should depend
 //! on the top-level `stanza-resf` facade crate rather than this component directly.
@@ -12,8 +12,8 @@
 //! | Feature | Default | Enabled Capabilities | Dependency Impact |
 //! | --- | --- | --- | --- |
 //! | `default` | Yes | Training engine, 11 task trainers, evaluators, UD L1–5 validation, release tools on CPU | Pure-Rust layer 1–7 dependencies |
-//! | `cuda` | No | NVIDIA CUDA backend forwarding | Enables `stanza-nn/cuda`, `stanza-models/cuda` |
-//! | `metal` | No | Apple Silicon Metal backend forwarding | Enables `stanza-nn/metal`, `stanza-models/metal` |
+//! | `cuda` | No | NVIDIA CUDA backend forwarding | Enables `stanza-resf-nn/cuda`, `stanza-resf-models/cuda` |
+//! | `metal` | No | Apple Silicon Metal backend forwarding | Enables `stanza-resf-nn/metal`, `stanza-resf-models/metal` |
 //!
 //! # Modules
 //!
@@ -29,9 +29,9 @@
 //! # Quick Start
 //!
 //! ```rust
-//! use stanza_training::ConfusionMatrix;
+//! use stanza_resf_training::ConfusionMatrix;
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! let cm = ConfusionMatrix::from_pairs(&["NOUN", "VERB", "NOUN"], &["NOUN", "VERB", "VERB"])?;
 //! assert_eq!(cm.total(), 3);
 //! assert_eq!(cm.correct(), 2);
@@ -43,7 +43,7 @@
 // DD:DQ-198 — Establishes layer-8 crates/stanza-training with unidirectional layer 1–7 dependencies.
 // DD:DQ-200 — Isolates third-party concrete types and maintains Send + Sync public contracts.
 // DD:DQ-216 — Exposes stage-2 corpus preprocessing, Pretrain builder, CharLm, and core UD 5 trainers.
-// DD:DQ-228 — Completes the 9-module layer-8 stanza-training architecture with all 11 task trainers and release tools.
+// DD:DQ-228 — Completes the 9-module layer-8 stanza-resf-training architecture with all 11 task trainers and release tools.
 // DD:DQ-267 — Declares CPU-default docs.rs target metadata without enabling GPU features.
 // DD:DQ-268 — Formats layer-8 crate documentation with feature table, module table, facade note, and offline doctest.
 

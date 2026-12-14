@@ -2,7 +2,7 @@
 
 // DD:DQ-111 — Implements stateless Dropout, LockedDropout, and WordDropout matching upstream dropout.py parity.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::tensor::{DeterministicRng, ExecutionMode, Shape, Tensor};
 

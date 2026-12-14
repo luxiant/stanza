@@ -18,7 +18,7 @@ static FACADE_TEST_COUNTER: AtomicUsize = AtomicUsize::new(0);
 fn fresh_temp_dir(label: &str) -> PathBuf {
     let n = FACADE_TEST_COUNTER.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
-        "stanza-resources-facade-{label}-{}-{n}",
+        "stanza-resf-resources-facade-{label}-{}-{n}",
         std::process::id()
     ));
     if dir.exists() {

@@ -4,7 +4,7 @@
 //! - Extracts paragraph character streams and 3/5-class labels (`0..=4` with MWT, `0..=2` without;
 //!   auto-detects `use_mwt` when `None`) from gold CoNLL-U `Document`s.
 //! - Builds deterministic 2-prefix `TokenVocab` and optional 95th-percentile `LexiconDict`.
-//! - Reuses layer-6 `stanza_models::tokenize::features` directly during batching.
+//! - Reuses layer-6 `stanza_resf_models::tokenize::features` directly during batching.
 //! - Applies deterministic training augmentations (`unit_dropout`, `last_char_drop_prob`,
 //!   `sent_drop_prob`) driven by the per-step `DeterministicRng`.
 //! - Evaluates validation documents through `TokenizeProcessor` + CoNLL-18 (`Tokens`, `Sentences`,
@@ -19,23 +19,23 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Document;
-use stanza_infra::{Result, StanzaError};
-use stanza_models::common::{TOKEN_PAD_ID, TOKEN_UNK_ID, TokenVocab};
-use stanza_models::tokenize::features::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::common::{TOKEN_PAD_ID, TOKEN_UNK_ID, TokenVocab};
+use stanza_resf_models::tokenize::features::{
     DEFAULT_FEAT_FUNCS, LexiconDict, extract_paragraph_features, is_stanza_whitespace,
 };
-use stanza_models::tokenize::{
+use stanza_resf_models::tokenize::{
     LABEL_CONTINUATION, LABEL_MWT_END, LABEL_MWT_SENT_END, LABEL_SENT_END, LABEL_WORD_END,
     TokenizeProcessor, TokenizerConfig, TokenizerModel,
 };
-use stanza_nn::charlm::CharLm;
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::optim::GradClip;
-use stanza_nn::params::ParamStore;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
-use stanza_nn::weights::Checkpoint;
-use stanza_pipeline::Processor;
+use stanza_resf_nn::charlm::CharLm;
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::optim::GradClip;
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
+use stanza_resf_nn::weights::Checkpoint;
+use stanza_resf_pipeline::Processor;
 
 use crate::dataset::{Batcher, DataLoader, DataLoaderConfig, Dataset, EpochDataLoader};
 use crate::engine::{
@@ -1164,7 +1164,8 @@ mod tests {
         // Reload best/ bundle and run immediately through TokenizeProcessor.
         let best_dir = rep.best_bundle_dir.as_ref().unwrap();
         let reloaded =
-            TokenizerModel::load(best_dir, None, stanza_nn::device::ComputeDevice::cpu()).unwrap();
+            TokenizerModel::load(best_dir, None, stanza_resf_nn::device::ComputeDevice::cpu())
+                .unwrap();
         let proc = TokenizeProcessor::new(Arc::new(reloaded));
         let mut infer_doc = Document::with_text(Vec::new(), "The cat sat.");
         proc.process(&mut infer_doc).unwrap();

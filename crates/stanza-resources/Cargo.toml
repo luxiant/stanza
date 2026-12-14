@@ -1,5 +1,5 @@
 [package]
-name = "stanza-resources"
+name = "stanza-resf-resources"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
@@ -20,7 +20,7 @@ include = [
 workspace = true
 
 [dependencies]
-stanza-infra.workspace = true
+stanza-resf-infra.workspace = true
 serde.workspace = true
 ureq.workspace = true
 zip.workspace = true

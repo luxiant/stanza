@@ -21,10 +21,10 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::constants::RESOURCES_VERSION;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::BUNDLE_WEIGHTS_FILENAME;
-use stanza_resources::{
+use stanza_resf_infra::constants::RESOURCES_VERSION;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::BUNDLE_WEIGHTS_FILENAME;
+use stanza_resf_resources::{
     LanguageManifestEntry, LanguageResources, Md5Hasher, ModelDependency, ModelEntry,
     PackageProcessors, ResourceCache, ResourceManifest, STREAM_BUFFER_SIZE, lookup_lang_name,
     md5_file,
@@ -354,9 +354,9 @@ fn lookup_prev_lang_resources<'a>(
 /// # Examples
 ///
 /// ```rust,no_run
-/// use stanza_training::{ManifestBuildConfig, build_resource_manifest};
+/// use stanza_resf_training::{ManifestBuildConfig, build_resource_manifest};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let cfg = ManifestBuildConfig::new(
 ///     "https://example.com/{resources_version}/{lang}/{filename}",
 /// );

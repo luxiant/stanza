@@ -13,7 +13,7 @@
 use std::fs;
 use std::path::Path;
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::doc::dict::apply_whitespace_from_misc;
 use crate::doc::{
@@ -169,9 +169,9 @@ impl ConllWriteOptions {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::CoNLL;
+/// use stanza_resf_doc::CoNLL;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let input = concat!(
 ///     "# text = Hello.\n",
 ///     "1\tHello\thello\tINTJ\tUH\t_\t0\troot\t_\tSpaceAfter=No\n",

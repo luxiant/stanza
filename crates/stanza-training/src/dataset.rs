@@ -1,8 +1,8 @@
 //! Composable dataset abstractions, batching contract, and deterministic data loader.
 //!
 //! Adapts Burn's `burn-dataset` composable dataset and batcher abstractions to pure standard
-//! library Rust and layer-5 [`stanza_nn::tensor::DeterministicRng`] /
-//! [`stanza_nn::device::ComputeDevice`], with explicit `E511`
+//! library Rust and layer-5 [`stanza_resf_nn::tensor::DeterministicRng`] /
+//! [`stanza_resf_nn::device::ComputeDevice`], with explicit `E511`
 //! error propagation instead of out-of-bounds panics or silent zero-step epochs.
 
 // DD:DQ-106 — Uses layer-5 RngSeed and DeterministicRng for reproducible epoch shuffling.
@@ -14,9 +14,9 @@ use std::marker::PhantomData;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::tensor::{DeterministicRng, RngSeed};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::tensor::{DeterministicRng, RngSeed};
 
 const DEFAULT_BATCH_SIZE: usize = 32;
 const DEFAULT_LOADER_SEED: u64 = 42;

@@ -3,7 +3,7 @@
 // DD:DQ-149 — Implements Hugging Face Normalizer variants (BertNormalizer, Lowercase, Strip, Replace, Sequence) in pure Rust.
 
 use serde_json::Value;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Parsed Hugging Face text normalizer.
 #[derive(Debug, Clone)]

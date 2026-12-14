@@ -22,17 +22,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Document;
-use stanza_infra::{Result, StanzaError};
-use stanza_models::langid::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::langid::{
     DEFAULT_LANGID_BATCH_SIZE, DEFAULT_LANGID_MAX_SEQ_LENGTH, LANGID_PAD_TOKEN, LANGID_UNK_TOKEN,
     LangIdConfig, LangIdModel, clean_text, normalize_langid_code,
 };
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::optim::GradClip;
-use stanza_nn::params::ParamStore;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
-use stanza_nn::weights::Checkpoint;
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::optim::GradClip;
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
+use stanza_resf_nn::weights::Checkpoint;
 
 use crate::dataset::{Batcher, Dataset, EpochDataLoader, derive_epoch_shuffle_seed};
 use crate::engine::{
@@ -944,9 +944,9 @@ impl LangIdTrainer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_models::langid::LangIdProcessor;
-    use stanza_nn::CheckpointLoadOptions;
-    use stanza_pipeline::Processor;
+    use stanza_resf_models::langid::LangIdProcessor;
+    use stanza_resf_nn::CheckpointLoadOptions;
+    use stanza_resf_pipeline::Processor;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static LANGID_TEST_COUNTER: AtomicU64 = AtomicU64::new(1);

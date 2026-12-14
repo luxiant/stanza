@@ -3,7 +3,7 @@
 //! Layer-3 resource configuration, manifest management, local cache, checksum
 //! verification, safe archive extraction, and atomic model downloading for `stanza-resf`.
 //!
-//! `stanza-resources` depends unidirectionally on layer-1 `stanza-infra`. It handles language
+//! `stanza-resf-resources` depends unidirectionally on layer-1 `stanza-resf-infra`. It handles language
 //! alias resolution, Stanza `resources_<ver>.json` manifests, path-traversal-guarded cache
 //! layouts, streaming MD5 checks, Zip Slip defenses, and blocking HTTP downloads behind an
 //! injectable transport trait. Most users should depend on the top-level `stanza-resf` facade
@@ -26,9 +26,9 @@
 //! # Quick Start
 //!
 //! ```rust
-//! use stanza_resources::{ResourceManifest, canonicalize_lang};
+//! use stanza_resf_resources::{ResourceManifest, canonicalize_lang};
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! assert_eq!(canonicalize_lang("English").as_deref(), Some("en"));
 //! let manifest = ResourceManifest::new(
 //! "https://example.com/{resources_version}/{lang}/{filename}",
@@ -39,10 +39,10 @@
 //! ```
 
 // DD:DQ-4 — Enforces #![deny(unsafe_code)] at crate root.
-// DD:DQ-45 — Establishes layer-3 stanza-resources depending unidirectionally on layer-1 stanza-infra.
+// DD:DQ-45 — Establishes layer-3 stanza-resf-resources depending unidirectionally on layer-1 stanza-resf-infra.
 // DD:DQ-47 — Preserves Send + Sync value semantics without third-party concrete types in public APIs.
 // DD:DQ-48 — Excludes Java CoreNLP installation helpers and release preparation scripts from runtime layer 3.
-// DD:DQ-63 — Completes the 9-module unidirectional layer-3 stanza-resources architecture.
+// DD:DQ-63 — Completes the 9-module unidirectional layer-3 stanza-resf-resources architecture.
 // DD:DQ-268 — Formats layer-3 crate documentation with module table, facade note, and offline doctest.
 
 pub mod archive;

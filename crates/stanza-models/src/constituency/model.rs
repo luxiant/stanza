@@ -15,10 +15,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Tree;
-use stanza_doc::vocab::{PAD_ID, UNK_ID};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_doc::Tree;
+use stanza_resf_doc::vocab::{PAD_ID, UNK_ID};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     Activation, BiLstm, CharLm, Checkpoint, CheckpointFormat, CheckpointLoadOptions,
     CheckpointMetadata, CheckpointValue, ComputeDevice, ContextualEmbedder, DType,
     DeterministicRng, Dropout, Embedding, ExecutionMode, InitStrategy, Linear, LoraAdapter,

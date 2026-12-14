@@ -17,9 +17,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{CharVocab, MultiVocab, PAD_ID, VOCAB_PREFIX_SIZE, Vocab, VocabEntry};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_doc::vocab::{CharVocab, MultiVocab, PAD_ID, VOCAB_PREFIX_SIZE, Vocab, VocabEntry};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     BiLstm, Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata,
     CheckpointValue, ComputeDevice, CrfConfig, DeterministicRng, Dropout, Embedding, ExecutionMode,
     Linear, LinearChainCrf, LstmConfig, ParamStore, Tensor, save_checkpoint,
@@ -784,7 +784,7 @@ fn extract_tag_vocab_from_multi(vocab: &MultiVocab) -> Result<Vocab> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_nn::{Adam, Optimizer, ParityReport, Tolerance, compare_tensor};
+    use stanza_resf_nn::{Adam, Optimizer, ParityReport, Tolerance, compare_tensor};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

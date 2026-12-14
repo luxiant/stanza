@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::constants::RESOURCES_VERSION;
-use stanza_infra::error::{Result, StanzaError};
-use stanza_infra::paths::{default_resources_dir, resolve_resources_dir};
+use stanza_resf_infra::constants::RESOURCES_VERSION;
+use stanza_resf_infra::error::{Result, StanzaError};
+use stanza_resf_infra::paths::{default_resources_dir, resolve_resources_dir};
 
 /// Environment variable overriding the base URL for `resources_<ver>.json` manifests.
 pub const ENV_RESOURCES_URL: &str = "STANZA_RESOURCES_URL";
@@ -59,7 +59,7 @@ pub const PRETRAIN_NAMES: &[&str] = &["pretrain", "forward_charlm", "backward_ch
 /// # Examples
 ///
 /// ```rust
-/// use stanza_resources::DownloadMethod;
+/// use stanza_resf_resources::DownloadMethod;
 ///
 /// assert_eq!(DownloadMethod::default(), DownloadMethod::DownloadResources);
 /// assert_eq!(DownloadMethod::None.as_str(), "none");
@@ -174,7 +174,7 @@ impl ResourceConfig {
 
     /// Pure configuration resolver taking an injected environment lookup closure and optional cache root.
     ///
-    /// Delegates `model_dir` resolution to [`stanza_infra::paths::resolve_resources_dir`] and enforces
+    /// Delegates `model_dir` resolution to [`stanza_resf_infra::paths::resolve_resources_dir`] and enforces
     /// the same non-empty validation on `STANZA_RESOURCES_URL`, `STANZA_RESOURCES_VERSION`, and
     /// `STANZA_MODEL_URL`.
     ///
@@ -382,7 +382,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_infra::paths::ENV_RESOURCES_DIR;
+    use stanza_resf_infra::paths::ENV_RESOURCES_DIR;
 
     fn assert_send_sync<T: Send + Sync>() {}
 
@@ -415,9 +415,9 @@ mod tests {
                 method
             );
 
-            let json = stanza_infra::serde::to_json_string_pretty(&method).unwrap();
+            let json = stanza_resf_infra::serde::to_json_string_pretty(&method).unwrap();
             assert_eq!(json, format!("\"{text}\""));
-            let roundtrip: DownloadMethod = stanza_infra::serde::from_json_str(&json).unwrap();
+            let roundtrip: DownloadMethod = stanza_resf_infra::serde::from_json_str(&json).unwrap();
             assert_eq!(roundtrip, method);
         }
 

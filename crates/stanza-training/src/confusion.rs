@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 const DEFAULT_CONDENSE_WIDTH_THRESHOLD: usize = 150;
 const MIN_COLUMN_WIDTH: usize = 5;

@@ -6,8 +6,8 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Tree;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::Tree;
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::matcher::{RegexFlags, StringMatcher};
 

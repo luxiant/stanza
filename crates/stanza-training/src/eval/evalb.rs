@@ -4,7 +4,7 @@
 //! standard-library implementation of CoreNLP `TreeCollinizer` + `Evalb` + `CBEval` plus the
 //! PTB corpus I/O and 9 static statistics methods delegated from layer-2.
 
-// DD:DQ-33 — Implements PTB treebank corpus I/O and TreebankStats delegated from layer-2 stanza-doc.
+// DD:DQ-33 — Implements PTB treebank corpus I/O and TreebankStats delegated from layer-2 stanza-resf-doc.
 // DD:DQ-44 — Consolidates parse_tree.py static corpus statistics into layer-8 TreebankStats.
 // DD:DQ-199 — Reports treebank length and leaf-yield mismatches via StanzaError::Evaluation (E512).
 // DD:DQ-200 — Exposes pure-std Send + Sync report and option types without external concrete types.
@@ -16,8 +16,8 @@ use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::tree::Tree;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::tree::Tree;
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Default Penn Treebank EVALB-ignored punctuation POS tags (`PennTreebankLanguagePack`).
 pub const EVALB_IGNORED_PUNCT_TAGS: [&str; 5] = ["''", "``", ".", ":", ","];
@@ -738,7 +738,7 @@ mod tests {
         fn new(label: &str) -> Self {
             let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "stanza-training-evalb-{label}-{}-{seq}",
+                "stanza-resf-training-evalb-{label}-{}-{seq}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).unwrap();

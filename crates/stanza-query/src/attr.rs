@@ -1,18 +1,18 @@
-//! Sentence-level attribute indexing view (`SentenceView`) bridging layer-2 `stanza-doc`.
+//! Sentence-level attribute indexing view (`SentenceView`) bridging layer-2 `stanza-resf-doc`.
 //!
 //! Because layer-2 [`Sentence`] follows a single-ownership tree without parent pointers
 //! (`Sentence -> Token -> Word`, with `ner` and character offsets stored on [`Token`]),
 //! [`SentenceView`] builds an $O(1)$ lookup table linking every syntactic [`Word`] and
 //! Enhanced UD empty node to its owning [`Token`] metadata and parsed morphological features.
 
-// DD:DQ-173 — Implements SentenceView and AttrKey for O(1) Word/Token attribute lookup without modifying layer-2 stanza-doc.
+// DD:DQ-173 — Implements SentenceView and AttrKey for O(1) Word/Token attribute lookup without modifying layer-2 stanza-resf-doc.
 // DD:DQ-185 — Enforces strict xpos/upos separation (no xpos->upos fallback) and adjacent-offset group text joining.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use stanza_doc::doc::misc_to_space_after;
-use stanza_doc::{Sentence, Token, Word, WordId};
+use stanza_resf_doc::doc::misc_to_space_after;
+use stanza_resf_doc::{Sentence, Token, Word, WordId};
 
 /// Canonical attribute keys supported across TokensRegex, Semgrex, and Ssurgeon.
 ///
@@ -64,7 +64,7 @@ impl AttrKey {
     /// Parses a CoreNLP/Stanza attribute name into a canonical [`AttrKey`].
     ///
     /// Returns `None` for unrecognized attribute names so callers can reject them
-    /// explicitly with [`stanza_infra::StanzaError::QueryParse`] (`E501`).
+    /// explicitly with [`stanza_resf_infra::StanzaError::QueryParse`] (`E501`).
     pub fn parse(raw: &str) -> Option<Self> {
         if let Some(feat_key) = raw.strip_prefix("feats.") {
             if !feat_key.is_empty() {
@@ -416,7 +416,7 @@ pub(crate) fn parse_feats_map(feats: Option<&str>) -> BTreeMap<&str, &str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::CoNLL;
+    use stanza_resf_doc::CoNLL;
 
     fn assert_send_sync<T: Send + Sync>() {}
 

@@ -16,11 +16,11 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{
+use stanza_resf_doc::vocab::{
     CharVocab, CompositeVocab, EMPTY_ID, MultiVocab, PAD_ID, ROOT_ID, UNK_ID, Vocab, VocabEntry,
 };
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     Activation, BiaffineScorer, CharLm, CharModelConfig, CharacterModel, Checkpoint,
     CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata, CheckpointValue, ComputeDevice,
     ContextualEmbedder, DeterministicRng, Dropout, Embedding, ExecutionMode, HighwayLstm,
@@ -1584,11 +1584,11 @@ fn build_tag_head(
     config: &PosConfig,
     lstm_out_dim: usize,
     parent_size: usize,
-    tag_hid_scope: &stanza_nn::ParamScope,
-    tag_clf_scope: &stanza_nn::ParamScope,
+    tag_hid_scope: &stanza_resf_nn::ParamScope,
+    tag_clf_scope: &stanza_resf_nn::ParamScope,
     rng: &mut DeterministicRng,
 ) -> Result<TagHead> {
-    let make_clf = |scope: &stanza_nn::ParamScope,
+    let make_clf = |scope: &stanza_resf_nn::ParamScope,
                     in_size: usize,
                     out_size: usize,
                     rng: &mut DeterministicRng|
@@ -1888,7 +1888,7 @@ where
 }
 
 fn pad_and_unsort(
-    template: &stanza_nn::PackedSequence,
+    template: &stanza_resf_nn::PackedSequence,
     packed_data: &Tensor,
     max_len: usize,
     sorted_order: &[usize],

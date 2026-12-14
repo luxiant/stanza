@@ -6,8 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use stanza_infra::constants::normalize_lang_code;
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::constants::normalize_lang_code;
+use stanza_resf_infra::error::{Result, StanzaError};
 
 use crate::lang_tables::{
     EXTRA_LANG_TO_LCODES_RAW, LCODE_TO_LANG_RAW, MANUAL_LCODE_TO_LANG, RIGHT_TO_LEFT_CODES,

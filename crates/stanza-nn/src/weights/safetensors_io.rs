@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use safetensors::tensor::{SafeTensors, View};
-use stanza_doc::vocab::MultiVocab;
-use stanza_infra::serde as infra_serde;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::vocab::MultiVocab;
+use stanza_resf_infra::serde as infra_serde;
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::DType;
 use crate::tensor::{Shape, Tensor};

@@ -1,9 +1,9 @@
 //! Layer-6 task-specific neural NLP models and pipeline processors for `stanza-resf`.
 //!
-//! `stanza-models` depends unidirectionally on layers 1 through 5 (`stanza-infra`,
-//! `stanza-doc`, `stanza-resources`, `stanza-pipeline`, `stanza-nn`) and exposes `Send + Sync`
-//! inference and training models paired with layer-4 [`stanza_pipeline::Processor`] and
-//! [`stanza_pipeline::ProcessorFactory`] implementations across all 11 standard tasks. Most
+//! `stanza-resf-models` depends unidirectionally on layers 1 through 5 (`stanza-resf-infra`,
+//! `stanza-resf-doc`, `stanza-resf-resources`, `stanza-resf-pipeline`, `stanza-resf-nn`) and exposes `Send + Sync`
+//! inference and training models paired with layer-4 [`stanza_resf_pipeline::Processor`] and
+//! [`stanza_resf_pipeline::ProcessorFactory`] implementations across all 11 standard tasks. Most
 //! users should depend on the top-level `stanza-resf` facade crate rather than this component
 //! directly.
 //!
@@ -12,8 +12,8 @@
 //! | Feature | Default | Enabled Capabilities | Dependency Impact |
 //! | --- | --- | --- | --- |
 //! | `default` | Yes | All 11 neural task models and processors on CPU | Pure-Rust layer 1–5 dependencies |
-//! | `cuda` | No | NVIDIA CUDA backend forwarding | Enables `stanza-nn/cuda` |
-//! | `metal` | No | Apple Silicon Metal backend forwarding | Enables `stanza-nn/metal` |
+//! | `cuda` | No | NVIDIA CUDA backend forwarding | Enables `stanza-resf-nn/cuda` |
+//! | `metal` | No | Apple Silicon Metal backend forwarding | Enables `stanza-resf-nn/metal` |
 //!
 //! # Modules
 //!
@@ -28,9 +28,9 @@
 //! # Quick Start
 //!
 //! ```rust
-//! use stanza_models::default_registry;
+//! use stanza_resf_models::default_registry;
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! let registry = default_registry();
 //! assert!(registry.contains("tokenize", None));
 //! assert!(registry.contains("depparse", None));

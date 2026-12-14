@@ -8,11 +8,11 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use stanza_doc::{Document, Tree};
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{CheckpointLoadOptions, CheckpointValue, inspect_checkpoint};
-use stanza_pipeline::{
+use stanza_resf_doc::{Document, Tree};
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{CheckpointLoadOptions, CheckpointValue, inspect_checkpoint};
+use stanza_resf_pipeline::{
     Processor, ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement,
 };
 

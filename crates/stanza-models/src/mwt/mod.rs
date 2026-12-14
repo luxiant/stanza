@@ -12,9 +12,9 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::{Document, Sentence, Token, TokenId, Word, WordId};
-    use stanza_nn::{ComputeDevice, DeterministicRng};
-    use stanza_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
+    use stanza_resf_doc::{Document, Sentence, Token, TokenId, Word, WordId};
+    use stanza_resf_nn::{ComputeDevice, DeterministicRng};
+    use stanza_resf_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory};
 
     use crate::common::{SEQ2SEQ_EOS_ID, SEQ2SEQ_SOS_ID, Seq2SeqVocab};
 
@@ -330,9 +330,9 @@ mod tests {
 
         // Older serialized MwtConfig JSON omitting `copy` defaults to `false`.
         let mut json_val =
-            stanza_infra::serde::to_json_string_pretty(&MwtConfig::new("es", 8)).unwrap();
+            stanza_resf_infra::serde::to_json_string_pretty(&MwtConfig::new("es", 8)).unwrap();
         json_val = json_val.replace(",\n  \"copy\": false", "");
-        let parsed: MwtConfig = stanza_infra::serde::from_json_str(&json_val).unwrap();
+        let parsed: MwtConfig = stanza_resf_infra::serde::from_json_str(&json_val).unwrap();
         assert!(!parsed.copy);
     }
 }

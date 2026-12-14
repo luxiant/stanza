@@ -48,9 +48,9 @@ const WINDOWS_CACHE_SUBDIR: &str = "Cache";
 ///
 /// ```rust
 /// use std::path::PathBuf;
-/// use stanza_infra::paths::{ENV_RESOURCES_DIR, resolve_resources_dir};
+/// use stanza_resf_infra::paths::{ENV_RESOURCES_DIR, resolve_resources_dir};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let resolved = resolve_resources_dir(
 ///     |var| (var == ENV_RESOURCES_DIR).then(|| "/tmp/stanza-cache".to_string()),
 ///     None,
@@ -102,9 +102,9 @@ where
 /// # Examples
 ///
 /// ```rust,no_run
-/// use stanza_infra::paths::default_resources_dir;
+/// use stanza_resf_infra::paths::default_resources_dir;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let dir = default_resources_dir()?;
 /// assert!(dir.ends_with("resources"));
 /// # Ok(())
@@ -143,7 +143,7 @@ mod tests {
         let resolved = resolve_resources_dir(
             |key| {
                 if key == ENV_RESOURCES_DIR {
-                    Some("  /custom/stanza-models  ".to_string())
+                    Some("  /custom/stanza-resf-models  ".to_string())
                 } else {
                     None
                 }
@@ -152,7 +152,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(resolved, PathBuf::from("/custom/stanza-models"));
+        assert_eq!(resolved, PathBuf::from("/custom/stanza-resf-models"));
     }
 
     #[test]

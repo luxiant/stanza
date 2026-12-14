@@ -13,7 +13,7 @@
 use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::comment;
 use super::coref::{CorefAttachment, CorefChain, CorefWordIndex};
@@ -36,7 +36,7 @@ use crate::tree::{self, Tree};
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::Span;
+/// use stanza_resf_doc::Span;
 ///
 /// let span = Span::new("Stanford", "ORG", Some(0), Some(8), 0..1);
 /// assert_eq!(span.text(), "Stanford");
@@ -192,9 +192,9 @@ impl<'a> Dependency<'a> {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::{Word, WordId};
+/// use stanza_resf_doc::{Word, WordId};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let mut word = Word::new(WordId::single(1)?, "running");
 /// word.set_lemma(Some("run".to_string()));
 /// word.set_upos(Some("VERB".to_string()));
@@ -486,9 +486,9 @@ impl Word {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::{Token, Word, WordId};
+/// use stanza_resf_doc::{Token, Word, WordId};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let token = Token::from_word(Word::new(WordId::single(1)?, "hello"))?;
 /// assert_eq!(token.text(), "hello");
 /// assert_eq!(token.words().len(), 1);
@@ -765,9 +765,9 @@ impl Token {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::{Sentence, Token, Word, WordId};
+/// use stanza_resf_doc::{Sentence, Token, Word, WordId};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let sent = Sentence::new(vec![
 ///     Token::from_word(Word::new(WordId::single(1)?, "Hello"))?,
 /// ]);
@@ -1136,7 +1136,7 @@ impl Sentence {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::Document;
+/// use stanza_resf_doc::Document;
 ///
 /// let mut doc = Document::with_text(Vec::new(), "Hello world.");
 /// doc.set_lang(Some("en".to_string()));

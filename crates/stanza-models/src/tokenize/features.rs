@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Default character feature functions matching `stanza/models/tokenizer.py::DEFAULT_FEAT_FUNCS`.
 pub const DEFAULT_FEAT_FUNCS: [&str; 5] = [

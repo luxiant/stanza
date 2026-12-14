@@ -14,8 +14,8 @@ mod engine;
 mod parser;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Sentence, ValidationLevel, ValidationOptions, validate_sentence};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::{Document, Sentence, ValidationLevel, ValidationOptions, validate_sentence};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::semgrex::{
     DEFAULT_MAX_STEPS as DEFAULT_SEMGREX_STEPS, DependencyGraph, GraphViewMode, SemgrexOptions,
@@ -206,10 +206,10 @@ impl SsurgeonRuleSpec {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::CoNLL;
-/// use stanza_query::SsurgeonPattern;
+/// use stanza_resf_doc::CoNLL;
+/// use stanza_resf_query::SsurgeonPattern;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
 /// let doc = CoNLL::conll2doc(conllu)?;
 /// let rule = SsurgeonPattern::compile(
@@ -587,7 +587,7 @@ fn apply_rules_to_sentence(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::{CoNLL, TokenId, WordId};
+    use stanza_resf_doc::{CoNLL, TokenId, WordId};
 
     fn assert_send_sync<T: Send + Sync>() {}
 
@@ -802,7 +802,7 @@ setRoots root
             .unwrap();
         let ds_words: Vec<&str> = ds.document().sentences()[0]
             .words()
-            .map(stanza_doc::Word::text)
+            .map(stanza_resf_doc::Word::text)
             .collect();
         assert_eq!(ds_words, vec!["Jennifer", "has", "."]);
 
@@ -820,7 +820,7 @@ setRoots root
         .unwrap();
         let aw = add_and_wire.apply_doc(&rewritten).unwrap();
         let aw_sent = &aw.document().sentences()[0];
-        let aw_words: Vec<&str> = aw_sent.words().map(stanza_doc::Word::text).collect();
+        let aw_words: Vec<&str> = aw_sent.words().map(stanza_resf_doc::Word::text).collect();
         assert_eq!(aw_words, vec!["alpha", "beta", "gamma"]);
         assert!(
             aw_sent
@@ -837,7 +837,7 @@ setRoots root
         let ko = kill_orphan.apply_doc(aw.document()).unwrap();
         let ko_words: Vec<&str> = ko.document().sentences()[0]
             .words()
-            .map(stanza_doc::Word::text)
+            .map(stanza_resf_doc::Word::text)
             .collect();
         assert_eq!(ko_words, vec!["alpha", "beta"]);
 

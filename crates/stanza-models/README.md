@@ -1,4 +1,4 @@
-# stanza-models
+# stanza-resf-models
 
 Layer 6 neural NLP models, pipeline processors, pure-Rust `HfSubwordTokenizer`, and the standard 11-processor registry (`default_registry`, `register_models`) for the [`stanza-resf`](https://github.com/luxiant/stanza) workspace.
 
@@ -8,11 +8,11 @@ Most users should depend on [`stanza-resf`](https://crates.io/crates/stanza-resf
 
 ```toml
 [dependencies]
-stanza-models = "1.0"
+stanza-resf-models = "1.0"
 ```
 
 ```rust
-use stanza_models::default_registry;
+use stanza_resf_models::default_registry;
 
 fn main() {
     let registry = default_registry();
@@ -26,11 +26,11 @@ fn main() {
 | Feature | Default | Effect |
 | --- | --- | --- |
 | `default` | Yes | CPU inference and training across all 11 standard tasks |
-| `cuda` | No | Forwards `stanza-nn/cuda` for NVIDIA GPU execution |
-| `metal` | No | Forwards `stanza-nn/metal` for Apple Silicon execution |
+| `cuda` | No | Forwards `stanza-resf-nn/cuda` for NVIDIA GPU execution |
+| `metal` | No | Forwards `stanza-resf-nn/metal` for Apple Silicon execution |
 
 ## Documentation & License
 
-- API documentation: [docs.rs/stanza-models](https://docs.rs/stanza-models)
+- API documentation: [docs.rs/stanza-resf-models](https://docs.rs/stanza-resf-models)
 - Workspace repository: [github.com/luxiant/stanza](https://github.com/luxiant/stanza)
 - Licensed under Apache-2.0. See [LICENSE](../../LICENSE) for details.

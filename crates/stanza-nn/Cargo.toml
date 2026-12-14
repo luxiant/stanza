@@ -1,5 +1,5 @@
 [package]
-name = "stanza-nn"
+name = "stanza-resf-nn"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
@@ -28,8 +28,8 @@ cuda = ["candle-core/cuda", "candle-nn/cuda"]
 metal = ["candle-core/metal", "candle-nn/metal"]
 
 [dependencies]
-stanza-infra.workspace = true
-stanza-doc.workspace = true
+stanza-resf-infra.workspace = true
+stanza-resf-doc.workspace = true
 candle-core.workspace = true
 candle-nn.workspace = true
 safetensors.workspace = true

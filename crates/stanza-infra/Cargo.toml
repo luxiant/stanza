@@ -1,5 +1,5 @@
 [package]
-name = "stanza-infra"
+name = "stanza-resf-infra"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true

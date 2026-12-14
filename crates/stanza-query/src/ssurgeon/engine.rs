@@ -5,8 +5,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use stanza_doc::WordId;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::WordId;
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::{AttrKey, parse_feats_map};
 use crate::semgrex::graph::{

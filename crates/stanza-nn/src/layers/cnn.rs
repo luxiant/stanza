@@ -2,7 +2,7 @@
 
 // DD:DQ-123 — Implements PyTorch [out_channels, in_channels/groups, kernel_size] Conv1d and parallel multi-kernel TextCnn.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::layers::{Activation, Dropout, InitStrategy};
 use crate::params::{Param, ParamScope};

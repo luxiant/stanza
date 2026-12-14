@@ -16,8 +16,8 @@ pub(crate) mod parser;
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Sentence, WordId};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::{Document, Sentence, WordId};
+use stanza_resf_infra::{Result, StanzaError};
 
 pub use graph::{DependencyEdge, DependencyGraph, GraphLayer, GraphNode, GraphViewMode};
 
@@ -457,10 +457,10 @@ impl SemgrexDocResult {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::CoNLL;
-/// use stanza_query::SemgrexPattern;
+/// use stanza_resf_doc::CoNLL;
+/// use stanza_resf_query::SemgrexPattern;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
 /// let doc = CoNLL::conll2doc(conllu)?;
 /// let pat = SemgrexPattern::compile("{upos:VERB}=v >nsubj {upos:NOUN}=s")?;
@@ -759,7 +759,7 @@ fn compute_stats(sentences: &[SemgrexSentenceResult], num_patterns: usize) -> Se
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::CoNLL;
+    use stanza_resf_doc::CoNLL;
 
     fn assert_send_sync<T: Send + Sync>() {}
 

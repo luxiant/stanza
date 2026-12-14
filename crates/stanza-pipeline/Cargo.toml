@@ -1,5 +1,5 @@
 [package]
-name = "stanza-pipeline"
+name = "stanza-resf-pipeline"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
@@ -20,7 +20,7 @@ include = [
 workspace = true
 
 [dependencies]
-stanza-infra.workspace = true
-stanza-doc.workspace = true
-stanza-resources.workspace = true
+stanza-resf-infra.workspace = true
+stanza-resf-doc.workspace = true
+stanza-resf-resources.workspace = true
 serde.workspace = true

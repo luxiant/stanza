@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::doc::Document;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::doc::Document;
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::confusion::ConfusionMatrix;
 
@@ -479,7 +479,7 @@ fn decode_bioes_spans(sent_id: usize, tags: &[&str], strict: bool) -> Result<Vec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::doc::{Sentence, Token, TokenId, Word, WordId};
+    use stanza_resf_doc::doc::{Sentence, Token, TokenId, Word, WordId};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

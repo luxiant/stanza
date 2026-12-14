@@ -13,8 +13,8 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Tree;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::Tree;
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Upstream default limit on consecutive unary constituents (`base_model.py::UNARY_LIMIT`).
 pub const DEFAULT_UNARY_LIMIT: usize = 4;

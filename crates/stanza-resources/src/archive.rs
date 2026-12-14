@@ -14,7 +14,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::error::{Result, StanzaError};
 use zip::ZipArchive;
 use zip::result::ZipError;
 
@@ -550,7 +550,7 @@ impl Drop for TempFileGuard {
             && self.path.exists()
             && let Err(err) = fs::remove_file(&self.path)
         {
-            stanza_infra::diag::warn_with_code(
+            stanza_resf_infra::diag::warn_with_code(
                 "E001",
                 &format!(
                     "failed to remove temporary file '{}': {err}",

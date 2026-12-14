@@ -7,8 +7,10 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use stanza_doc::{Sentence, ValidationLevel, ValidationOptions, Word, WordId, validate_sentence};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::{
+    Sentence, ValidationLevel, ValidationOptions, Word, WordId, validate_sentence,
+};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::{AttrKey, SentenceView};
 use crate::matcher::StringMatcher;

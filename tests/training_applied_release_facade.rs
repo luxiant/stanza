@@ -61,7 +61,7 @@ impl TempDirGuard {
     fn new(label: &str) -> Self {
         let seq = STAGE3_TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!(
-            "stanza-training-stage3-facade-{label}-{}-{seq}",
+            "stanza-resf-training-stage3-facade-{label}-{}-{seq}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&path);

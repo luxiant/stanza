@@ -3,7 +3,7 @@
 
 // DD:DQ-122 — Implements log-space LinearChainCrf matching upstream transitions[from, to] and pad_mask conventions.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::params::{Param, ParamScope};

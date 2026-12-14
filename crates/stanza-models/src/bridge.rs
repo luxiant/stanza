@@ -3,7 +3,7 @@
 //!
 //! Connects layer-4 [`DeviceSpec`], [`ProcessorContext`], and [`ProcessorConfig`]
 //! contracts to layer-5 [`DeviceRequest`], [`ComputeDevice`], [`FoundationCache`],
-//! [`stanza_nn::TransformerEncoder`], and [`LoraAdapter`] without introducing upward or cyclic
+//! [`stanza_resf_nn::TransformerEncoder`], and [`LoraAdapter`] without introducing upward or cyclic
 //! crate dependencies.
 
 // DD:DQ-137 — Bridges layer-4 DeviceSpec, ProcessorContext, and ProcessorConfig to layer-5 ComputeDevice and FoundationCache.
@@ -14,14 +14,14 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     CacheKey, Checkpoint, CheckpointLoadOptions, CheckpointValue, ComputeDevice,
     ContextualEmbedder, DEFAULT_SLIDING_WINDOW_OVERLAP, DeterministicRng, DeviceRequest,
     FoundationCache, LayerMix, LayerMixMode, LoraAdapter, LoraConfig, SlidingWindowConfig,
     SubwordPoolingStrategy, SubwordTokenizer, Tensor, TransformerEmbedder, normalize_lora_key,
 };
-use stanza_pipeline::{DeviceSpec, ProcessorConfig, ProcessorContext};
+use stanza_resf_pipeline::{DeviceSpec, ProcessorConfig, ProcessorContext};
 
 use crate::common::load_model_bundle;
 use crate::subword::HfSubwordTokenizer;
@@ -463,7 +463,7 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_nn::{
+    use stanza_resf_nn::{
         CheckpointFormat, CheckpointMetadata, DType, DeviceKind, ExecutionMode, ParamStore,
         TransformerConfig, TransformerEncoder, save_safetensors,
     };
@@ -671,7 +671,7 @@ mod tests {
         for (k, v) in lora_tensors {
             ckpt.insert_tensor(k, v);
         }
-        stanza_nn::save_checkpoint(&lora_bundle, &ckpt).unwrap();
+        stanza_resf_nn::save_checkpoint(&lora_bundle, &ckpt).unwrap();
 
         let lora_emb = get_or_load_contextual_embedder(
             &cache,

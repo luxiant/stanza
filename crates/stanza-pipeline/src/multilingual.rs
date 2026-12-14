@@ -6,7 +6,7 @@
 //! recency update, and eviction while executing inference lock-free outside the
 //! mutex.
 
-// DD:DQ-88 — Completes the 8-module layer-4 stanza-pipeline crate with zero new external crates.
+// DD:DQ-88 — Completes the 8-module layer-4 stanza-resf-pipeline crate with zero new external crates.
 // DD:DQ-94 — Implements MultilingualPipelineOptions, restrict empty-set E005 fix, and LanguageDetector.
 // DD:DQ-95 — Implements std-only thread-safe LRU pipeline cache, manifest intersection, and shared context.
 // DD:DQ-96 — Implements 3-tier MultilingualPipeline constructors (Arc transport) and order-preserving batch routing.
@@ -16,10 +16,10 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use stanza_doc::Document;
-use stanza_infra::constants::{LANGID, normalize_lang_code};
-use stanza_infra::error::{Result, StanzaError};
-use stanza_resources::{
+use stanza_resf_doc::Document;
+use stanza_resf_infra::constants::{LANGID, normalize_lang_code};
+use stanza_resf_infra::error::{Result, StanzaError};
+use stanza_resf_resources::{
     DownloadMethod, HttpTransport, LanguageResources, MULTILINGUAL_LANG_CODE, ProcessorSpec,
     ResourceCache, ResourceConfig, ResourceManifest, ResourceTransport, TransportConfig,
     canonicalize_lang, fetch_or_load_manifest,
@@ -82,7 +82,7 @@ impl LanguageDetector for PipelineLanguageDetector {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_pipeline::MultilingualPipelineOptions;
+/// use stanza_resf_pipeline::MultilingualPipelineOptions;
 ///
 /// let opts = MultilingualPipelineOptions::new()
 ///     .with_max_cache_size(4)
@@ -464,9 +464,9 @@ impl LruPipelineCache {
 /// # Examples
 ///
 /// ```rust,no_run
-/// use stanza_pipeline::{MultilingualPipeline, MultilingualPipelineOptions};
+/// use stanza_resf_pipeline::{MultilingualPipeline, MultilingualPipelineOptions};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let nlp = MultilingualPipeline::with_options(MultilingualPipelineOptions::new())?;
 /// let docs = nlp.bulk_process(["Hello world.", "Hola mundo."])?;
 /// assert_eq!(docs.len(), 2);
@@ -1047,7 +1047,7 @@ mod tests {
     use crate::config::ProcessorConfig;
     use crate::processor::{Processor, ProcessorFactory};
     use crate::requirements::Requirement;
-    use stanza_resources::{TransferRequest, TransferResponse, md5_bytes};
+    use stanza_resf_resources::{TransferRequest, TransferResponse, md5_bytes};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

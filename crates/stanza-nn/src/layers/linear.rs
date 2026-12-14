@@ -2,7 +2,7 @@
 
 // DD:DQ-110 — Implements PyTorch-layout [out_features, in_features] Linear supporting arbitrary leading batch dims.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::layers::init::InitStrategy;
 use crate::params::{Param, ParamScope};

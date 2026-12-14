@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{CharVocab, MultiVocab, VocabEntry};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::vocab::{CharVocab, MultiVocab, VocabEntry};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::ComputeDevice;
 use crate::layers::{Dropout, Embedding, Linear};

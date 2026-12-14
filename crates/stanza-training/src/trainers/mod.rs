@@ -5,7 +5,7 @@
 //! `depparse`), the four applied task trainers (`ner`, `sentiment`, `langid`, `morphseg`), and
 //! the two structure/document task trainers (`constituency`, `coref`).
 
-// DD:DQ-216 — Establishes the trainers module under layer-8 stanza-training.
+// DD:DQ-216 — Establishes the trainers module under layer-8 stanza-resf-training.
 // DD:DQ-217 — Exposes shared optimizer, scheduler, device, and engine assembly helpers.
 // DD:DQ-219 — Exposes forward/backward CharLm trainer, dataset, and vocab builder.
 // DD:DQ-220 — Exposes neural tokenizer/sentence-splitter trainer, dataset, and batcher.

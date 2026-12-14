@@ -1,7 +1,7 @@
 //! Pure-Rust CoNLL-2012 document-level coreference evaluator with Kuhn-Munkres Hungarian matching.
 //!
 //! Computes MUC, B³, CEAF-e ($\phi_4$), CoNLL average F1, LEA, and Mention Detection F1 over
-//! layer-2 [`stanza_doc::doc::Document`] pairs or normalized mention clusters without any Python/SciPy/Perl tools.
+//! layer-2 [`stanza_resf_doc::doc::Document`] pairs or normalized mention clusters without any Python/SciPy/Perl tools.
 
 // DD:DQ-199 — Reports document count mismatches via StanzaError::Evaluation (E512).
 // DD:DQ-200 — Uses pure std Hungarian matching and deterministic BTreeSet/BTreeMap storage (Send + Sync).
@@ -10,8 +10,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::doc::{CorefWordIndex, Document};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::doc::{CorefWordIndex, Document};
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::ScoreMetrics;
 
@@ -581,7 +581,7 @@ fn hungarian_max_weight_matching(weights: &[Vec<f64>]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::doc::{CorefChain, CorefMention};
+    use stanza_resf_doc::doc::{CorefChain, CorefMention};
 
     fn assert_send_sync<T: Send + Sync>() {}
 
@@ -665,7 +665,7 @@ mod tests {
         let m1 = CorefMention::from_word_span(0, 0, 1).unwrap();
         let m2 = CorefMention::from_word_span(0, 2, 3).unwrap();
         let chain = CorefChain::new(0, vec![m1, m2], "Alice", Some(0)).unwrap();
-        let mut doc = stanza_doc::conll::CoNLL::conll2doc(
+        let mut doc = stanza_resf_doc::conll::CoNLL::conll2doc(
             "1\tAlice\t_\t_\t_\t_\t0\troot\t_\t_\n\
              2\tsaw\t_\t_\t_\t_\t1\tdep\t_\t_\n\
              3\therself\t_\t_\t_\t_\t1\tdep\t_\t_\n\n",

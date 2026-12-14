@@ -22,18 +22,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Document;
-use stanza_doc::doc::CorefWordIndex;
-use stanza_infra::{Result, StanzaError};
-use stanza_models::bridge::load_transformer_embedder;
-use stanza_models::coref::{
+use stanza_resf_doc::Document;
+use stanza_resf_doc::doc::CorefWordIndex;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::bridge::load_transformer_embedder;
+use stanza_resf_models::coref::{
     CorefConfig, CorefDocInput, CorefGoldAnnotation, CorefModel, DEFAULT_A_SCORING_BATCH_SIZE,
     DEFAULT_BCE_LOSS_WEIGHT, DEFAULT_BERT_WINDOW_SIZE, DEFAULT_DROPOUT_RATE,
     DEFAULT_EMBEDDING_SIZE, DEFAULT_HIDDEN_SIZE, DEFAULT_MAX_SPAN_LEN, DEFAULT_N_HIDDEN_LAYERS,
     DEFAULT_ROUGH_K, DEFAULT_SP_CONV_CHANNELS, DEFAULT_SP_EMBEDDING_SIZE, DEFAULT_SP_HIDDEN_SIZE,
 };
-use stanza_models::subword::HfSubwordTokenizer;
-use stanza_nn::{
+use stanza_resf_models::subword::HfSubwordTokenizer;
+use stanza_resf_nn::{
     Checkpoint, CheckpointValue, ComputeDevice, ContextualEmbedder, DeterministicRng,
     ExecutionMode, LoraConfig, ParamStore, Tensor,
 };
@@ -259,7 +259,7 @@ pub struct CorefDocumentSample {
 impl CorefDocumentSample {
     /// Extracts a validated [`CorefDocumentSample`] from a layer-2 [`Document`].
     ///
-    /// Uses regular [`stanza_doc::Sentence::words`] only (`empty_words` excluded) and applies
+    /// Uses regular [`stanza_resf_doc::Sentence::words`] only (`empty_words` excluded) and applies
     /// `head_strategy` to select each mention's head word. Rejects zero-word documents and
     /// out-of-bounds or inverted mention spans with `StanzaError::Dataset` (`E511`).
     pub fn from_document(doc: &Document, head_strategy: CorefHeadStrategy) -> Result<Self> {
@@ -1098,13 +1098,13 @@ impl CorefTrainer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::{CorefChain, CorefMention, Sentence, Token, Word, WordId};
-    use stanza_models::coref::CorefProcessor;
-    use stanza_nn::{
+    use stanza_resf_doc::{CorefChain, CorefMention, Sentence, Token, Word, WordId};
+    use stanza_resf_models::coref::CorefProcessor;
+    use stanza_resf_nn::{
         CheckpointLoadOptions, CheckpointMetadata, ComputeDevice, DType, GradClip,
         TransformerConfig, TransformerEncoder, save_safetensors,
     };
-    use stanza_pipeline::Processor;
+    use stanza_resf_pipeline::Processor;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static COREF_TRAIN_COUNTER: AtomicU64 = AtomicU64::new(1);

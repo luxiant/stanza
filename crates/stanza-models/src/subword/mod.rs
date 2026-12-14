@@ -1,7 +1,7 @@
 //! Pure-Rust Hugging Face `tokenizer.json` subword tokenizer (`HfSubwordTokenizer`) and
 //! local Hugging Face configuration/weights loader.
 //!
-//! Implements layer-5 [`stanza_nn::SubwordTokenizer`] without any external C/Oniguruma or
+//! Implements layer-5 [`stanza_resf_nn::SubwordTokenizer`] without any external C/Oniguruma or
 //! `tokenizers` crates, supporting `Normalizer`, `PreTokenizer`, `WordPiece`, `BPE`, `Unigram`,
 //! `added_tokens`, `post_processor`, and upstream `fix_blank_tokens` (`"-"`) alignment safety.
 
@@ -19,8 +19,8 @@ use std::ops::Range;
 use std::path::Path;
 
 use serde_json::Value;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     ComputeDevice, SubwordBatch, SubwordTokenizer, Tensor, TokenizedSentence, TransformerConfig,
     VocabSubwordTokenizer,
 };

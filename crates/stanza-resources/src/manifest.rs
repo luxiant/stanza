@@ -12,9 +12,9 @@ use std::path::Path;
 use serde::de::{self, IgnoredAny, MapAccess, Visitor};
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use stanza_infra::constants::{LEMMA, ProcessorName};
-use stanza_infra::error::{Result, StanzaError};
-use stanza_infra::serde as infra_serde;
+use stanza_resf_infra::constants::{LEMMA, ProcessorName};
+use stanza_resf_infra::error::{Result, StanzaError};
+use stanza_resf_infra::serde as infra_serde;
 
 use crate::config::PRETRAIN_NAMES;
 use crate::lang::{canonicalize_lang, normalize_lookup_key};
@@ -523,9 +523,9 @@ impl<'de> Deserialize<'de> for LanguageManifestEntry {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_resources::ResourceManifest;
+/// use stanza_resf_resources::ResourceManifest;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let manifest = ResourceManifest::new(
 ///     "https://example.com/{resources_version}/{lang}/{filename}",
 /// )?;
@@ -1266,7 +1266,7 @@ mod tests {
         assert_eq!(err.code(), "E001");
 
         let tmp_dir = std::env::temp_dir().join(format!(
-            "stanza-resources-manifest-test-{}",
+            "stanza-resf-resources-manifest-test-{}",
             std::process::id()
         ));
         std::fs::create_dir_all(&tmp_dir).unwrap();

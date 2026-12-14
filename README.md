@@ -17,14 +17,14 @@
 
 ```text
 stanza-resf (top-level facade + optional `cli` binary)
-  └── stanza-training  (layer 8: training engine, 11 trainers, evaluators, UD L1–5, release tools)
-        └── stanza-query     (layer 7: TokensRegex, Semgrex, Ssurgeon, Tregex, Tsurgeon, UdEnhancer)
-              └── stanza-models    (layer 6: 11 neural task models, subword tokenizer, registry)
-                    └── stanza-nn        (layer 5: Candle tensor adapter, layers, safe checkpoints, LoRA)
-                          └── stanza-pipeline  (layer 4: Processor traits, Pipeline, MultilingualPipeline)
-                                └── stanza-resources (layer 3: manifests, MD5, safe ZIP, downloader)
-                                      └── stanza-doc       (layer 2: Document, Tree, Vocab, CoNLL-U, L1–2)
-                                            └── stanza-infra     (layer 1: StanzaError, constants, paths)
+  └── stanza-resf-training  (layer 8: training engine, 11 trainers, evaluators, UD L1–5, release tools)
+        └── stanza-resf-query     (layer 7: TokensRegex, Semgrex, Ssurgeon, Tregex, Tsurgeon, UdEnhancer)
+              └── stanza-resf-models    (layer 6: 11 neural task models, subword tokenizer, registry)
+                    └── stanza-resf-nn        (layer 5: Candle tensor adapter, layers, safe checkpoints, LoRA)
+                          └── stanza-resf-pipeline  (layer 4: Processor traits, Pipeline, MultilingualPipeline)
+                                └── stanza-resf-resources (layer 3: manifests, MD5, safe ZIP, downloader)
+                                      └── stanza-resf-doc       (layer 2: Document, Tree, Vocab, CoNLL-U, L1–2)
+                                            └── stanza-resf-infra     (layer 1: StanzaError, constants, paths)
 ```
 
 ## Installation & Feature Flags
@@ -46,8 +46,8 @@ cargo install stanza-resf --features cli
 | --- | --- | --- | --- |
 | `default` | Yes | Complete layers 1–8 library API on CPU (`stanza_resf`) | Pure-Rust core workspace dependencies only |
 | `cli` | No | `stanza_resf::cli` module and `stanza-resf` binary (9 subcommands) | Adds optional `clap`, `serde`, `serde_json`, `toml`, `tracing` to root crate |
-| `cuda` | No | NVIDIA CUDA backend forwarding (`stanza-nn`, `stanza-models`, `stanza-training`) | Enables `candle-core/cuda` and `candle-nn/cuda` (requires CUDA toolkit) |
-| `metal` | No | Apple Silicon Metal backend forwarding (`stanza-nn`, `stanza-models`, `stanza-training`) | Enables `candle-core/metal` and `candle-nn/metal` (macOS only) |
+| `cuda` | No | NVIDIA CUDA backend forwarding (`stanza-resf-nn`, `stanza-resf-models`, `stanza-resf-training`) | Enables `candle-core/cuda` and `candle-nn/cuda` (requires CUDA toolkit) |
+| `metal` | No | Apple Silicon Metal backend forwarding (`stanza-resf-nn`, `stanza-resf-models`, `stanza-resf-training`) | Enables `candle-core/metal` and `candle-nn/metal` (macOS only) |
 
 ## Quick Start
 
@@ -128,7 +128,7 @@ See [docs/reference/cli.md](docs/reference/cli.md) for all nine subcommands, fla
 | Error handling | Exceptions | Typed `Result<T, StanzaError>` with layer error codes (`E001`–`E512`) |
 | Ownership & concurrency | Parent back-pointers, GIL-bound | Single ownership, `Send + Sync` lock-free inference |
 | Checkpoint loading | `torch.load` (Pickle execution) | Non-executing whitelist `.pt` reader + canonical `safetensors` |
-| Pattern query & evaluation | Java CoreNLP server & external scripts | Pure-Rust `stanza-query` and `stanza-training::eval` |
+| Pattern query & evaluation | Java CoreNLP server & external scripts | Pure-Rust `stanza-resf-query` and `stanza-resf-training::eval` |
 | Intentional exclusions | CoreNLP bridge, Pickle exec, `spacy`/`jieba`/`sudachipy` | Permanently omitted |
 
 ## Workspace Crates & Documentation
@@ -138,14 +138,14 @@ Most users should depend on `stanza-resf`, which re-exports core types directly 
 | Crate | Layer / Role | Documentation |
 | --- | --- | --- |
 | `stanza-resf` | Top-level facade and optional `cli` binary | [docs.rs/stanza-resf](https://docs.rs/stanza-resf) |
-| [`stanza-infra`](crates/stanza-infra/README.md) | Layer 1: `StanzaError`, constants, paths, JSON/TOML, diagnostics | [docs.rs/stanza-infra](https://docs.rs/stanza-infra) |
-| [`stanza-doc`](crates/stanza-doc/README.md) | Layer 2: `Document`, `Tree`, `Vocab`, CoNLL-U codec, UD L1–2 validation | [docs.rs/stanza-doc](https://docs.rs/stanza-doc) |
-| [`stanza-resources`](crates/stanza-resources/README.md) | Layer 3: manifests, language catalog, MD5, safe ZIP, HTTP downloader | [docs.rs/stanza-resources](https://docs.rs/stanza-resources) |
-| [`stanza-pipeline`](crates/stanza-pipeline/README.md) | Layer 4: `Processor`, `ProcessorRegistry`, `Pipeline`, `MultilingualPipeline` | [docs.rs/stanza-pipeline](https://docs.rs/stanza-pipeline) |
-| [`stanza-nn`](crates/stanza-nn/README.md) | Layer 5: Candle tensor adapter, layers, safe checkpoints, `FoundationCache`, LoRA | [docs.rs/stanza-nn](https://docs.rs/stanza-nn) |
-| [`stanza-models`](crates/stanza-models/README.md) | Layer 6: 11 neural task models, `HfSubwordTokenizer`, default registry | [docs.rs/stanza-models](https://docs.rs/stanza-models) |
-| [`stanza-query`](crates/stanza-query/README.md) | Layer 7: `TokensRegex`, `Semgrex`, `Ssurgeon`, `Tregex`, `Tsurgeon`, `UdEnhancer` | [docs.rs/stanza-query](https://docs.rs/stanza-query) |
-| [`stanza-training`](crates/stanza-training/README.md) | Layer 8: training engine, 11 trainers, evaluators, UD L1–5, release tools | [docs.rs/stanza-training](https://docs.rs/stanza-training) |
+| [`stanza-resf-infra`](crates/stanza-infra/README.md) | Layer 1: `StanzaError`, constants, paths, JSON/TOML, diagnostics | [docs.rs/stanza-resf-infra](https://docs.rs/stanza-resf-infra) |
+| [`stanza-resf-doc`](crates/stanza-doc/README.md) | Layer 2: `Document`, `Tree`, `Vocab`, CoNLL-U codec, UD L1–2 validation | [docs.rs/stanza-resf-doc](https://docs.rs/stanza-resf-doc) |
+| [`stanza-resf-resources`](crates/stanza-resources/README.md) | Layer 3: manifests, language catalog, MD5, safe ZIP, HTTP downloader | [docs.rs/stanza-resf-resources](https://docs.rs/stanza-resf-resources) |
+| [`stanza-resf-pipeline`](crates/stanza-pipeline/README.md) | Layer 4: `Processor`, `ProcessorRegistry`, `Pipeline`, `MultilingualPipeline` | [docs.rs/stanza-resf-pipeline](https://docs.rs/stanza-resf-pipeline) |
+| [`stanza-resf-nn`](crates/stanza-nn/README.md) | Layer 5: Candle tensor adapter, layers, safe checkpoints, `FoundationCache`, LoRA | [docs.rs/stanza-resf-nn](https://docs.rs/stanza-resf-nn) |
+| [`stanza-resf-models`](crates/stanza-models/README.md) | Layer 6: 11 neural task models, `HfSubwordTokenizer`, default registry | [docs.rs/stanza-resf-models](https://docs.rs/stanza-resf-models) |
+| [`stanza-resf-query`](crates/stanza-query/README.md) | Layer 7: `TokensRegex`, `Semgrex`, `Ssurgeon`, `Tregex`, `Tsurgeon`, `UdEnhancer` | [docs.rs/stanza-resf-query](https://docs.rs/stanza-resf-query) |
+| [`stanza-resf-training`](crates/stanza-training/README.md) | Layer 8: training engine, 11 trainers, evaluators, UD L1–5, release tools | [docs.rs/stanza-resf-training](https://docs.rs/stanza-resf-training) |
 
 Additional resources:
 - [docs/reference/cli.md](docs/reference/cli.md) — full CLI reference for all nine subcommands

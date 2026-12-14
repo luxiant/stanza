@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Result, StanzaError};
 
-/// Semantic version of the `stanza-infra` Rust crate.
+/// Semantic version of the `stanza-resf-infra` Rust crate.
 pub const CRATE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Upstream Stanford Python Stanza baseline release targeted for parity.
@@ -70,12 +70,12 @@ pub const MORPHSEG: &str = "morphseg";
 /// # Differences from Python Stanza (`v1.15.1`)
 ///
 /// Consolidates the string constants from `stanza.pipeline._constants` into a layer-1 enum
-/// so both `stanza-resources` and `stanza-pipeline` share processor names unidirectionally.
+/// so both `stanza-resf-resources` and `stanza-resf-pipeline` share processor names unidirectionally.
 ///
 /// # Examples
 ///
 /// ```rust
-/// use stanza_infra::constants::ProcessorName;
+/// use stanza_resf_infra::constants::ProcessorName;
 ///
 /// assert_eq!(ProcessorName::ALL.len(), 11);
 /// assert_eq!(ProcessorName::Depparse.as_str(), "depparse");

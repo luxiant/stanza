@@ -1,13 +1,13 @@
 //! Atomic resource downloader, manifest loader, `stanza_resf::download` entry points,
-//! and layer-4 `stanza-pipeline` resource preparation.
+//! and layer-4 `stanza-resf-pipeline` resource preparation.
 
 // DD:DQ-4 — Enforces pure safe Rust without unsafe blocks.
 // DD:DQ-60 — Implements blocking synchronous download entry points without async runtimes.
-// DD:DQ-63 — Completes the 9-module unidirectional layer-3 stanza-resources architecture.
+// DD:DQ-63 — Completes the 9-module unidirectional layer-3 stanza-resf-resources architecture.
 // DD:DQ-68 — Streams into same-filesystem temporary files with Drop cleanup, MD5 check, and atomic replace.
 // DD:DQ-69 — Extracts default.zip via two-phase safe archive extraction while preserving the archive file.
 // DD:DQ-70 — Provides DownloadOptions builder, DownloadReport, fetch_or_load_manifest, and 3-tier download APIs.
-// DD:DQ-71 — Provides prepare_pipeline_resources for unidirectional layer-4 stanza-pipeline initialization.
+// DD:DQ-71 — Provides prepare_pipeline_resources for unidirectional layer-4 stanza-resf-pipeline initialization.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -15,7 +15,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::error::{Result, StanzaError};
 
 use crate::archive::{
     ExtractOptions, create_unique_temp_file, extract_zip_safely, replace_file_atomically,
@@ -56,7 +56,7 @@ use crate::transport::{
 /// # Examples
 ///
 /// ```rust
-/// use stanza_resources::{DownloadMethod, DownloadOptions};
+/// use stanza_resf_resources::{DownloadMethod, DownloadOptions};
 ///
 /// let opts = DownloadOptions::new("en")
 ///     .with_download_method(DownloadMethod::ReuseResources);
@@ -507,9 +507,9 @@ pub fn fetch_or_load_manifest(
 /// # Examples
 ///
 /// ```rust,no_run
-/// use stanza_resources::download;
+/// use stanza_resf_resources::download;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let report = download("en")?;
 /// assert_eq!(report.lang(), "en");
 /// # Ok(())
@@ -534,9 +534,9 @@ pub fn download(lang: &str) -> Result<DownloadReport> {
 /// # Examples
 ///
 /// ```rust,no_run
-/// use stanza_resources::{DownloadMethod, DownloadOptions, download_with_options};
+/// use stanza_resf_resources::{DownloadMethod, DownloadOptions, download_with_options};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let opts = DownloadOptions::new("en")
 ///     .with_download_method(DownloadMethod::ReuseResources);
 /// let report = download_with_options(&opts)?;
@@ -765,12 +765,12 @@ pub fn download_with_transport(
 /// # Examples
 ///
 /// ```rust,no_run
-/// use stanza_resources::{
+/// use stanza_resf_resources::{
 ///     DownloadMethod, ResourceConfig, ResourceRequest, TransportConfig,
 ///     prepare_pipeline_resources,
 /// };
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let req = ResourceRequest::new("en").with_download_method(DownloadMethod::ReuseResources);
 /// let cfg = ResourceConfig::from_env()?;
 /// let resolved = prepare_pipeline_resources(&req, &cfg, &TransportConfig::new())?;
@@ -797,7 +797,7 @@ pub fn prepare_pipeline_resources(
     prepare_pipeline_resources_with_transport(request, config, transport_config, &transport)
 }
 
-/// Prepares all local model files required by a layer-4 `stanza-pipeline` initialization request
+/// Prepares all local model files required by a layer-4 `stanza-resf-pipeline` initialization request
 /// using an injected [`ResourceTransport`].
 ///
 /// - Enforces `prefer_default_zip = false` and `allow_pretrain = false`.

@@ -1,6 +1,6 @@
 //! Layer-5 pure-Rust neural network foundation engine for the `stanza-resf` workspace.
 //!
-//! `stanza-nn` depends unidirectionally on layers 1 and 2 (`stanza-infra`, `stanza-doc`) and
+//! `stanza-resf-nn` depends unidirectionally on layers 1 and 2 (`stanza-resf-infra`, `stanza-resf-doc`) and
 //! isolates third-party tensor (`candle-core`, `candle-nn`) and checkpoint (`safetensors`)
 //! crates behind `Send + Sync` Stanza-owned abstractions. Default builds execute on CPU;
 //! optional `cuda` and `metal` features forward GPU support. Most users should depend on the
@@ -27,9 +27,9 @@
 //! # Quick Start
 //!
 //! ```rust
-//! use stanza_nn::{ComputeDevice, Tensor};
+//! use stanza_resf_nn::{ComputeDevice, Tensor};
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! let device = ComputeDevice::cpu();
 //! let tensor = Tensor::from_slice_f32(&[1.0, 2.0, 3.0, 4.0], vec![2, 2], &device)?;
 //! assert_eq!(tensor.dims(), vec![2, 2]);

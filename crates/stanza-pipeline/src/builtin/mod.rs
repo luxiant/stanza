@@ -1,4 +1,4 @@
-//! Built-in non-neural processors included with layer-4 `stanza-pipeline`.
+//! Built-in non-neural processors included with layer-4 `stanza-resf-pipeline`.
 
 // DD:DQ-85 — Exposes built-in non-neural PretokenizedTokenizer and IdentityLemmatizer processors.
 

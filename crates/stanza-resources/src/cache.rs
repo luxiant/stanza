@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::error::{Result, StanzaError};
 
 use crate::config::ResourceConfig;
 use crate::lang::lookup_lang_name;
@@ -39,9 +39,9 @@ pub const MODEL_FILE_EXTENSION: &str = "pt";
 /// # Examples
 ///
 /// ```rust
-/// use stanza_resources::ResourceCache;
+/// use stanza_resf_resources::ResourceCache;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let cache = ResourceCache::new("/tmp/stanza-cache");
 /// let path = cache.model_path("en", "pos", "ewt")?;
 /// assert!(path.ends_with("en/pos/ewt.pt"));
@@ -539,7 +539,7 @@ mod tests {
     fn fresh_temp_dir(label: &str) -> PathBuf {
         let n = TEST_COUNTER.fetch_add(1, Ordering::SeqCst);
         let dir = std::env::temp_dir().join(format!(
-            "stanza-resources-cache-{label}-{}-{n}",
+            "stanza-resf-resources-cache-{label}-{}-{n}",
             std::process::id()
         ));
         if dir.exists() {
@@ -600,7 +600,7 @@ mod tests {
     #[test]
     fn list_installed_handles_missing_dir_stray_files_and_directory_entries() {
         let nonexistent = std::env::temp_dir().join(format!(
-            "stanza-resources-missing-dir-{}",
+            "stanza-resf-resources-missing-dir-{}",
             std::process::id()
         ));
         let missing_cache = ResourceCache::new(&nonexistent);

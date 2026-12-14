@@ -19,8 +19,8 @@ use std::fmt;
 use std::path::Path;
 use std::sync::Arc;
 
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata, CheckpointValue,
     ComputeDevice, ContextualEmbedder, Conv1d, Conv1dConfig, DType, DeterministicRng, Dropout,
     Embedding, ExecutionMode, InitStrategy, Linear, LoraAdapter, ParamScope, ParamStore,

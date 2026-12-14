@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::Arc;
 
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::error::{Result, StanzaError};
 
 use crate::builtin::{IdentityLemmatizerFactory, PretokenizedTokenizerFactory};
 use crate::processor::ProcessorFactory;
@@ -37,7 +37,7 @@ type RegistryKey = (String, Option<String>);
 /// # Examples
 ///
 /// ```rust
-/// use stanza_pipeline::ProcessorRegistry;
+/// use stanza_resf_pipeline::ProcessorRegistry;
 ///
 /// let registry = ProcessorRegistry::with_builtins();
 /// assert!(registry.contains("tokenize", Some("pretokenized")));
@@ -235,7 +235,7 @@ impl ProcessorRegistry {
     /// [`ProcessorFactory::requires_model_download`] as `false`, grouped by processor name.
     ///
     /// Intended for unidirectional synchronization into layer-3
-    /// [`stanza_resources::ResourceRequest::with_external_variants`].
+    /// [`stanza_resf_resources::ResourceRequest::with_external_variants`].
     pub fn non_download_variants(&self) -> BTreeMap<String, BTreeSet<String>> {
         let mut variants: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for ((proc_name, variant), factory) in &self.factories {
@@ -298,7 +298,7 @@ mod tests {
     use crate::context::ProcessorContext;
     use crate::processor::Processor;
     use crate::requirements::Requirement;
-    use stanza_doc::Document;
+    use stanza_resf_doc::Document;
 
     fn assert_send_sync<T: Send + Sync>() {}
 

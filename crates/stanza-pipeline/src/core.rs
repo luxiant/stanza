@@ -18,10 +18,10 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::thread;
 
-use stanza_doc::{CoNLL, ConllReadOptions, Document};
-use stanza_infra::constants::{MWT, TOKENIZE, normalize_lang_code};
-use stanza_infra::error::{Result, StanzaError};
-use stanza_resources::{
+use stanza_resf_doc::{CoNLL, ConllReadOptions, Document};
+use stanza_resf_infra::constants::{MWT, TOKENIZE, normalize_lang_code};
+use stanza_resf_infra::error::{Result, StanzaError};
+use stanza_resf_resources::{
     DownloadMethod, PackageSpec, ProcessorSpec, ResolvedPipelineResources, ResourceCache,
     ResourceConfig, ResourceManifest, ResourceRequest, ResourceTransport, TransportConfig,
     prepare_pipeline_resources, prepare_pipeline_resources_with_transport,
@@ -63,8 +63,8 @@ pub const DEFAULT_STREAM_BATCH_SIZE: usize = 50;
 /// # Examples
 ///
 /// ```rust
-/// use stanza_pipeline::{DeviceSpec, PipelineOptions};
-/// use stanza_resources::DownloadMethod;
+/// use stanza_resf_pipeline::{DeviceSpec, PipelineOptions};
+/// use stanza_resf_resources::DownloadMethod;
 ///
 /// let opts = PipelineOptions::new("en")
 ///     .with_download_method(DownloadMethod::None)
@@ -430,9 +430,9 @@ impl PipelineOptions {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_pipeline::PipelineInput;
+/// use stanza_resf_pipeline::PipelineInput;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let input: PipelineInput = "Hello world".into();
 /// let doc = input.into_document()?;
 /// assert_eq!(doc.text(), Some("Hello world"));
@@ -511,9 +511,9 @@ impl From<Vec<Vec<String>>> for PipelineInput {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
+/// use stanza_resf_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let pipe = Pipeline::from_processors(
 ///     "en",
 ///     vec![
@@ -1513,8 +1513,8 @@ mod tests {
 
     use crate::builtin::{IdentityLemmatizer, PretokenizedTokenizer};
     use crate::requirements::Requirement;
-    use stanza_infra::constants::ProcessorName;
-    use stanza_resources::{TransferRequest, TransferResponse, md5_bytes};
+    use stanza_resf_infra::constants::ProcessorName;
+    use stanza_resf_resources::{TransferRequest, TransferResponse, md5_bytes};
 
     fn assert_send<T: Send>() {}
     fn assert_send_sync<T: Send + Sync>() {}

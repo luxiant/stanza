@@ -3,7 +3,7 @@
 // DD:DQ-27 — Reconstructs named-entity Spans deterministically from token.ner tags.
 // DD:DQ-32 — Reads token.ner only with tolerant BIO/BIOES decoding and returns E101 on malformed tags.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::model::{Document, Sentence, Span, Token};
 

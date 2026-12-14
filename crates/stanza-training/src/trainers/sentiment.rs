@@ -24,22 +24,22 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Tree};
-use stanza_infra::{Result, StanzaError};
-use stanza_models::bridge::load_transformer_embedder;
-use stanza_models::constituency::ConstituencyModel;
-use stanza_models::sentiment::{
+use stanza_resf_doc::{Document, Tree};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::bridge::load_transformer_embedder;
+use stanza_resf_models::constituency::ConstituencyModel;
+use stanza_resf_models::sentiment::{
     ClassifierModelType, ConvFilterSpec, ExtraVectorsMode, SentimentConfig, SentimentModel,
     WordVecType,
 };
-use stanza_nn::charlm::CharLm;
-use stanza_nn::device::ComputeDevice;
-use stanza_nn::optim::GradClip;
-use stanza_nn::params::ParamStore;
-use stanza_nn::pretrain::Pretrain;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
-use stanza_nn::transformer::{ContextualEmbedder, LoraConfig};
-use stanza_nn::weights::{Checkpoint, CheckpointFormat, CheckpointMetadata, CheckpointValue};
+use stanza_resf_nn::charlm::CharLm;
+use stanza_resf_nn::device::ComputeDevice;
+use stanza_resf_nn::optim::GradClip;
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::pretrain::Pretrain;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
+use stanza_resf_nn::transformer::{ContextualEmbedder, LoraConfig};
+use stanza_resf_nn::weights::{Checkpoint, CheckpointFormat, CheckpointMetadata, CheckpointValue};
 
 use crate::dataset::{Batcher, DataLoader, DataLoaderConfig, Dataset, EpochDataLoader};
 use crate::engine::{
@@ -1602,14 +1602,14 @@ fn build_sentiment_report(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::vocab::Vocab;
-    use stanza_doc::{Sentence, Token, Word, WordId};
-    use stanza_models::constituency::{ConstituencyConfig, ConstituencyVocabs};
-    use stanza_models::sentiment::SentimentProcessor;
-    use stanza_nn::{
+    use stanza_resf_doc::vocab::Vocab;
+    use stanza_resf_doc::{Sentence, Token, Word, WordId};
+    use stanza_resf_models::constituency::{ConstituencyConfig, ConstituencyVocabs};
+    use stanza_resf_models::sentiment::SentimentProcessor;
+    use stanza_resf_nn::{
         CheckpointLoadOptions, DType, TransformerConfig, TransformerEncoder, save_safetensors,
     };
-    use stanza_pipeline::Processor;
+    use stanza_resf_pipeline::Processor;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static SENT_TEST_COUNTER: AtomicU64 = AtomicU64::new(1);

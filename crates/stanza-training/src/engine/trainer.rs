@@ -18,12 +18,12 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::device::DType;
-use stanza_nn::optim::{GradAccumulator, GradClip, LrScheduler, Optimizer, clip_gradients};
-use stanza_nn::params::ParamStore;
-use stanza_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
-use stanza_nn::weights::{Checkpoint, CheckpointFormat, CheckpointMetadata};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::device::DType;
+use stanza_resf_nn::optim::{GradAccumulator, GradClip, LrScheduler, Optimizer, clip_gradients};
+use stanza_resf_nn::params::ParamStore;
+use stanza_resf_nn::tensor::{DeterministicRng, ExecutionMode, Tensor};
+use stanza_resf_nn::weights::{Checkpoint, CheckpointFormat, CheckpointMetadata};
 
 use crate::dataset::EpochDataLoader;
 
@@ -219,9 +219,9 @@ pub enum EvalInterval {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_training::TrainingConfig;
+/// use stanza_resf_training::TrainingConfig;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let cfg = TrainingConfig::new(5).with_seed(42);
 /// cfg.validate()?;
 /// assert_eq!(cfg.max_epochs, 5);
@@ -400,9 +400,9 @@ impl TrainingConfig {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_training::{TrainingConfig, TrainingEngine};
+/// use stanza_resf_training::{TrainingConfig, TrainingEngine};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let engine = TrainingEngine::new(TrainingConfig::new(3).with_seed(7))?;
 /// assert_eq!(engine.config().max_epochs, 3);
 /// # Ok(())
@@ -1121,7 +1121,7 @@ fn extract_scalar_f64(tensor: &Tensor) -> Result<f64> {
 
 mod grad_clip_serde {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
-    use stanza_nn::optim::GradClip;
+    use stanza_resf_nn::optim::GradClip;
 
     #[derive(Serialize, Deserialize)]
     #[serde(tag = "kind", rename_all = "snake_case")]
@@ -1173,9 +1173,9 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_nn::device::ComputeDevice;
-    use stanza_nn::optim::{AdamW, LinearWarmupCosineLr, PlateauMode, ReduceOnPlateauLr, Sgd};
-    use stanza_nn::params::Param;
+    use stanza_resf_nn::device::ComputeDevice;
+    use stanza_resf_nn::optim::{AdamW, LinearWarmupCosineLr, PlateauMode, ReduceOnPlateauLr, Sgd};
+    use stanza_resf_nn::params::Param;
 
     use crate::dataset::{Batcher, DataLoader, DataLoaderConfig, InMemoryDataset};
     use crate::engine::metrics::{HistoryCallback, JsonlMetricsCallback, TracingCallback};
@@ -1192,7 +1192,7 @@ mod tests {
         fn new(label: &str) -> Self {
             let seq = TEST_DIR_SEQ.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "stanza-training-engine-{label}-{}-{seq}",
+                "stanza-resf-training-engine-{label}-{}-{seq}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).unwrap();
@@ -1338,7 +1338,7 @@ mod tests {
         }
     }
 
-    use stanza_nn::tensor::Shape;
+    use stanza_resf_nn::tensor::Shape;
 
     fn synthetic_dataset() -> InMemoryDataset<LinSample> {
         // True relation: y = 2.0 * x0 - 1.0 * x1 + 0.5 (frozen bias = 0.5)

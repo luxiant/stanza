@@ -1,5 +1,5 @@
 [package]
-name = "stanza-models"
+name = "stanza-resf-models"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
@@ -24,14 +24,14 @@ workspace = true
 
 [features]
 default = []
-cuda = ["stanza-nn/cuda"]
-metal = ["stanza-nn/metal"]
+cuda = ["stanza-resf-nn/cuda"]
+metal = ["stanza-resf-nn/metal"]
 
 [dependencies]
-stanza-infra.workspace = true
-stanza-doc.workspace = true
-stanza-resources.workspace = true
-stanza-pipeline.workspace = true
-stanza-nn.workspace = true
+stanza-resf-infra.workspace = true
+stanza-resf-doc.workspace = true
+stanza-resf-resources.workspace = true
+stanza-resf-pipeline.workspace = true
+stanza-resf-nn.workspace = true
 serde.workspace = true
 serde_json.workspace = true

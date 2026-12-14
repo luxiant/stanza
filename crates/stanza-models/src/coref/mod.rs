@@ -31,14 +31,14 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::{Document, Sentence, Token, TokenId, Word, WordId};
-    use stanza_infra::constants::ProcessorName;
-    use stanza_nn::{
+    use stanza_resf_doc::{Document, Sentence, Token, TokenId, Word, WordId};
+    use stanza_resf_infra::constants::ProcessorName;
+    use stanza_resf_nn::{
         Adam, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata, CheckpointValue,
         ComputeDevice, DeterministicRng, Optimizer, ParityReport, Tolerance, TransformerConfig,
         TransformerEncoder, compare_tensor, detect_checkpoint_format, save_safetensors,
     };
-    use stanza_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement};
+    use stanza_resf_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement};
 
     use super::*;
     use crate::bridge::load_transformer_embedder;
@@ -112,7 +112,7 @@ mod tests {
         std::fs::write(dir.join("tokenizer.json"), tok_json).unwrap();
 
         let dev = ComputeDevice::cpu();
-        let store = stanza_nn::ParamStore::new(dev, stanza_nn::DType::F32);
+        let store = stanza_resf_nn::ParamStore::new(dev, stanza_resf_nn::DType::F32);
         let tcfg = TransformerConfig::new(24, 8, 2, 2, 16, 32)
             .with_type_vocab_size(2)
             .with_pad_token_id(0)

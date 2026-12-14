@@ -14,8 +14,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::BufRead;
 use std::path::Path;
 
-use stanza_doc::vocab::{MultiVocab, UNK_ID, VOCAB_PREFIX, VOCAB_PREFIX_SIZE, Vocab, VocabEntry};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::vocab::{
+    MultiVocab, UNK_ID, VOCAB_PREFIX, VOCAB_PREFIX_SIZE, Vocab, VocabEntry,
+};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::layers::Embedding;

@@ -4,7 +4,7 @@
 // DD:DQ-197 — Provides universal/en/zh built-in profiles, dual-path CoreNLP toggles, strict_language handling, and validate.rs-aligned Unicode lexical normalization.
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 const ENHANCER_ENGINE: &str = "ud_enhancer";
 

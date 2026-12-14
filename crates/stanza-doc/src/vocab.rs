@@ -5,7 +5,7 @@
 //! `CharVocab`, `CompositeVocab`, `VocabEntry`, `MultiVocab`) and an open,
 //! versioned, deterministic JSON format.
 
-// DD:DQ-15 — Routes JSON serialization through layer-1 stanza_infra::serde helpers.
+// DD:DQ-15 — Routes JSON serialization through layer-1 stanza_resf_infra::serde helpers.
 // DD:DQ-21 — Maintains Send + Sync value semantics without external concrete types in public APIs.
 // DD:DQ-36 — Implements deterministic BTreeMap/Vec Vocab with standard PAD/UNK/EMPTY/ROOT constants.
 // DD:DQ-37 — Replaces BaseVocab inheritance with composition (CharVocab, CompositeVocab, VocabEntry, MultiVocab).
@@ -16,8 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::serde as infra_serde;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::serde as infra_serde;
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Padding special token string (`ID = 0`).
 pub const PAD: &str = "<PAD>";
@@ -66,7 +66,7 @@ pub const VOCAB_SCHEMA_VERSION: u32 = 1;
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::{Vocab, vocab::UNK_ID};
+/// use stanza_resf_doc::{Vocab, vocab::UNK_ID};
 ///
 /// let vocab = Vocab::from_units(["Cat", "Dog"], "en", true);
 /// assert!(vocab.contains("cat"));
@@ -1018,7 +1018,7 @@ impl VocabEntry {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::{MultiVocab, Vocab, VocabEntry};
+/// use stanza_resf_doc::{MultiVocab, Vocab, VocabEntry};
 ///
 /// let mut multi = MultiVocab::new();
 /// multi.insert("upos", VocabEntry::Base(Vocab::new("en", 0, false)));

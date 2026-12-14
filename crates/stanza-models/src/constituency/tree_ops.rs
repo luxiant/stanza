@@ -8,8 +8,8 @@
 // DD:DQ-161 — Implements pure-Rust binarize, debinarize, and unary chain collapse/restore utilities on layer-2 Tree.
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::Tree;
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::Tree;
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Default prefix attached to virtual intermediate nodes created by [`binarize`].
 pub const DEFAULT_VIRTUAL_NODE_PREFIX: &str = "@";

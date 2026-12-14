@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::{AttrKey, parse_feats_map};
 use crate::matcher::{RegexFlags, StringMatcher};
@@ -143,7 +143,7 @@ pub(crate) fn parse_edit_line(
         return Err(StanzaError::query_parse(
             ENGINE_NAME,
             Some(*cmd_pos),
-            "Ssurgeon 'lemmatize' requires an external morphological analyzer and is not supported in layer-7 stanza-query",
+            "Ssurgeon 'lemmatize' requires an external morphological analyzer and is not supported in layer-7 stanza-resf-query",
         ));
     }
 

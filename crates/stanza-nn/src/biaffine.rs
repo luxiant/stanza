@@ -3,7 +3,7 @@
 
 // DD:DQ-121 — Implements PairwiseBilinear, BiaffineScorer, PairwiseBiaffineScorer, and DeepBiaffineScorer with upstream axis order and keys.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::layers::{Activation, Dropout, InitStrategy, Linear};
 use crate::params::{Param, ParamScope};

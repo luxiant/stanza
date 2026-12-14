@@ -4,7 +4,7 @@
 //! `stanza/pipeline/langid_processor.py`, providing pure-`std` text cleaning (`clean_text`),
 //! `(5-2)` `lang_subset` intersection filtering with `E406` rejection on empty subsets or
 //! empty intersections, empty-text `<PAD>` safety, and direct wiring into layer-4
-//! [`stanza_pipeline::MultilingualPipeline`].
+//! [`stanza_resf_pipeline::MultilingualPipeline`].
 
 // DD:DQ-154 — Exposes LangIdConfig, LangIdModel, LangIdProcessor, LangIdProcessorFactory, and clean_text.
 

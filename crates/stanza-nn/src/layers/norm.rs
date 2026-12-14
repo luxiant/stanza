@@ -2,7 +2,7 @@
 
 // DD:DQ-110 — Implements LayerNorm with normalized_shape, eps validation (E404), and optional elementwise affine.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::DType;
 use crate::layers::init::InitStrategy;

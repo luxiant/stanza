@@ -1,7 +1,7 @@
 //! Neural processor registry bundles and pipeline option builders.
 //!
 //! Explicitly wires all eleven standard layer-6 neural processor factories covering every
-//! [`stanza_infra::constants::ProcessorName::ALL`] entry: five core Universal Dependencies
+//! [`stanza_resf_infra::constants::ProcessorName::ALL`] entry: five core Universal Dependencies
 //! factories (`tokenize`, `mwt`, `pos`, `lemma`, `depparse`), four applied factories
 //! (`ner`, `sentiment`, `langid`, `morphseg`), and two structure/document factories
 //! (`constituency`, `coref`) into layer-4 [`ProcessorRegistry`] without any global mutable
@@ -12,8 +12,8 @@
 // DD:DQ-166 — Adds register_structure_models (constituency, coref) and completes 11-factory register_models covering ProcessorName::ALL.
 // DD:DQ-84 — Rejects duplicate factory registrations atomically with StanzaError::Pipeline (E301).
 
-use stanza_infra::Result;
-use stanza_pipeline::{MultilingualPipelineOptions, PipelineOptions, ProcessorRegistry};
+use stanza_resf_infra::Result;
+use stanza_resf_pipeline::{MultilingualPipelineOptions, PipelineOptions, ProcessorRegistry};
 
 use crate::constituency::ConstituencyProcessorFactory;
 use crate::coref::CorefProcessorFactory;
@@ -32,7 +32,7 @@ use crate::tokenize::TokenizeProcessorFactory;
 ///
 /// # Errors
 ///
-/// Returns [`stanza_infra::StanzaError::Pipeline`] (`E301`) if any of the five default
+/// Returns [`stanza_resf_infra::StanzaError::Pipeline`] (`E301`) if any of the five default
 /// `(processor, None)` keys is already registered in `registry`.
 pub fn register_ud_models(registry: &mut ProcessorRegistry) -> Result<()> {
     // DD:DQ-144 — Registers core UD neural processor factories atomically with duplicate rejection.
@@ -50,7 +50,7 @@ pub fn register_ud_models(registry: &mut ProcessorRegistry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// Returns [`stanza_infra::StanzaError::Pipeline`] (`E301`) if any of the four default
+/// Returns [`stanza_resf_infra::StanzaError::Pipeline`] (`E301`) if any of the four default
 /// `(processor, None)` keys is already registered in `registry`, leaving `registry` unmodified.
 pub fn register_applied_models(registry: &mut ProcessorRegistry) -> Result<()> {
     // DD:DQ-156 — Registers applied neural processor factories atomically with duplicate rejection.
@@ -67,7 +67,7 @@ pub fn register_applied_models(registry: &mut ProcessorRegistry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// Returns [`stanza_infra::StanzaError::Pipeline`] (`E301`) if either default
+/// Returns [`stanza_resf_infra::StanzaError::Pipeline`] (`E301`) if either default
 /// `(processor, None)` key is already registered in `registry`, leaving `registry` unmodified.
 pub fn register_structure_models(registry: &mut ProcessorRegistry) -> Result<()> {
     // DD:DQ-166 — Registers constituency and coref neural processor factories atomically with E301 duplicate rejection.
@@ -80,11 +80,11 @@ pub fn register_structure_models(registry: &mut ProcessorRegistry) -> Result<()>
 // DD:DQ-269 — Adds 4-part Rustdoc and offline examples to register_models, default_registry, default_pipeline_options, and default_multilingual_options.
 /// Registers all eleven standard layer-6 neural processor factories into `registry`
 /// (five core UD factories, four applied factories, and two structure/document factories,
-/// covering every [`stanza_infra::constants::ProcessorName::ALL`] entry).
+/// covering every [`stanza_resf_infra::constants::ProcessorName::ALL`] entry).
 ///
 /// # Errors
 ///
-/// Returns [`stanza_infra::StanzaError::Pipeline`] (`E301`) on duplicate registration,
+/// Returns [`stanza_resf_infra::StanzaError::Pipeline`] (`E301`) on duplicate registration,
 /// leaving `registry` unchanged.
 ///
 /// # Differences from Python Stanza (`v1.15.1`)
@@ -94,10 +94,10 @@ pub fn register_structure_models(registry: &mut ProcessorRegistry) -> Result<()>
 /// # Examples
 ///
 /// ```rust
-/// use stanza_models::register_models;
-/// use stanza_pipeline::ProcessorRegistry;
+/// use stanza_resf_models::register_models;
+/// use stanza_resf_pipeline::ProcessorRegistry;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let mut reg = ProcessorRegistry::with_builtins();
 /// register_models(&mut reg)?;
 /// assert!(reg.contains("pos", None));
@@ -124,7 +124,7 @@ pub fn register_models(registry: &mut ProcessorRegistry) -> Result<()> {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_models::default_registry;
+/// use stanza_resf_models::default_registry;
 ///
 /// let reg = default_registry();
 /// assert_eq!(reg.len(), 13);
@@ -149,7 +149,7 @@ pub fn default_registry() -> ProcessorRegistry {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_models::default_pipeline_options;
+/// use stanza_resf_models::default_pipeline_options;
 ///
 /// let opts = default_pipeline_options("en");
 /// assert_eq!(opts.lang(), "en");
@@ -164,7 +164,7 @@ pub fn default_pipeline_options(lang: impl Into<String>) -> PipelineOptions {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_models::default_multilingual_options;
+/// use stanza_resf_models::default_multilingual_options;
 ///
 /// let opts = default_multilingual_options().with_max_cache_size(4);
 /// assert_eq!(opts.max_cache_size(), 4);
@@ -180,7 +180,7 @@ mod tests {
     #[test]
     fn default_registry_contains_builtins_and_all_eleven_neural_factories() {
         let reg = default_registry();
-        for proc in stanza_infra::constants::ProcessorName::ALL {
+        for proc in stanza_resf_infra::constants::ProcessorName::ALL {
             assert!(
                 reg.contains(proc.as_str(), None),
                 "default_registry missing factory '{}'",

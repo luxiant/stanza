@@ -5,13 +5,13 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::conll::CoNLL;
-use stanza_doc::{Document, Sentence, Token, Word, WordId};
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::tensor::DeterministicRng;
-use stanza_query::enhancer::{UdEnhancer, UdEnhancerOptions};
-use stanza_query::ssurgeon::{SsurgeonOptions, SsurgeonRuleSet, SsurgeonRuleSpec};
-use stanza_query::tsurgeon::{TsurgeonOptions, TsurgeonScript};
+use stanza_resf_doc::conll::CoNLL;
+use stanza_resf_doc::{Document, Sentence, Token, Word, WordId};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::tensor::DeterministicRng;
+use stanza_resf_query::enhancer::{UdEnhancer, UdEnhancerOptions};
+use stanza_resf_query::ssurgeon::{SsurgeonOptions, SsurgeonRuleSet, SsurgeonRuleSpec};
+use stanza_resf_query::tsurgeon::{TsurgeonOptions, TsurgeonScript};
 
 use crate::ud_validate::{
     UdExtendedValidationOptions, UdLanguageMetadata, validate_document_extended,
@@ -455,7 +455,7 @@ pub fn strip_annotations(doc: &Document, target: AnnotationStripTarget) -> Resul
     }
 }
 
-/// Configuration linking layer-7 `stanza-query` transformations (`Ssurgeon`, `Tsurgeon`, `UdEnhancer`)
+/// Configuration linking layer-7 `stanza-resf-query` transformations (`Ssurgeon`, `Tsurgeon`, `UdEnhancer`)
 /// into corpus preprocessing pipelines.
 #[derive(Debug, Clone, Default)]
 #[non_exhaustive]
@@ -565,7 +565,7 @@ fn unescape_conllu_spaces(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::Tree;
+    use stanza_resf_doc::Tree;
 
     fn assert_send_sync<T: Send + Sync>() {}
 

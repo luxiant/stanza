@@ -7,7 +7,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 // DD:DQ-269 — Adds 4-part Rustdoc and examples to DeviceRequest and ComputeDevice.
 /// Backend-neutral compute device selection request.
@@ -28,9 +28,9 @@ use stanza_infra::{Result, StanzaError};
 ///
 /// ```rust
 /// use std::str::FromStr;
-/// use stanza_nn::DeviceRequest;
+/// use stanza_resf_nn::DeviceRequest;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let req = DeviceRequest::from_str("cpu")?;
 /// assert_eq!(req, DeviceRequest::Cpu);
 /// # Ok(())
@@ -163,9 +163,9 @@ impl fmt::Display for DeviceKind {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_nn::{ComputeDevice, DeviceRequest};
+/// use stanza_resf_nn::{ComputeDevice, DeviceRequest};
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let dev = ComputeDevice::resolve(DeviceRequest::Cpu)?;
 /// assert_eq!(dev.to_string(), "cpu");
 /// # Ok(())
@@ -237,7 +237,7 @@ impl ComputeDevice {
         #[cfg(not(feature = "cuda"))]
         {
             Err(StanzaError::device(format!(
-                "CUDA device {ordinal} requested, but stanza-nn was compiled without the 'cuda' feature"
+                "CUDA device {ordinal} requested, but stanza-resf-nn was compiled without the 'cuda' feature"
             )))
         }
     }
@@ -258,7 +258,7 @@ impl ComputeDevice {
         #[cfg(not(feature = "metal"))]
         {
             Err(StanzaError::device(format!(
-                "Metal device {ordinal} requested, but stanza-nn was compiled without the 'metal' feature"
+                "Metal device {ordinal} requested, but stanza-resf-nn was compiled without the 'metal' feature"
             )))
         }
     }

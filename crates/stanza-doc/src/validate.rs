@@ -5,7 +5,7 @@
 //! standard library, returning multi-diagnostic [`ValidationReport`] values
 //! without polluting layer-1 [`StanzaError`].
 
-// DD:DQ-20 — Keeps multi-diagnostic validation reports in layer-2 stanza-doc instead of layer-1 StanzaError.
+// DD:DQ-20 — Keeps multi-diagnostic validation reports in layer-2 stanza-resf-doc instead of layer-1 StanzaError.
 // DD:DQ-21 — Maintains Send + Sync value semantics without external concrete types in public APIs.
 // DD:DQ-39 — Provides ValidationLevel, ValidationOptions, ValidationIssue, ValidationReport, and 6 entry points.
 // DD:DQ-40 — Implements language-independent Level 1 and Level 2 CoNLL-U structural validation rules.
@@ -18,7 +18,7 @@ use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::conll::{CONLL_FIELD_COUNT, CoNLL, ConllWriteOptions};
 use crate::doc::{Document, Sentence};
@@ -73,7 +73,7 @@ pub const UD_UNIVERSAL_DEPRELS: [&str; 37] = [
 /// Validation level aligned with Universal Dependencies (`udtools`).
 ///
 /// Language-dependent Universal Dependencies Levels 3–5 are provided by
-/// the extended validator in `stanza-training::ud_validate`.
+/// the extended validator in `stanza-resf-training::ud_validate`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum ValidationLevel {
@@ -293,12 +293,12 @@ impl ValidationReport {
 /// # Differences from Python Stanza (`v1.15.1`)
 ///
 /// Runs offline in pure Rust without invoking external `udtools` Python scripts. Language-specific
-/// Levels 3 through 5 are provided by `stanza-training::ud_validate`.
+/// Levels 3 through 5 are provided by `stanza-resf-training::ud_validate`.
 ///
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::validate_conllu_str;
+/// use stanza_resf_doc::validate_conllu_str;
 ///
 /// let valid = concat!(
 ///     "# sent_id = 1\n",

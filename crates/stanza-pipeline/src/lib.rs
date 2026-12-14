@@ -1,8 +1,8 @@
 //! Layer-4 pipeline contracts, processor registry, requirement ordering, and
 //! single-language and multilingual orchestration for the `stanza-resf` workspace.
 //!
-//! `stanza-pipeline` depends unidirectionally on layers 1 through 3 (`stanza-infra`,
-//! `stanza-doc`, `stanza-resources`) and isolates neural execution behind object-safe,
+//! `stanza-resf-pipeline` depends unidirectionally on layers 1 through 3 (`stanza-resf-infra`,
+//! `stanza-resf-doc`, `stanza-resf-resources`) and isolates neural execution behind object-safe,
 //! `Send + Sync` [`Processor`] and [`ProcessorFactory`] traits. Most users should depend on
 //! the top-level `stanza-resf` facade crate rather than this component directly.
 //!
@@ -22,9 +22,9 @@
 //! # Quick Start
 //!
 //! ```rust
-//! use stanza_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
+//! use stanza_resf_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! let pipe = Pipeline::from_processors(
 //! "en",
 //! vec![
@@ -44,9 +44,9 @@
 
 #![deny(unsafe_code)]
 
-// DD:DQ-74 — Establishes layer-4 stanza-pipeline with unidirectional dependencies on layers 1-3.
+// DD:DQ-74 — Establishes layer-4 stanza-resf-pipeline with unidirectional dependencies on layers 1-3.
 // DD:DQ-76 — Enforces Send + Sync contracts and excludes third-party concrete types from public APIs.
-// DD:DQ-88 — Completes the 8-module layer-4 stanza-pipeline crate with zero new external crates.
+// DD:DQ-88 — Completes the 8-module layer-4 stanza-resf-pipeline crate with zero new external crates.
 // DD:DQ-268 — Formats layer-4 crate documentation with module table, facade note, and offline doctest.
 
 pub mod builtin;

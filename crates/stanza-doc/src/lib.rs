@@ -3,7 +3,7 @@
 //! Layer-2 document data model, constituency trees, vocabularies, CoNLL-U codec,
 //! and structural validator for the `stanza-resf` workspace.
 //!
-//! `stanza-doc` depends unidirectionally on layer-1 `stanza-infra` and owns all in-memory
+//! `stanza-resf-doc` depends unidirectionally on layer-1 `stanza-resf-infra` and owns all in-memory
 //! Universal Dependencies document structures, Penn Treebank (PTB) constituency trees,
 //! deterministic vocabularies, CoNLL-U serialization, and Level 1–2 validation. Most users
 //! should depend on the top-level `stanza-resf` facade crate rather than this component directly.
@@ -21,9 +21,9 @@
 //! # Quick Start
 //!
 //! ```rust
-//! use stanza_doc::{CoNLL, validate_conllu_str};
+//! use stanza_resf_doc::{CoNLL, validate_conllu_str};
 //!
-//! # fn main() -> stanza_infra::Result<()> {
+//! # fn main() -> stanza_resf_infra::Result<()> {
 //! let conllu = concat!(
 //! "# sent_id = 1\n",
 //! "# text = Dogs bark.\n",
@@ -40,7 +40,7 @@
 //! ```
 
 // DD:DQ-4 — Enforces #![deny(unsafe_code)] at crate root.
-// DD:DQ-19 — Establishes layer-2 stanza-doc depending unidirectionally on layer-1 stanza-infra.
+// DD:DQ-19 — Establishes layer-2 stanza-resf-doc depending unidirectionally on layer-1 stanza-resf-infra.
 // DD:DQ-21 — Maintains Send + Sync value semantics without external concrete types in public APIs.
 // DD:DQ-33 — Exposes layer-2 constituency Tree module without coupling to models, query, or training.
 // DD:DQ-36 — Exposes deterministic base Vocab and standard special-symbol constants.

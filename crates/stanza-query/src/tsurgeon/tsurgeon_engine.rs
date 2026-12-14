@@ -8,8 +8,8 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Sentence, Tree};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::{Document, Sentence, Tree};
+use stanza_resf_infra::{Result, StanzaError};
 
 use super::tree_index::IndexedTree;
 use super::tregex_matcher::{DEFAULT_MAX_TREGEX_STEPS, TregexOptions, TregexPattern};
@@ -128,10 +128,10 @@ pub struct TsurgeonDocResult {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::Tree;
-/// use stanza_query::TsurgeonPattern;
+/// use stanza_resf_doc::Tree;
+/// use stanza_resf_query::TsurgeonPattern;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let tree = Tree::from_ptb_str("(ROOT (S (NP (NNS Cats)) (VP (VBP sleep))))")?;
 /// let rule = TsurgeonPattern::compile("NNS=n", ["relabel n NN"])?;
 /// let (rewritten, report) = rule.apply_tree(&tree)?;

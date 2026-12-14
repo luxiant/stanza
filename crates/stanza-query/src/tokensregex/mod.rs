@@ -14,8 +14,8 @@ mod engine;
 mod parser;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Sentence};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_doc::{Document, Sentence};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::attr::SentenceView;
 
@@ -264,10 +264,10 @@ impl TokensRegexDocResult {
 /// # Examples
 ///
 /// ```rust
-/// use stanza_doc::CoNLL;
-/// use stanza_query::TokensRegexPattern;
+/// use stanza_resf_doc::CoNLL;
+/// use stanza_resf_query::TokensRegexPattern;
 ///
-/// # fn main() -> stanza_infra::Result<()> {
+/// # fn main() -> stanza_resf_infra::Result<()> {
 /// let conllu = "1\tCats\tcat\tNOUN\tNNS\t_\t2\tnsubj\t_\t_\n2\tsleep\tsleep\tVERB\tVBP\t_\t0\troot\t_\t_\n";
 /// let doc = CoNLL::conll2doc(conllu)?;
 /// let pat = TokensRegexPattern::compile("[{upos:NOUN}] [{upos:VERB}]")?;
@@ -541,7 +541,7 @@ pub fn process_doc_with_options<S: AsRef<str>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::CoNLL;
+    use stanza_resf_doc::CoNLL;
 
     fn assert_send_sync<T: Send + Sync>() {}
 

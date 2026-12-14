@@ -5,7 +5,7 @@
 // DD:DQ-204 — Provides serializable EarlyStoppingConfig and EarlyStoppingState for checkpoint resume.
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 const DEFAULT_PATIENCE: usize = 5;
 const DEFAULT_METRIC_NAME: &str = "val_loss";
@@ -229,8 +229,9 @@ mod tests {
         assert_eq!(state.epochs_without_improvement, 1);
 
         // Serialize and restore state mid-run.
-        let json = stanza_infra::serde::to_json_string_pretty(&state).unwrap();
-        let mut restored: EarlyStoppingState = stanza_infra::serde::from_json_str(&json).unwrap();
+        let json = stanza_resf_infra::serde::to_json_string_pretty(&state).unwrap();
+        let mut restored: EarlyStoppingState =
+            stanza_resf_infra::serde::from_json_str(&json).unwrap();
         assert_eq!(restored, state);
 
         // Epoch 4 fails again -> hits patience=2 and triggers stop.

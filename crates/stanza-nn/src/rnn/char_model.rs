@@ -2,7 +2,7 @@
 
 // DD:DQ-120 — Implements stateless CharacterModel with char_emb, char_attn, charlstm, and learnable initial states.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::layers::{Dropout, Embedding, InitStrategy, Linear};
 use crate::params::{Param, ParamScope};

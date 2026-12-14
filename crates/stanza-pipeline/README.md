@@ -1,4 +1,4 @@
-# stanza-pipeline
+# stanza-resf-pipeline
 
 Layer 4 `Send + Sync` `Processor` and `ProcessorFactory` traits, requirement graph ordering, explicit `ProcessorRegistry`, built-in non-neural processors, single-language `Pipeline`, and LRU-cached `MultilingualPipeline` for the [`stanza-resf`](https://github.com/luxiant/stanza) workspace.
 
@@ -8,13 +8,13 @@ Most users should depend on [`stanza-resf`](https://crates.io/crates/stanza-resf
 
 ```toml
 [dependencies]
-stanza-pipeline = "1.0"
+stanza-resf-pipeline = "1.0"
 ```
 
 ```rust
-use stanza_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
+use stanza_resf_pipeline::{IdentityLemmatizer, Pipeline, PretokenizedTokenizer};
 
-fn main() -> stanza_infra::Result<()> {
+fn main() -> stanza_resf_infra::Result<()> {
     let pipe = Pipeline::from_processors(
         "en",
         vec![
@@ -30,6 +30,6 @@ fn main() -> stanza_infra::Result<()> {
 
 ## Documentation & License
 
-- API documentation: [docs.rs/stanza-pipeline](https://docs.rs/stanza-pipeline)
+- API documentation: [docs.rs/stanza-resf-pipeline](https://docs.rs/stanza-resf-pipeline)
 - Workspace repository: [github.com/luxiant/stanza](https://github.com/luxiant/stanza)
 - Licensed under Apache-2.0. See [LICENSE](../../LICENSE) for details.

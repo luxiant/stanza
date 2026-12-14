@@ -14,14 +14,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::constants::normalize_lang_code;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::constants::normalize_lang_code;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     BiLstm, Checkpoint, CheckpointFormat, CheckpointLoadOptions, CheckpointMetadata,
     CheckpointValue, ComputeDevice, DeterministicRng, Embedding, ExecutionMode, Linear, LstmConfig,
     ParamStore, Tensor, save_checkpoint,
 };
-use stanza_resources::canonicalize_lang;
+use stanza_resf_resources::canonicalize_lang;
 
 use crate::common::{
     ConfigReader, load_model_bundle, new_param_store, nll_loss_with_ignore,
@@ -995,7 +995,7 @@ fn index_map_to_checkpoint_value(map: &BTreeMap<String, usize>) -> CheckpointVal
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_nn::{Adam, Optimizer, ParityReport, Tolerance, compare_tensor};
+    use stanza_resf_nn::{Adam, Optimizer, ParityReport, Tolerance, compare_tensor};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

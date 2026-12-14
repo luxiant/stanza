@@ -25,15 +25,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::{Document, Tree};
-use stanza_infra::{Result, StanzaError};
-use stanza_models::bridge::load_transformer_embedder;
-use stanza_models::constituency::{
+use stanza_resf_doc::{Document, Tree};
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_models::bridge::load_transformer_embedder;
+use stanza_resf_models::constituency::{
     ConstituencyComposition, ConstituencyConfig, ConstituencyEnsemble, ConstituencyModel,
     ConstituencyVocabs, DEFAULT_UNARY_LIMIT, ParserState, SentenceBoundary, Transition,
     TransitionScheme, build_transition_sequence, collect_open_nodes,
 };
-use stanza_nn::{
+use stanza_resf_nn::{
     CharLm, Checkpoint, CheckpointLoadOptions, CheckpointValue, ComputeDevice, ContextualEmbedder,
     DeterministicRng, ExecutionMode, LoraConfig, ParamStore, Pretrain, Tensor,
 };
@@ -1498,14 +1498,14 @@ pub fn build_constituency_ensemble(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stanza_doc::vocab::Vocab;
-    use stanza_doc::{Sentence, Token, Word, WordId};
-    use stanza_models::constituency::ConstituencyProcessor;
-    use stanza_nn::{
+    use stanza_resf_doc::vocab::Vocab;
+    use stanza_resf_doc::{Sentence, Token, Word, WordId};
+    use stanza_resf_models::constituency::ConstituencyProcessor;
+    use stanza_resf_nn::{
         CheckpointFormat, CheckpointMetadata, DType, GradClip, TransformerConfig,
         TransformerEncoder, save_safetensors,
     };
-    use stanza_pipeline::Processor;
+    use stanza_resf_pipeline::Processor;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static CONST_TEST_COUNTER: AtomicU64 = AtomicU64::new(1);

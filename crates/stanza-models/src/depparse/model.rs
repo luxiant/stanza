@@ -17,11 +17,11 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_doc::vocab::{
+use stanza_resf_doc::vocab::{
     CharVocab, CompositeVocab, MultiVocab, PAD_ID, ROOT_ID, VOCAB_PREFIX, Vocab, VocabEntry,
 };
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     Activation, CharLm, CharModelConfig, CharacterModel, Checkpoint, CheckpointFormat,
     CheckpointLoadOptions, CheckpointMetadata, CheckpointValue, ComputeDevice, ContextualEmbedder,
     DType, DeepBiaffineConfig, DeepBiaffineScorer, DeterministicRng, Dropout, Embedding,

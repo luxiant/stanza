@@ -2,7 +2,7 @@
 
 // DD:DQ-110 — Implements Embedding with padding_idx support, from_pretrained freezing, and strict bounds checking.
 
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::DType;
 use crate::layers::init::InitStrategy;

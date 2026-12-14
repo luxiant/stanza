@@ -3,7 +3,7 @@
 // DD:DQ-141 — Implements EditOperation (none=0, identity=1, lower=2) classification and application.
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 /// Discrete lemma edit class matching `stanza/models/lemma/edit.py::EDIT_TO_ID`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

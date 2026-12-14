@@ -3,7 +3,7 @@
 // DD:DQ-110 — Implements 10 deterministic InitStrategy variants with E404 parameter validation.
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::{Result, StanzaError};
+use stanza_resf_infra::{Result, StanzaError};
 
 use crate::device::{ComputeDevice, DType};
 use crate::tensor::{DeterministicRng, Shape, Tensor};

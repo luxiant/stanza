@@ -21,13 +21,13 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use stanza_doc::{Document, Sentence, Token, Word, WordId};
-    use stanza_infra::constants::ProcessorName;
-    use stanza_nn::{
+    use stanza_resf_doc::{Document, Sentence, Token, Word, WordId};
+    use stanza_resf_infra::constants::ProcessorName;
+    use stanza_resf_nn::{
         Checkpoint, CheckpointFormat, CheckpointMetadata, CheckpointValue, ComputeDevice,
         DeterministicRng,
     };
-    use stanza_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement};
+    use stanza_resf_pipeline::{ProcessorConfig, ProcessorContext, ProcessorFactory, Requirement};
 
     use crate::common::{SEQ2SEQ_EOS_ID, SEQ2SEQ_SOS_ID, Seq2SeqVocab};
     use crate::lemma::gzip_std::gzip_stored_for_test;
@@ -60,8 +60,8 @@ mod tests {
 
     #[test]
     fn lemma_contextual_lstm_attn_transformer_and_processor_precedence() {
-        use stanza_doc::vocab::{VOCAB_PREFIX, Vocab};
-        use stanza_nn::{
+        use stanza_resf_doc::vocab::{VOCAB_PREFIX, Vocab};
+        use stanza_resf_nn::{
             DType, LayerMix, LayerMixMode, ParamStore, Pretrain, Tensor, TransformerConfig,
             TransformerEmbedder, TransformerEncoder, VocabSubwordTokenizer,
         };
@@ -186,7 +186,7 @@ mod tests {
             .unwrap(),
         );
         let t_mix = LayerMix::new(&t_store.scope("mix"), LayerMixMode::MeanLastK(2)).unwrap();
-        let embedder: Arc<dyn stanza_nn::ContextualEmbedder> =
+        let embedder: Arc<dyn stanza_resf_nn::ContextualEmbedder> =
             Arc::new(TransformerEmbedder::new("tiny-bert", t_enc, t_tok, t_mix));
 
         let mut tf_cfg = LemmaClassifierConfig::transformer("tiny-bert");
@@ -238,7 +238,7 @@ mod tests {
         let reloaded = LemmaModel::load_with_aux(
             &dir,
             dev,
-            &stanza_nn::CheckpointLoadOptions::new(),
+            &stanza_resf_nn::CheckpointLoadOptions::new(),
             Some(pretrain),
             None,
             None,
@@ -262,7 +262,7 @@ mod tests {
             Token::from_word(w3).unwrap(),
         ]);
         let mut doc = Document::with_text(vec![sent], "He 's happy");
-        stanza_pipeline::Processor::process(&proc, &mut doc).unwrap();
+        stanza_resf_pipeline::Processor::process(&proc, &mut doc).unwrap();
         let words: Vec<&Word> = doc.sentences()[0].words().collect();
         assert_eq!(words[1].lemma(), Some(expected_ctx[0].as_str()));
         let _ = std::fs::remove_dir_all(&dir);

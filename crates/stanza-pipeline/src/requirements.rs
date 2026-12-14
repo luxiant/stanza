@@ -10,8 +10,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use stanza_infra::constants::ProcessorName;
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::constants::ProcessorName;
+use stanza_resf_infra::error::{Result, StanzaError};
 
 /// Deterministic ordered set of processor requirements or provided annotations.
 pub type RequirementSet = BTreeSet<Requirement>;
@@ -478,15 +478,16 @@ mod tests {
     #[test]
     fn requirement_round_trips_json_and_rejects_invalid_json() {
         let requirement = Requirement::from(ProcessorName::Depparse);
-        let json = stanza_infra::serde::to_json_string_pretty(&requirement).unwrap();
+        let json = stanza_resf_infra::serde::to_json_string_pretty(&requirement).unwrap();
         assert_eq!(json, "\"depparse\"");
-        let decoded: Requirement = stanza_infra::serde::from_json_str(&json).unwrap();
+        let decoded: Requirement = stanza_resf_infra::serde::from_json_str(&json).unwrap();
         assert_eq!(decoded, requirement);
 
-        let normalized: Requirement = stanza_infra::serde::from_json_str("\"  POS \"").unwrap();
+        let normalized: Requirement =
+            stanza_resf_infra::serde::from_json_str("\"  POS \"").unwrap();
         assert_eq!(normalized, Requirement::from(ProcessorName::Pos));
 
-        let invalid = stanza_infra::serde::from_json_str::<Requirement>("\"bad req\"");
+        let invalid = stanza_resf_infra::serde::from_json_str::<Requirement>("\"bad req\"");
         assert!(invalid.is_err());
     }
 

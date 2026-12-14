@@ -13,9 +13,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::serde as infra_serde;
-use stanza_infra::{Result, StanzaError};
-use stanza_nn::{
+use stanza_resf_infra::serde as infra_serde;
+use stanza_resf_infra::{Result, StanzaError};
+use stanza_resf_nn::{
     AttentionKind, BasicAttention, BiLstm, CharLm, Checkpoint, CheckpointFormat,
     CheckpointLoadOptions, CheckpointMetadata, CheckpointValue, ComputeDevice, ContextualEmbedder,
     DType, DeterministicRng, Dropout, Embedding, ExecutionMode, InitStrategy, Linear, LstmConfig,
@@ -1390,7 +1390,7 @@ impl LemmaModel {
                     if id >= SEQ2SEQ_VOCAB_PREFIX.len() {
                         raw_pred.push_str(delta_vocab.id2unit(id)?);
                     } else if id == SEQ2SEQ_UNK_ID {
-                        raw_pred.push_str(stanza_doc::vocab::UNK);
+                        raw_pred.push_str(stanza_resf_doc::vocab::UNK);
                     }
                 }
                 // Blank predictions that hit max_dec_len without EOS so they fall back to word.
@@ -1404,7 +1404,8 @@ impl LemmaModel {
                 } else {
                     raw_pred
                 };
-                let final_lem = if edited.is_empty() || edited.contains(stanza_doc::vocab::UNK) {
+                let final_lem = if edited.is_empty() || edited.contains(stanza_resf_doc::vocab::UNK)
+                {
                     word.to_string()
                 } else {
                     edited

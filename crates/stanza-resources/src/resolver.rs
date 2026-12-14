@@ -10,8 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use stanza_infra::constants::{LEMMA, MWT, ProcessorName, TOKENIZE};
-use stanza_infra::error::{Result, StanzaError};
+use stanza_resf_infra::constants::{LEMMA, MWT, ProcessorName, TOKENIZE};
+use stanza_resf_infra::error::{Result, StanzaError};
 
 use crate::cache::{DEFAULT_ZIP_FILENAME, ResourceCache};
 use crate::config::{DownloadMethod, PRETRAIN_NAMES, ResourceConfig};
@@ -294,7 +294,7 @@ impl ResolvedModel {
     }
 }
 
-/// Resolved configuration for a single processor consumed by layer-4 `stanza-pipeline`.
+/// Resolved configuration for a single processor consumed by layer-4 `stanza-resf-pipeline`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ResolvedProcessor {
@@ -1140,7 +1140,7 @@ mod tests {
     fn fresh_cache_dir(label: &str) -> PathBuf {
         let n = RESOLVER_TEST_COUNTER.fetch_add(1, Ordering::SeqCst);
         let dir = std::env::temp_dir().join(format!(
-            "stanza-resources-resolver-{label}-{}-{n}",
+            "stanza-resf-resources-resolver-{label}-{}-{n}",
             std::process::id()
         ));
         if dir.exists() {
