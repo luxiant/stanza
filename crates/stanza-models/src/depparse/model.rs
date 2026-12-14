@@ -43,6 +43,18 @@ use crate::pos::{
     encode_char_tensor, encode_pretrain_ids, load_optional_bert_lora, pad_sentence_tensors,
 };
 
+fn normalize_parser_packed_lstm_key(key: &str) -> Option<String> {
+    let rest = key.strip_prefix("parserlstm.lstm.")?;
+    let (layer_idx, after_idx) = rest.split_once('.')?;
+    if !layer_idx.is_empty()
+        && layer_idx.bytes().all(|b| b.is_ascii_digit())
+        && let Some(param) = after_idx.strip_prefix("lstm.")
+    {
+        return Some(format!("parserlstm.lstm.{layer_idx}.{param}"));
+    }
+    None
+}
+
 /// Canonical model kind tag written to `safetensors` bundles for dependency parsers.
 pub const DEPPARSE_MODEL_KIND: &str = "depparse";
 
@@ -979,7 +991,15 @@ impl DepparseModel {
             {
                 continue;
             }
-            loadable.insert(k.clone(), v.clone());
+            let target_key = normalize_parser_packed_lstm_key(k).unwrap_or_else(|| k.clone());
+            if loadable.insert(target_key.clone(), v.clone()).is_some() {
+                return Err(StanzaError::model(
+                    DEPPARSE_MODEL_KIND,
+                    format!(
+                        "duplicate depparse state_dict key '{target_key}' produced during PackedLSTM key normalization"
+                    ),
+                ));
+            }
         }
         model.store.load_tensors(&loadable, true)?;
         model.lora_adapter = lora_adapter;

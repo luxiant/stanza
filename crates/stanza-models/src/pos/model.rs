@@ -78,9 +78,23 @@ impl TagColumnLink {
     }
 }
 
+fn normalize_packed_lstm_key(key: &str, root_prefix: &str) -> Option<String> {
+    let prefix = format!("{root_prefix}.lstm.");
+    let rest = key.strip_prefix(&prefix)?;
+    let (layer_idx, after_idx) = rest.split_once('.')?;
+    if !layer_idx.is_empty()
+        && layer_idx.bytes().all(|b| b.is_ascii_digit())
+        && let Some(param) = after_idx.strip_prefix("lstm.")
+    {
+        return Some(format!("{prefix}{layer_idx}.{param}"));
+    }
+    None
+}
+
 /// Losslessly remaps pre-`v1.15.1` POS checkpoint keys (`xpos_hid.*`, `xpos_clf.*`,
 /// `ufeats_hid.*`, `ufeats_clf.*`) to canonical `v1.15.1` `tag_columns` keys
-/// (`tag_hid.{xpos,feats}.*`, `tag_clf.{xpos,feats}.*`).
+/// (`tag_hid.{xpos,feats}.*`, `tag_clf.{xpos,feats}.*`), and normalizes upstream
+/// `PackedLSTM` nested keys (`taggerlstm.lstm.<idx>.lstm.*` -> `taggerlstm.lstm.<idx>.*`).
 ///
 /// Leaves already-canonical keys unchanged, and rejects key collisions with [`StanzaError::Model`] (`E406`).
 pub fn remap_legacy_state_dict(
@@ -95,6 +109,9 @@ pub fn remap_legacy_state_dict(
                 target_key = format!("{new_prefix}{rest}");
                 break;
             }
+        }
+        if let Some(norm) = normalize_packed_lstm_key(&target_key, "taggerlstm") {
+            target_key = norm;
         }
         if remapped
             .insert(target_key.clone(), tensor.clone())

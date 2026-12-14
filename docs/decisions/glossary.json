@@ -757,6 +757,19 @@
         "CLI exit status",
         "stanza exit codes"
       ]
+    },
+    {
+      "id": "term:real-model-parity",
+      "title": "실물 모델 패리티 검증 (Real-Model Parity Verification)",
+      "phase": "parity-1",
+      "date": "2026-12-14",
+      "summary": "공식 stanfordnlp/stanza-resources 사전학습 .pt 체크포인트를 .safetensors로 변환·적재하여 Python Stanza 기준 출력과 이산 라벨·수치 로짓·오프셋·CoNLL-U 구조 무결성을 대조하는 오프라인 분리(#[ignore]) 검증 절차입니다.",
+      "definition": "오프라인 합성 테스트와 분리된 #[ignore] 통합 테스트 스위트(tests/real_model_parity.rs)와 리포지토리 외부 작업 디렉토리($STANZA_PARITY_DIR)를 이용해 공식 배포 .pt 체크포인트의 무손실 .safetensors 변환, Rust 직접 .pt 대 변환 번들 일치, 그리고 2단계 순차 실행으로 수집한 Python Stanza v1.15.1 기준 출력과의 추론 동등성을 검증하는 절차입니다.",
+      "aliases": [
+        "real-model parity",
+        "upstream model parity",
+        "end-to-end .pt parity"
+      ]
     }
   ]
 }

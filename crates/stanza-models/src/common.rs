@@ -1015,7 +1015,9 @@ pub fn extract_multi_vocab(value: &CheckpointValue) -> Result<MultiVocab> {
         let entry = if let Some(class_name) = key2class.get(name) {
             match class_name.as_str() {
                 "CharVocab" => VocabEntry::Char(extract_char_vocab(sub_val)?),
-                "WordVocab" | "Vocab" | "BaseVocab" => VocabEntry::Base(extract_vocab(sub_val)?),
+                "WordVocab" | "PretrainedWordVocab" | "Vocab" | "BaseVocab" => {
+                    VocabEntry::Base(extract_vocab(sub_val)?)
+                }
                 "XPOSVocab" | "FeatureVocab" | "CompositeVocab" => {
                     VocabEntry::Composite(extract_composite_vocab(sub_val)?)
                 }
@@ -1724,6 +1726,29 @@ mod tests {
         let grads = loss.backward().unwrap();
         let grad_w = grads.get(&logits_param.as_tensor()).unwrap();
         assert!(grad_w.is_all_finite().unwrap());
+    }
+
+    #[test]
+    fn extract_multi_vocab_accepts_pretrained_word_vocab() {
+        // DD:DQ-252 — Offline synthetic regression test for D-4 (PretrainedWordVocab in MultiVocab).
+        let base_vocab = Vocab::from_units(["hello", "world"], "en", false);
+        let mut mv = MultiVocab::new();
+        mv.insert("word", VocabEntry::Base(base_vocab));
+        let mut raw = multi_vocab_to_checkpoint_value(&mv);
+        if let CheckpointValue::Map(top) = &mut raw
+            && let Some(CheckpointValue::Map(k2c)) = top.get_mut("_key2class")
+        {
+            k2c.insert(
+                "word".to_string(),
+                CheckpointValue::String("PretrainedWordVocab".to_string()),
+            );
+        }
+        let parsed = extract_multi_vocab(&raw).expect("PretrainedWordVocab must be accepted");
+        let Some(VocabEntry::Base(word_entry)) = parsed.get("word") else {
+            panic!("expected VocabEntry::Base for 'word'");
+        };
+        assert_eq!(word_entry.unit2id("hello"), 4);
+        assert_eq!(word_entry.unit2id("world"), 5);
     }
 }
 

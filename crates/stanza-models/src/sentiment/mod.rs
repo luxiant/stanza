@@ -499,4 +499,69 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&pt_dir);
     }
+
+    #[test]
+    fn sentiment_scalar_filter_channels_2d_scaling_vs_explicit_list() {
+        // DD:DQ-252 — Offline synthetic regression test for D-5 (scalar filter_channels 2D scaling).
+        let dev = ComputeDevice::cpu();
+        let pretrain = make_pretrain(&dev);
+        let labels = vec!["0".to_string(), "1".to_string(), "2".to_string()];
+
+        // Build canonical model with conv_input_dim = 8 (bilstm_hidden_dim = 4),
+        // filter_sizes = [OneDim(2), TwoDim(2, 4)] -> n_cols = 8 / 4 = 2.
+        // Scalar filter_channels = 12 => 1D uses 12, 2D uses 12 / 2 = 6.
+        let mut cfg = SentimentConfig::new(labels.len());
+        cfg.filter_sizes = vec![ConvFilterSpec::OneDim(2), ConvFilterSpec::TwoDim(2, 4)];
+        cfg.filter_channels = vec![12, 6];
+        cfg.fc_shapes = vec![8];
+        cfg.dropout = 0.0;
+        cfg.bilstm = true;
+        cfg.bilstm_hidden_dim = 4;
+        cfg.maxpool_width = 1;
+
+        let mut rng = DeterministicRng::from_u64(55);
+        let model = SentimentModel::new(
+            cfg,
+            labels,
+            Arc::clone(&pretrain),
+            None,
+            None,
+            None,
+            None,
+            dev.clone(),
+            &mut rng,
+        )
+        .unwrap();
+
+        // Simulate upstream .pt checkpoint where filter_channels is stored as a single scalar Int(12).
+        let mut scalar_ckpt = model.to_checkpoint().unwrap();
+        scalar_ckpt.metadata.config.insert(
+            "filter_channels".to_string(),
+            stanza_nn::CheckpointValue::Int(12),
+        );
+        let reloaded_scalar = SentimentModel::from_checkpoint(
+            &scalar_ckpt,
+            dev.clone(),
+            Arc::clone(&pretrain),
+            None,
+            None,
+            None,
+            None,
+        )
+        .expect("scalar filter_channels=12 must scale 2D branch to 6 channels");
+        assert_eq!(reloaded_scalar.config().filter_channels, vec![12, 6]);
+
+        let sents = vec![vec!["good".to_string(), "movie".to_string()]];
+        assert_eq!(
+            model.predict_indices(&sents).unwrap(),
+            reloaded_scalar.predict_indices(&sents).unwrap()
+        );
+
+        // Explicit list filter_channels = [12, 6] must not be re-divided.
+        let list_ckpt = model.to_checkpoint().unwrap();
+        let reloaded_list =
+            SentimentModel::from_checkpoint(&list_ckpt, dev, pretrain, None, None, None, None)
+                .expect("explicit list filter_channels must remain unchanged");
+        assert_eq!(reloaded_list.config().filter_channels, vec![12, 6]);
+    }
 }

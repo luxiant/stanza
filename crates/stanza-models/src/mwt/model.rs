@@ -12,10 +12,11 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use stanza_infra::{Result, StanzaError};
 use stanza_nn::{
-    AttentionKind, BeamSearchConfig, BiLstm, Checkpoint, CheckpointFormat, CheckpointLoadOptions,
-    CheckpointMetadata, CheckpointValue, ComputeDevice, DeterministicRng, Dropout, Embedding,
-    ExecutionMode, Linear, LstmConfig, ParamStore, Seq2SeqConfig, Seq2SeqDecoder, Seq2SeqEncoder,
-    Tensor, decode_beam, decode_greedy, forward_train, save_checkpoint,
+    AttentionKind, BasicAttention, BeamSearchConfig, BiLstm, Checkpoint, CheckpointFormat,
+    CheckpointLoadOptions, CheckpointMetadata, CheckpointValue, ComputeDevice, DeterministicRng,
+    Dropout, Embedding, ExecutionMode, InitStrategy, Linear, LstmConfig, Param, ParamStore,
+    Seq2SeqConfig, Seq2SeqDecoder, Seq2SeqEncoder, Tensor, decode_beam, decode_greedy,
+    forward_train, save_checkpoint,
 };
 
 use crate::common::{
@@ -63,6 +64,9 @@ pub struct MwtConfig {
     pub ensemble_dict: bool,
     /// Whether to use the binary split `CharacterClassifier` instead of Seq2Seq.
     pub force_exact_pieces: bool,
+    /// Whether the pointer-generator copy gate (`copy_gate`) is enabled in Seq2Seq mode.
+    #[serde(default)]
+    pub copy: bool,
 }
 
 impl MwtConfig {
@@ -83,7 +87,14 @@ impl MwtConfig {
             dict_only: false,
             ensemble_dict: true,
             force_exact_pieces: false,
+            copy: false,
         }
+    }
+
+    /// Enables or disables the pointer-generator copy gate (`copy_gate`) in Seq2Seq mode.
+    pub const fn with_copy(mut self, copy: bool) -> Self {
+        self.copy = copy;
+        self
     }
 
     /// Parses `attn_type` into a layer-5 [`AttentionKind`].
@@ -158,6 +169,7 @@ impl MwtConfig {
         let beam_size = reader.usize_or("beam_size", 1)?;
         let batch_size = reader.usize_or("batch_size", DEFAULT_MWT_BATCH_SIZE)?;
         let ensemble_dict = reader.bool_or("ensemble_dict", true)?;
+        let copy = reader.bool_or("copy", false)?;
 
         let cfg = Self {
             lang,
@@ -174,6 +186,7 @@ impl MwtConfig {
             dict_only,
             ensemble_dict,
             force_exact_pieces,
+            copy,
         };
         cfg.validate()?;
         Ok(cfg)
@@ -235,6 +248,7 @@ impl MwtConfig {
             "force_exact_pieces".to_string(),
             CheckpointValue::Bool(self.force_exact_pieces),
         );
+        map.insert("copy".to_string(), CheckpointValue::Bool(self.copy));
         map
     }
 }
@@ -342,12 +356,515 @@ impl CharacterClassifierInner {
 }
 
 #[derive(Debug, Clone)]
+struct MwtCopySeq2Seq {
+    config: MwtConfig,
+    embedding: Embedding,
+    emb_drop: Dropout,
+    encoder: BiLstm,
+    dec_weight_ih: Param,
+    dec_weight_hh: Param,
+    dec_bias_ih: Param,
+    dec_bias_hh: Param,
+    attention: BasicAttention,
+    dec2vocab: Linear,
+    copy_gate: Linear,
+}
+
+impl MwtCopySeq2Seq {
+    fn new(store: &ParamStore, config: &MwtConfig, rng: &mut DeterministicRng) -> Result<Self> {
+        let root = store.scope("");
+        let embedding = Embedding::new(
+            &root.push("embedding"),
+            config.vocab_size,
+            config.emb_dim,
+            Some(SEQ2SEQ_PAD_ID),
+            rng,
+        )?;
+        let emb_drop = Dropout::new(config.emb_dropout)?;
+        let enc_cfg = LstmConfig::new(config.emb_dim, config.hidden_dim / 2)
+            .with_num_layers(config.num_layers)
+            .with_batch_first(true)
+            .with_bidirectional(true)
+            .with_dropout(if config.num_layers > 1 {
+                config.dropout
+            } else {
+                0.0
+            });
+        let encoder = BiLstm::new(&root.push("encoder"), enc_cfg, rng)?;
+
+        let dec_scope = root.push("decoder");
+        let cell_scope = dec_scope.push("lstm_cell");
+        let h = config.hidden_dim;
+        let bound = (1.0 / (h as f64)).sqrt();
+        let w_init = InitStrategy::Uniform {
+            low: -bound,
+            high: bound,
+        };
+        let dtype = root.default_dtype();
+        let dec_weight_ih = cell_scope.get_or_init(
+            "weight_ih",
+            [4 * h, config.emb_dim],
+            dtype,
+            true,
+            |s, dt, d| w_init.initialize_tensor(s, dt, d, rng),
+        )?;
+        let dec_weight_hh =
+            cell_scope.get_or_init("weight_hh", [4 * h, h], dtype, true, |s, dt, d| {
+                w_init.initialize_tensor(s, dt, d, rng)
+            })?;
+        let dec_bias_ih = cell_scope.get_or_init("bias_ih", [4 * h], dtype, true, |s, dt, d| {
+            w_init.initialize_tensor(s, dt, d, rng)
+        })?;
+        let dec_bias_hh = cell_scope.get_or_init("bias_hh", [4 * h], dtype, true, |s, dt, d| {
+            w_init.initialize_tensor(s, dt, d, rng)
+        })?;
+
+        let attention = BasicAttention::new(
+            &dec_scope.push("attention_layer"),
+            h,
+            config.attention_kind()?,
+            rng,
+        )?;
+        let dec2vocab = Linear::new(&root.push("dec2vocab"), h, config.vocab_size, true, rng)?;
+        let copy_gate = Linear::new(&root.push("copy_gate"), h, 1, true, rng)?;
+
+        Ok(Self {
+            config: config.clone(),
+            embedding,
+            emb_drop,
+            encoder,
+            dec_weight_ih,
+            dec_weight_hh,
+            dec_bias_ih,
+            dec_bias_hh,
+            attention,
+            dec2vocab,
+            copy_gate,
+        })
+    }
+
+    fn device(&self) -> ComputeDevice {
+        self.embedding.weight().device()
+    }
+
+    fn encode(
+        &self,
+        src_ids_clamped: &Tensor,
+        src_lens: &[usize],
+        mode: ExecutionMode,
+        mut rng: Option<&mut DeterministicRng>,
+    ) -> Result<(Tensor, Tensor, Tensor)> {
+        let mut enc_inputs = self.embedding.forward(src_ids_clamped, mode)?;
+        enc_inputs = self
+            .emb_drop
+            .forward(&enc_inputs, mode, rng.as_deref_mut())?;
+        let (context, state) =
+            self.encoder
+                .forward_padded_with_lengths(&enc_inputs, src_lens, None, mode, rng)?;
+        let total_rows = self.config.num_layers * 2;
+        let hn_rev = state.h.narrow(0, total_rows - 1, 1)?.squeeze(0)?;
+        let hn_fwd = state.h.narrow(0, total_rows - 2, 1)?.squeeze(0)?;
+        let cn_rev = state.c.narrow(0, total_rows - 1, 1)?.squeeze(0)?;
+        let cn_fwd = state.c.narrow(0, total_rows - 2, 1)?.squeeze(0)?;
+        let h = Tensor::cat(&[&hn_rev, &hn_fwd], 1)?;
+        let c = Tensor::cat(&[&cn_rev, &cn_fwd], 1)?;
+        Ok((context, h, c))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn decode_step_raw(
+        &self,
+        step_emb: &Tensor,
+        prev_h: &Tensor,
+        prev_c: &Tensor,
+        context: &Tensor,
+        ctx_mask: &Tensor,
+        mode: ExecutionMode,
+    ) -> Result<(Tensor, Tensor, Tensor, Tensor, Tensor)> {
+        let (w_ih, w_hh, b_ih, b_hh) = match mode {
+            ExecutionMode::Train => (
+                self.dec_weight_ih.as_tensor().t()?,
+                self.dec_weight_hh.as_tensor().t()?,
+                self.dec_bias_ih.as_tensor(),
+                self.dec_bias_hh.as_tensor(),
+            ),
+            ExecutionMode::Eval => (
+                self.dec_weight_ih.as_eval_tensor().t()?,
+                self.dec_weight_hh.as_eval_tensor().t()?,
+                self.dec_bias_ih.as_eval_tensor(),
+                self.dec_bias_hh.as_eval_tensor(),
+            ),
+        };
+        let gates = step_emb
+            .matmul(&w_ih)?
+            .broadcast_add(&b_ih)?
+            .add(&prev_h.matmul(&w_hh)?.broadcast_add(&b_hh)?)?;
+        let chunks = gates.chunk(4, 1)?;
+        let i_gate = chunks[0].sigmoid()?;
+        let f_gate = chunks[1].sigmoid()?;
+        let g_gate = chunks[2].tanh()?;
+        let o_gate = chunks[3].sigmoid()?;
+        let next_c = f_gate.mul(prev_c)?.add(&i_gate.mul(&g_gate)?)?;
+        let next_h = o_gate.mul(&next_c.tanh()?)?;
+
+        let (h_tilde, attn) = self
+            .attention
+            .forward(&next_h, context, Some(ctx_mask), mode)?;
+        let logits = self.dec2vocab.forward(&h_tilde, mode)?;
+        let gen_log_probs = logits.log_softmax(1)?;
+        Ok((h_tilde, next_h, next_c, attn, gen_log_probs))
+    }
+
+    fn combine_with_copy_train(
+        &self,
+        h_tilde: &Tensor,
+        attn: &Tensor,
+        gen_log_probs: &Tensor,
+        src_one_hot: &Tensor,
+        mode: ExecutionMode,
+    ) -> Result<Tensor> {
+        let copy_logit = self.copy_gate.forward(h_tilde, mode)?;
+        let p_copy = copy_logit.sigmoid()?;
+        let p_nocopy = copy_logit.neg()?.sigmoid()?;
+        let scattered = attn.unsqueeze(1)?.matmul(src_one_hot)?.squeeze(1)?;
+        let p_copy_vocab = scattered.broadcast_mul(&p_copy)?;
+        let p_gen_vocab = gen_log_probs.exp()?.broadcast_mul(&p_nocopy)?;
+        p_gen_vocab.add(&p_copy_vocab)?.affine(1.0, 1e-12)?.log()
+    }
+
+    fn combine_with_copy_eval_vec(
+        &self,
+        h_tilde: &Tensor,
+        attn: &Tensor,
+        gen_log_probs: &Tensor,
+        src_raw_ids: &[Vec<usize>],
+        extended_vocab_size: usize,
+    ) -> Result<Vec<Vec<f32>>> {
+        let batch = src_raw_ids.len();
+        let base_v = self.config.vocab_size;
+        let gen_lp_flat = gen_log_probs.to_vec_f32()?;
+        let copy_logits = self
+            .copy_gate
+            .forward(h_tilde, ExecutionMode::Eval)?
+            .to_vec_f32()?;
+        let attn_dims = attn.dims();
+        let attn_flat = attn.to_vec_f32()?;
+
+        let mut out = Vec::with_capacity(batch);
+        for (b, src_seq) in src_raw_ids.iter().enumerate() {
+            let logit = f64::from(copy_logits[b]);
+            let p_copy = 1.0 / (1.0 + (-logit).exp());
+            let p_nocopy = 1.0 - p_copy;
+
+            let attn_row = &attn_flat[b * attn_dims[1]..(b + 1) * attn_dims[1]];
+            let s_slice = &attn_row[..src_seq.len()];
+            let attn_sum: f64 = s_slice
+                .iter()
+                .map(|&x| f64::from(x))
+                .sum::<f64>()
+                .max(1e-12);
+
+            let mut probs = vec![0.0f64; extended_vocab_size];
+            let unk_gen = f64::from(gen_lp_flat[b * base_v + SEQ2SEQ_UNK_ID]).exp();
+            for v in 0..extended_vocab_size {
+                let p_gen = if v < base_v {
+                    f64::from(gen_lp_flat[b * base_v + v]).exp()
+                } else {
+                    unk_gen
+                };
+                probs[v] = p_nocopy * p_gen;
+            }
+            for (&src_id, &a_val) in src_seq.iter().zip(s_slice.iter()) {
+                if src_id < extended_vocab_size {
+                    probs[src_id] += p_copy * (f64::from(a_val) / attn_sum);
+                }
+            }
+            let log_probs: Vec<f32> = probs
+                .into_iter()
+                .map(|p| (p.max(1e-30)).ln() as f32)
+                .collect();
+            out.push(log_probs);
+        }
+        Ok(out)
+    }
+
+    fn forward_train(
+        &self,
+        src_ids: &[Vec<usize>],
+        tgt_in_ids: &[Vec<usize>],
+        rng: &mut DeterministicRng,
+    ) -> Result<Tensor> {
+        let batch = src_ids.len();
+        let max_src = src_ids.iter().map(Vec::len).max().unwrap_or(1);
+        let max_tgt = tgt_in_ids.iter().map(Vec::len).max().unwrap_or(1);
+        let base_v = self.config.vocab_size;
+
+        let mut src_flat = vec![SEQ2SEQ_PAD_ID; batch * max_src];
+        let mut mask_flat = vec![1usize; batch * max_src];
+        let mut src_lens = Vec::with_capacity(batch);
+        let mut one_hot_flat = vec![0.0f32; batch * max_src * base_v];
+        for (b, seq) in src_ids.iter().enumerate() {
+            src_lens.push(seq.len());
+            for (t, &id) in seq.iter().enumerate() {
+                let clamped = if id >= base_v { SEQ2SEQ_UNK_ID } else { id };
+                src_flat[b * max_src + t] = clamped;
+                mask_flat[b * max_src + t] = 0;
+                one_hot_flat[(b * max_src + t) * base_v + clamped] = 1.0;
+            }
+        }
+        let mut tgt_flat = vec![SEQ2SEQ_PAD_ID; batch * max_tgt];
+        for (b, seq) in tgt_in_ids.iter().enumerate() {
+            for (t, &id) in seq.iter().enumerate() {
+                tgt_flat[b * max_tgt + t] = if id >= base_v { SEQ2SEQ_UNK_ID } else { id };
+            }
+        }
+
+        let dev = self.device();
+        let src_t = usize_slice_to_u32_tensor(&src_flat, [batch, max_src], &dev)?;
+        let mask_t = usize_slice_to_u32_tensor(&mask_flat, [batch, max_src], &dev)?;
+        let src_one_hot = Tensor::from_slice_f32(&one_hot_flat, [batch, max_src, base_v], &dev)?;
+
+        let (context, mut h, mut c) =
+            self.encode(&src_t, &src_lens, ExecutionMode::Train, Some(rng))?;
+
+        let tgt_t = usize_slice_to_u32_tensor(&tgt_flat, [batch, max_tgt], &dev)?;
+        let tgt_embs = self.emb_drop.forward(
+            &self.embedding.forward(&tgt_t, ExecutionMode::Train)?,
+            ExecutionMode::Train,
+            Some(rng),
+        )?;
+
+        let mut step_lps = Vec::with_capacity(max_tgt);
+        for t in 0..max_tgt {
+            let step_emb = tgt_embs.narrow(1, t, 1)?.squeeze(1)?;
+            let (h_tilde, next_h, next_c, attn, gen_lp) =
+                self.decode_step_raw(&step_emb, &h, &c, &context, &mask_t, ExecutionMode::Train)?;
+            h = next_h;
+            c = next_c;
+            let combined_lp = self.combine_with_copy_train(
+                &h_tilde,
+                &attn,
+                &gen_lp,
+                &src_one_hot,
+                ExecutionMode::Train,
+            )?;
+            step_lps.push(combined_lp);
+        }
+        let refs: Vec<&Tensor> = step_lps.iter().collect();
+        Tensor::stack(&refs, 1)
+    }
+
+    fn predict_batch(
+        &self,
+        src_raw_ids: &[Vec<usize>],
+        extended_vocab_size: usize,
+    ) -> Result<Vec<Vec<usize>>> {
+        let batch = src_raw_ids.len();
+        let max_src = src_raw_ids.iter().map(Vec::len).max().unwrap_or(1);
+        let base_v = self.config.vocab_size;
+
+        let mut src_flat = vec![SEQ2SEQ_PAD_ID; batch * max_src];
+        let mut mask_flat = vec![1usize; batch * max_src];
+        let mut src_lens = Vec::with_capacity(batch);
+        for (b, seq) in src_raw_ids.iter().enumerate() {
+            src_lens.push(seq.len());
+            for (t, &id) in seq.iter().enumerate() {
+                src_flat[b * max_src + t] = if id >= base_v { SEQ2SEQ_UNK_ID } else { id };
+                mask_flat[b * max_src + t] = 0;
+            }
+        }
+
+        let dev = self.device();
+        let src_t = usize_slice_to_u32_tensor(&src_flat, [batch, max_src], &dev)?;
+        let mask_t = usize_slice_to_u32_tensor(&mask_flat, [batch, max_src], &dev)?;
+        let (context, h0, c0) = self.encode(&src_t, &src_lens, ExecutionMode::Eval, None)?;
+
+        if self.config.beam_size <= 1 {
+            let mut h = h0;
+            let mut c = c0;
+            let mut cur_tokens = vec![SEQ2SEQ_SOS_ID; batch];
+            let mut done = vec![false; batch];
+            let mut total_done = 0usize;
+            let mut outputs: Vec<Vec<usize>> = vec![Vec::new(); batch];
+
+            for _ in 0..self.config.max_dec_len {
+                if total_done >= batch {
+                    break;
+                }
+                let clamped: Vec<usize> = cur_tokens
+                    .iter()
+                    .map(|&id| if id >= base_v { SEQ2SEQ_UNK_ID } else { id })
+                    .collect();
+                let tok_t = usize_slice_to_u32_tensor(&clamped, [batch], &dev)?;
+                let step_emb = self.embedding.forward(&tok_t, ExecutionMode::Eval)?;
+                let (h_tilde, next_h, next_c, attn, gen_lp) = self.decode_step_raw(
+                    &step_emb,
+                    &h,
+                    &c,
+                    &context,
+                    &mask_t,
+                    ExecutionMode::Eval,
+                )?;
+                h = next_h;
+                c = next_c;
+
+                let step_lps = self.combine_with_copy_eval_vec(
+                    &h_tilde,
+                    &attn,
+                    &gen_lp,
+                    src_raw_ids,
+                    extended_vocab_size,
+                )?;
+                for (b, row) in step_lps.iter().enumerate() {
+                    let best = argmax_f32(row);
+                    cur_tokens[b] = best;
+                    if !done[b] {
+                        if best == SEQ2SEQ_EOS_ID {
+                            done[b] = true;
+                            total_done += 1;
+                        } else {
+                            outputs[b].push(best);
+                        }
+                    }
+                }
+            }
+            return Ok(outputs);
+        }
+
+        let mut all_hyps = Vec::with_capacity(batch);
+        for (b, src_seq) in src_raw_ids.iter().enumerate() {
+            let ctx_b = context.narrow(0, b, 1)?;
+            let mask_b = mask_t.narrow(0, b, 1)?;
+            let hb = h0.narrow(0, b, 1)?;
+            let cb = c0.narrow(0, b, 1)?;
+            let hyp =
+                self.beam_search_single(&ctx_b, &mask_b, hb, cb, src_seq, extended_vocab_size)?;
+            all_hyps.push(hyp);
+        }
+        Ok(all_hyps)
+    }
+
+    fn beam_search_single(
+        &self,
+        context_1: &Tensor,
+        ctx_mask_1: &Tensor,
+        h0: Tensor,
+        c0: Tensor,
+        src_seq: &[usize],
+        extended_vocab_size: usize,
+    ) -> Result<Vec<usize>> {
+        let base_v = self.config.vocab_size;
+        let beam_size = self.config.beam_size;
+        let dev = self.device();
+        let single_src = vec![src_seq.to_vec()];
+
+        #[derive(Clone)]
+        struct BeamNode {
+            score: f64,
+            tokens: Vec<usize>,
+            last_token: usize,
+            h: Tensor,
+            c: Tensor,
+            finished: bool,
+        }
+
+        let mut beams = vec![BeamNode {
+            score: 0.0,
+            tokens: Vec::new(),
+            last_token: SEQ2SEQ_SOS_ID,
+            h: h0,
+            c: c0,
+            finished: false,
+        }];
+
+        for _ in 0..self.config.max_dec_len {
+            if beams.iter().all(|b| b.finished) {
+                break;
+            }
+            let mut candidates: Vec<BeamNode> = Vec::new();
+            for node in &beams {
+                if node.finished {
+                    candidates.push(node.clone());
+                    continue;
+                }
+                let clamped = if node.last_token >= base_v {
+                    SEQ2SEQ_UNK_ID
+                } else {
+                    node.last_token
+                };
+                let tok_t = usize_slice_to_u32_tensor(&[clamped], [1], &dev)?;
+                let step_emb = self.embedding.forward(&tok_t, ExecutionMode::Eval)?;
+                let (h_tilde, next_h, next_c, attn, gen_lp) = self.decode_step_raw(
+                    &step_emb,
+                    &node.h,
+                    &node.c,
+                    context_1,
+                    ctx_mask_1,
+                    ExecutionMode::Eval,
+                )?;
+                let step_lps = self.combine_with_copy_eval_vec(
+                    &h_tilde,
+                    &attn,
+                    &gen_lp,
+                    &single_src,
+                    extended_vocab_size,
+                )?;
+                let row = &step_lps[0];
+                let mut scored: Vec<(usize, f32)> = row.iter().copied().enumerate().collect();
+                scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                for (tok_id, lp) in scored.into_iter().take(beam_size) {
+                    let mut next_tokens = node.tokens.clone();
+                    let finished = tok_id == SEQ2SEQ_EOS_ID;
+                    if !finished {
+                        next_tokens.push(tok_id);
+                    }
+                    candidates.push(BeamNode {
+                        score: node.score + f64::from(lp),
+                        tokens: next_tokens,
+                        last_token: tok_id,
+                        h: next_h.clone(),
+                        c: next_c.clone(),
+                        finished,
+                    });
+                }
+            }
+            candidates.sort_by(|a, b| {
+                b.score
+                    .total_cmp(&a.score)
+                    .then_with(|| a.tokens.cmp(&b.tokens))
+            });
+            candidates.truncate(beam_size);
+            beams = candidates;
+        }
+
+        Ok(beams
+            .into_iter()
+            .next()
+            .map(|b| b.tokens)
+            .unwrap_or_else(Vec::new))
+    }
+}
+
+fn argmax_f32(values: &[f32]) -> usize {
+    let mut best_idx = 0usize;
+    let mut best_val = f32::NEG_INFINITY;
+    for (idx, &val) in values.iter().enumerate() {
+        if val > best_val {
+            best_val = val;
+            best_idx = idx;
+        }
+    }
+    best_idx
+}
+
+#[derive(Debug, Clone)]
 enum MwtBackend {
     DictOnly,
     Seq2Seq {
         encoder: Box<Seq2SeqEncoder>,
         decoder: Box<Seq2SeqDecoder>,
     },
+    Seq2SeqCopy(Box<MwtCopySeq2Seq>),
     CharacterClassifier(Box<CharacterClassifierInner>),
 }
 
@@ -389,6 +906,8 @@ impl MwtModel {
             MwtBackend::CharacterClassifier(Box::new(CharacterClassifierInner::new(
                 &store, &config, rng,
             )?))
+        } else if config.copy {
+            MwtBackend::Seq2SeqCopy(Box::new(MwtCopySeq2Seq::new(&store, &config, rng)?))
         } else {
             let s2s_cfg = Seq2SeqConfig::new(config.vocab_size, config.emb_dim, config.hidden_dim)
                 .with_num_layers(config.num_layers)
@@ -552,6 +1071,27 @@ impl MwtModel {
                     }
                     preds
                 }
+                MwtBackend::Seq2SeqCopy(core) => {
+                    let decoded_ids = core.predict_batch(&sorted_seqs, delta_vocab.len())?;
+                    let mut preds = Vec::with_capacity(sorted_seqs.len());
+                    for (b, ids) in decoded_ids.into_iter().enumerate() {
+                        let mut text = String::new();
+                        for id in ids {
+                            if id == SEQ2SEQ_EOS_ID {
+                                break;
+                            }
+                            if id >= SEQ2SEQ_VOCAB_PREFIX.len() {
+                                text.push_str(delta_vocab.id2unit(id)?);
+                            }
+                        }
+                        if !text.trim().is_empty() && text.contains(' ') {
+                            preds.push(text);
+                        } else {
+                            preds.push(sorted_orig[b].to_string());
+                        }
+                    }
+                    preds
+                }
                 MwtBackend::Seq2Seq { encoder, decoder } => {
                     let batch_n = sorted_seqs.len();
                     let max_len = sorted_seqs.iter().map(Vec::len).max().unwrap_or(1);
@@ -688,6 +1228,18 @@ impl MwtModel {
                 }
                 let flat = logits.reshape([dims[0] * dims[1], dims[2]])?;
                 cross_entropy_with_ignore(&flat, &targets, -1)
+            }
+            MwtBackend::Seq2SeqCopy(core) => {
+                let max_tgt = sorted_ti.iter().map(Vec::len).max().unwrap_or(1);
+                let mut to_flat = vec![SEQ2SEQ_PAD_ID as i64; batch * max_tgt];
+                for (b, to) in sorted_to.iter().enumerate() {
+                    for (t, &id) in to.iter().enumerate() {
+                        to_flat[b * max_tgt + t] = id as i64;
+                    }
+                }
+                let log_probs = core.forward_train(&sorted_src, &sorted_ti, rng)?;
+                let flat = log_probs.reshape([batch * max_tgt, self.config.vocab_size])?;
+                nll_loss_with_ignore(&flat, &to_flat, SEQ2SEQ_PAD_ID as i64)
             }
             MwtBackend::Seq2Seq { encoder, decoder } => {
                 let max_src = sorted_src.iter().map(Vec::len).max().unwrap_or(1);

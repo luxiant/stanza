@@ -1524,7 +1524,45 @@ impl SentimentModel {
         lora_adapter: Option<LoraAdapter>,
     ) -> Result<Self> {
         let labels = parse_labels_list(ckpt.metadata.extras.get("labels"))?;
-        let config = SentimentConfig::from_checkpoint_map(&ckpt.metadata.config, labels.len())?;
+        let mut config = SentimentConfig::from_checkpoint_map(&ckpt.metadata.config, labels.len())?;
+
+        if config.model_type == ClassifierModelType::Cnn {
+            let is_scalar_filter_channels = matches!(
+                ckpt.metadata.config.get("filter_channels"),
+                None | Some(CheckpointValue::Null) | Some(CheckpointValue::Int(_))
+            );
+            if is_scalar_filter_channels {
+                let conv_input_dim = if config.bilstm {
+                    config.bilstm_hidden_dim * 2
+                } else {
+                    let mut dim = match config.extra_wordvec_method {
+                        ExtraVectorsMode::None | ExtraVectorsMode::Sum => pretrain.emb_dim(),
+                        ExtraVectorsMode::Concat => pretrain.emb_dim() + config.extra_wordvec_dim,
+                    };
+                    if let Some(ref fwd) = forward_charlm {
+                        dim += config.charlm_projection.unwrap_or_else(|| fwd.hidden_dim());
+                    }
+                    if let Some(ref bwd) = backward_charlm {
+                        dim += config.charlm_projection.unwrap_or_else(|| bwd.hidden_dim());
+                    }
+                    if let Some(ref emb) = bert_embedder {
+                        dim += emb.hidden_size();
+                    }
+                    dim
+                };
+                for (idx, fspec) in config.filter_sizes.iter().enumerate() {
+                    if let ConvFilterSpec::TwoDim(_h, w) = *fspec
+                        && w > 0
+                        && conv_input_dim >= w
+                    {
+                        let n_cols = conv_input_dim / w;
+                        if let Some(scaled) = config.filter_channels[idx].checked_div(n_cols) {
+                            config.filter_channels[idx] = scaled.max(1);
+                        }
+                    }
+                }
+            }
+        }
 
         if config.model_type == ClassifierModelType::Constituency {
             let Some(CheckpointValue::Map(te_meta)) = ckpt.metadata.extras.get("tree_embedding")

@@ -232,4 +232,66 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir2);
         let _ = std::fs::remove_dir_all(&pt_dir);
     }
+
+    #[test]
+    fn ner_packed_lstm_and_pretrained_word_vocab_load_and_collision_e406() {
+        // DD:DQ-252 — Offline synthetic regression test for D-2 (NER taggerlstm.lstm.*) and D-4 (PretrainedWordVocab).
+        let dev = ComputeDevice::cpu();
+        let (model, pretrain) = build_tiny_ner_model(77, &["O", "B-PER", "E-PER", "S-LOC"]);
+        let orig_ckpt = model.to_checkpoint().unwrap();
+
+        let mut meta = orig_ckpt.metadata.clone();
+        let mut vocab_val =
+            crate::common::multi_vocab_to_checkpoint_value(orig_ckpt.vocab.as_ref().unwrap());
+        if let stanza_nn::CheckpointValue::Map(vmap) = &mut vocab_val
+            && let Some(stanza_nn::CheckpointValue::Map(k2c)) = vmap.get_mut("_key2class")
+        {
+            k2c.insert(
+                "word".to_string(),
+                stanza_nn::CheckpointValue::String("PretrainedWordVocab".to_string()),
+            );
+        }
+        meta.extras.insert("vocab".to_string(), vocab_val);
+        let mut nested_ckpt = stanza_nn::Checkpoint::new(orig_ckpt.format).with_metadata(meta);
+        let mut remapped_count = 0usize;
+        for (k, t) in &orig_ckpt.tensors {
+            let new_k = if let Some(rest) = k.strip_prefix("taggerlstm.") {
+                remapped_count += 1;
+                format!("taggerlstm.lstm.{rest}")
+            } else {
+                k.clone()
+            };
+            nested_ckpt.insert_tensor(new_k, t.clone());
+        }
+        assert!(remapped_count >= 8);
+
+        let reloaded = NerModel::from_checkpoint(
+            &nested_ckpt,
+            dev.clone(),
+            Some(Arc::clone(&pretrain)),
+            None,
+            None,
+            None,
+            None,
+        )
+        .expect("NER checkpoint with PretrainedWordVocab and taggerlstm.lstm.* must load cleanly");
+
+        let sents = vec![vec![
+            "Alice".to_string(),
+            "visited".to_string(),
+            "Paris".to_string(),
+        ]];
+        assert_eq!(
+            model.predict_tags(&sents).unwrap(),
+            reloaded.predict_tags(&sents).unwrap()
+        );
+
+        // Collision between canonical taggerlstm.* and nested taggerlstm.lstm.* must fail with E406.
+        let canon_key = "taggerlstm.weight_ih_l0".to_string();
+        nested_ckpt.insert_tensor(canon_key.clone(), orig_ckpt.tensors[&canon_key].clone());
+        let err =
+            NerModel::from_checkpoint(&nested_ckpt, dev, Some(pretrain), None, None, None, None)
+                .unwrap_err();
+        assert_eq!(err.code(), "E406");
+    }
 }

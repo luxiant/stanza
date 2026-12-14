@@ -144,7 +144,7 @@ impl CliContext {
         &self,
         model_dir: Option<&Path>,
     ) -> Result<ResourceConfig> {
-        let mut cfg = ResourceConfig::resolve_with_env(|key| self.env_var(key), None)?;
+        let mut cfg = ResourceConfig::resolve_with_env(|key| self.env_var(key), model_dir)?;
         if let Some(dir) = model_dir {
             cfg = cfg.with_model_dir(dir);
         }
@@ -413,5 +413,31 @@ mod tests {
             parse_log_level_from_args(["stanza", "--log-level", "off", "-q"]),
             CliLogLevel::Off
         );
+    }
+
+    #[test]
+    fn resolve_resource_config_honors_explicit_model_dir_and_validates_other_env() {
+        // DD:DQ-252 — Offline synthetic regression test for D-7 (explicit --model-dir without STANZA_RESOURCES_DIR).
+        let ctx_empty_env =
+            CliContext::with_stdin_str("", Box::new(Vec::new()), Box::new(Vec::new()))
+                .with_env_lookup(|_| None);
+        let custom_dir = std::path::Path::new("/tmp/custom-stanza-models");
+        let cfg = ctx_empty_env
+            .resolve_resource_config(Some(custom_dir))
+            .expect("explicit --model-dir must resolve even when STANZA_RESOURCES_DIR is unset");
+        assert_eq!(cfg.model_dir(), custom_dir);
+
+        // Missing both --model-dir and STANZA_RESOURCES_DIR still returns E004.
+        let err_missing = ctx_empty_env.resolve_resource_config(None).unwrap_err();
+        assert_eq!(err_missing.code(), "E004");
+
+        // Invalid whitespace-only STANZA_RESOURCES_URL must still fail with E004 even when --model-dir is given.
+        let ctx_bad_url =
+            CliContext::with_stdin_str("", Box::new(Vec::new()), Box::new(Vec::new()))
+                .with_env_lookup(|k| (k == "STANZA_RESOURCES_URL").then(|| "   ".to_string()));
+        let err_url = ctx_bad_url
+            .resolve_resource_config(Some(custom_dir))
+            .unwrap_err();
+        assert_eq!(err_url.code(), "E004");
     }
 }

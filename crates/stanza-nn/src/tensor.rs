@@ -899,8 +899,11 @@ impl Tensor {
         }
         let dim_size = self.shape().dim(dim)?;
         validate_index_tensor(indices, dim_size, "index_select")?;
-        let inner = self
+        let contiguous = self
             .inner
+            .contiguous()
+            .map_err(|err| map_candle_err("index_select", err))?;
+        let inner = contiguous
             .index_select(&indices.inner, dim)
             .map_err(|err| map_candle_err("index_select", err))?;
         Ok(Self { inner })
@@ -1907,5 +1910,17 @@ mod tests {
             logits.cross_entropy(&oob_target).unwrap_err().code(),
             "E401"
         );
+    }
+
+    #[test]
+    fn index_select_supports_non_contiguous_transposed_tensors() {
+        // DD:DQ-252 — Offline synthetic regression test for D-6 (non-contiguous Tensor::index_select).
+        let dev = ComputeDevice::cpu();
+        let mat = Tensor::from_slice_f32(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [2, 3], &dev).unwrap();
+        let transposed = mat.transpose(0, 1).unwrap(); // [3, 2], non-contiguous
+        let idx = Tensor::from_slice_u32(&[2, 0], [2], &dev).unwrap();
+        let selected = transposed.index_select(&idx, 0).unwrap();
+        assert_eq!(selected.dims(), &[2, 2]);
+        assert_eq!(selected.to_vec_f32().unwrap(), vec![3.0, 6.0, 1.0, 4.0]);
     }
 }

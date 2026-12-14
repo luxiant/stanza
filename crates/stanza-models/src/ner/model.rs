@@ -34,7 +34,7 @@ use crate::common::{
     ConfigReader, extract_multi_vocab, load_model_bundle, new_param_store, sort_by_length_desc,
     unsort_vec, usize_slice_to_u32_tensor,
 };
-use crate::ner::tags::{fix_singleton_tags, remap_legacy_ner_state_dict};
+use crate::ner::tags::{fix_singleton_tags, map_ner_state_dict_key, remap_legacy_ner_state_dict};
 
 /// Default NER sentence batch size (upstream `ner_tagger.py`).
 pub const DEFAULT_NER_BATCH_SIZE: usize = 32;
@@ -1056,6 +1056,18 @@ impl NerModel {
             &mut rng,
         )?;
 
+        let mut seen_mapped = BTreeSet::new();
+        for raw_key in ckpt.tensors.keys() {
+            let mapped = map_ner_state_dict_key(raw_key);
+            if !seen_mapped.insert(mapped.clone()) {
+                return Err(StanzaError::model(
+                    "ner",
+                    format!(
+                        "duplicate NER state_dict key '{mapped}' produced during key normalization"
+                    ),
+                ));
+            }
+        }
         let remapped = remap_legacy_ner_state_dict(&ckpt.tensors);
         let expected: BTreeSet<String> = model.store.named_params()?.into_keys().collect();
         let mut loadable = BTreeMap::new();

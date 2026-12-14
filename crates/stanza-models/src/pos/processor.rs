@@ -648,4 +648,76 @@ mod tests {
         );
         assert!(report.all_passed(), "{}", report.format_summary());
     }
+
+    #[test]
+    fn pos_packed_lstm_nested_keys_remap_and_collision_e406() {
+        // DD:DQ-252 — Offline synthetic regression test for D-2 (POS PackedLSTM nested .lstm. keys).
+        let dev = ComputeDevice::cpu();
+        let vocab = sample_vocab(false);
+        let mut cfg = PosConfig::new("en", 8);
+        cfg.word_emb_dim = 6;
+        cfg.char = false;
+        cfg.deep_biaff_hidden_dim = 6;
+        cfg.num_layers = 2;
+        cfg.dropout = 0.0;
+        cfg.word_dropout = 0.0;
+        let mut rng = DeterministicRng::from_u64(42);
+        let model = PosModel::new(
+            cfg,
+            vocab,
+            Vec::new(),
+            None,
+            None,
+            None,
+            None,
+            dev.clone(),
+            &mut rng,
+        )
+        .unwrap();
+        let orig_ckpt = model.to_checkpoint().unwrap();
+
+        let mut nested_ckpt =
+            stanza_nn::Checkpoint::new(orig_ckpt.format).with_metadata(orig_ckpt.metadata.clone());
+        if let Some(v) = orig_ckpt.vocab.clone() {
+            nested_ckpt = nested_ckpt.with_vocab(v);
+        }
+        let mut remapped_count = 0usize;
+        for (k, t) in &orig_ckpt.tensors {
+            let new_k = if let Some(rest) = k.strip_prefix("taggerlstm.lstm.") {
+                if let Some((idx, param)) = rest.split_once('.') {
+                    remapped_count += 1;
+                    format!("taggerlstm.lstm.{idx}.lstm.{param}")
+                } else {
+                    k.clone()
+                }
+            } else {
+                k.clone()
+            };
+            nested_ckpt.insert_tensor(new_k, t.clone());
+        }
+        assert!(remapped_count >= 16);
+
+        let reloaded = PosModel::from_checkpoint(&nested_ckpt, None, None, None, None, None, dev)
+            .expect("nested PackedLSTM keys must load cleanly");
+        let words = vec![vec!["the".to_string(), "cat".to_string()]];
+        let ref_out = model.forward(&words).unwrap();
+        let got_out = reloaded.forward(&words).unwrap();
+        assert!(
+            compare_tensor(
+                "upos",
+                &got_out.upos,
+                &ref_out.upos,
+                Tolerance::forward_f32()
+            )
+            .unwrap()
+            .passed
+        );
+
+        // Collision between canonical and nested PackedLSTM keys must fail with E406.
+        let mut collide = nested_ckpt.tensors.clone();
+        let canon_key = "taggerlstm.lstm.0.weight_ih_l0".to_string();
+        collide.insert(canon_key.clone(), orig_ckpt.tensors[&canon_key].clone());
+        let err = remap_legacy_state_dict(&collide).unwrap_err();
+        assert_eq!(err.code(), "E406");
+    }
 }

@@ -252,18 +252,28 @@ pub fn merge_tags(sequences: &[Vec<String>]) -> Result<Vec<String>> {
     Ok(merged)
 }
 
+pub(crate) fn map_ner_state_dict_key(key: &str) -> String {
+    match key {
+        "crit._transitions" => "crits.0._transitions".to_string(),
+        "tag_clf.weight" => "tag_clfs.0.weight".to_string(),
+        "tag_clf.bias" => "tag_clfs.0.bias".to_string(),
+        _ => {
+            if let Some(rest) = key.strip_prefix("taggerlstm.lstm.") {
+                format!("taggerlstm.{rest}")
+            } else {
+                key.to_string()
+            }
+        }
+    }
+}
+
 /// Remaps legacy single-column `NERTagger` parameter keys (`crit._transitions`, `tag_clf.*`)
-/// onto canonical `v1.15.1` multi-column keys (`crits.0._transitions`, `tag_clfs.0.*`).
+/// onto canonical `v1.15.1` multi-column keys (`crits.0._transitions`, `tag_clfs.0.*`),
+/// and normalizes upstream `PackedLSTM` keys (`taggerlstm.lstm.*` -> `taggerlstm.*`).
 pub fn remap_legacy_ner_state_dict(tensors: &BTreeMap<String, Tensor>) -> BTreeMap<String, Tensor> {
     let mut out = BTreeMap::new();
     for (k, v) in tensors {
-        let mapped = match k.as_str() {
-            "crit._transitions" => "crits.0._transitions".to_string(),
-            "tag_clf.weight" => "tag_clfs.0.weight".to_string(),
-            "tag_clf.bias" => "tag_clfs.0.bias".to_string(),
-            _ => k.clone(),
-        };
-        out.insert(mapped, v.clone());
+        out.insert(map_ner_state_dict_key(k), v.clone());
     }
     out
 }

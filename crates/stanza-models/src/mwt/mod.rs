@@ -240,4 +240,99 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn mwt_seq2seq_copy_gate_forward_loss_decode_roundtrip_and_serde_default() {
+        // DD:DQ-252 — Offline synthetic regression test for D-3 (MwtModel copy_gate pointer-generator).
+        let vocab = Seq2SeqVocab::from_units([" ", "a", "d", "e", "l"], "es");
+        let mut dict = BTreeMap::new();
+        dict.insert("del".to_string(), "de el".to_string());
+
+        let mut cfg = MwtConfig::new("es", vocab.len()).with_copy(true);
+        cfg.emb_dim = 8;
+        cfg.hidden_dim = 12;
+        cfg.num_layers = 1;
+        cfg.dropout = 0.0;
+        cfg.emb_dropout = 0.0;
+        cfg.beam_size = 1;
+        cfg.max_dec_len = 10;
+
+        let mut rng = DeterministicRng::from_u64(99);
+        let model = MwtModel::new(
+            cfg.clone(),
+            vocab.clone(),
+            dict,
+            ComputeDevice::cpu(),
+            &mut rng,
+        )
+        .unwrap();
+        assert!(
+            model
+                .param_store()
+                .get("copy_gate.weight")
+                .unwrap()
+                .is_some()
+        );
+        assert!(model.param_store().get("copy_gate.bias").unwrap().is_some());
+
+        // Forward loss + backward produces finite gradients on copy_gate.
+        let src = vec![vec![
+            SEQ2SEQ_SOS_ID,
+            vocab.unit2id("a"),
+            vocab.unit2id("l"),
+            SEQ2SEQ_EOS_ID,
+        ]];
+        let ti = vec![vec![
+            SEQ2SEQ_SOS_ID,
+            vocab.unit2id("a"),
+            vocab.unit2id(" "),
+            vocab.unit2id("e"),
+            vocab.unit2id("l"),
+        ]];
+        let to = vec![vec![
+            vocab.unit2id("a"),
+            vocab.unit2id(" "),
+            vocab.unit2id("e"),
+            vocab.unit2id("l"),
+            SEQ2SEQ_EOS_ID,
+        ]];
+        let loss = model.forward_loss(&src, &ti, &to, &mut rng).unwrap();
+        let grads = loss.backward().unwrap();
+        let cg_w = model
+            .param_store()
+            .get("copy_gate.weight")
+            .unwrap()
+            .unwrap()
+            .as_tensor();
+        assert!(grads.get(&cg_w).unwrap().is_all_finite().unwrap());
+
+        // Greedy and beam decoding + bundle save/load round-trip preserve copy=true & exact outputs.
+        let greedy_pred = model.expand_tokens(&["del", "al"]).unwrap();
+        assert_eq!(greedy_pred[0], "de el");
+        let ckpt = model.to_checkpoint().unwrap();
+        let reloaded = MwtModel::from_checkpoint(&ckpt, ComputeDevice::cpu()).unwrap();
+        assert!(reloaded.config().copy);
+        assert_eq!(reloaded.expand_tokens(&["del", "al"]).unwrap(), greedy_pred);
+
+        // Beam search with copy_gate also runs cleanly.
+        let mut beam_cfg = cfg.clone();
+        beam_cfg.beam_size = 2;
+        let beam_model = MwtModel::new(
+            beam_cfg,
+            vocab,
+            BTreeMap::new(),
+            ComputeDevice::cpu(),
+            &mut rng,
+        )
+        .unwrap();
+        let beam_out = beam_model.expand_tokens(&["al"]).unwrap();
+        assert_eq!(beam_out.len(), 1);
+
+        // Older serialized MwtConfig JSON omitting `copy` defaults to `false`.
+        let mut json_val =
+            stanza_infra::serde::to_json_string_pretty(&MwtConfig::new("es", 8)).unwrap();
+        json_val = json_val.replace(",\n  \"copy\": false", "");
+        let parsed: MwtConfig = stanza_infra::serde::from_json_str(&json_val).unwrap();
+        assert!(!parsed.copy);
+    }
 }

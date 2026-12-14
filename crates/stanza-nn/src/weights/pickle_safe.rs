@@ -216,6 +216,7 @@ pub(crate) fn is_whitelisted_global(module: &str, name: &str) -> bool {
             | ("torch.storage", "_TypedStorage")
             | ("collections", "OrderedDict")
             | ("builtins" | "__builtin__", "set" | "frozenset")
+            | ("_codecs", "encode")
     )
 }
 
@@ -754,6 +755,7 @@ fn apply_whitelisted_reduce(callable: PickleObj, args: PickleObj) -> Result<Pick
     match (module.as_str(), name.as_str()) {
         ("collections", "OrderedDict") => decode_ordered_dict(args),
         ("builtins" | "__builtin__", "set" | "frozenset") => decode_set_arg(args),
+        ("_codecs", "encode") => decode_codecs_encode_latin1(args),
         ("torch", "Size") => decode_size_arg(args),
         ("torch._utils", "_rebuild_tensor") => decode_rebuild_tensor(args, false, false),
         ("torch._utils", "_rebuild_tensor_v2") => decode_rebuild_tensor(args, true, false),
@@ -849,6 +851,43 @@ fn decode_ordered_dict(args: PickleObj) -> Result<PickleObj> {
             "OrderedDict argument must be a sequence of pairs or dict",
         )),
     }
+}
+
+fn decode_codecs_encode_latin1(args: PickleObj) -> Result<PickleObj> {
+    // DD:DQ-118 — Allows pure latin1 string-to-bytes conversion emitted by Python Pickle protocol 2 for raw bytes payloads.
+    let PickleObj::Tuple(items) = args else {
+        return Err(StanzaError::checkpoint(
+            "_codecs.encode expects a 2-element tuple argument",
+        ));
+    };
+    if items.len() != 2 {
+        return Err(StanzaError::checkpoint(format!(
+            "_codecs.encode expects exactly 2 arguments, got {}",
+            items.len()
+        )));
+    }
+    let (PickleObj::String(raw), PickleObj::String(encoding)) = (&items[0], &items[1]) else {
+        return Err(StanzaError::checkpoint(
+            "_codecs.encode arguments must be (str, str)",
+        ));
+    };
+    let enc_lower = encoding.to_ascii_lowercase();
+    if !matches!(enc_lower.as_str(), "latin1" | "latin-1" | "iso-8859-1") {
+        return Err(StanzaError::checkpoint(format!(
+            "disallowed _codecs.encode encoding '{encoding}'; only latin1 is permitted"
+        )));
+    }
+    let mut out = Vec::with_capacity(raw.len());
+    for ch in raw.chars() {
+        let cp = u32::from(ch);
+        if cp > 0xFF {
+            return Err(StanzaError::checkpoint(format!(
+                "_codecs.encode latin1 string contains non-latin1 scalar U+{cp:04X}"
+            )));
+        }
+        out.push(cp as u8);
+    }
+    Ok(PickleObj::Bytes(out))
 }
 
 fn decode_set_arg(args: PickleObj) -> Result<PickleObj> {
@@ -1337,4 +1376,88 @@ fn memo_get(memo: &HashMap<u32, PickleObj>, id: u32) -> Result<PickleObj> {
     memo.get(&id)
         .cloned()
         .ok_or_else(|| StanzaError::checkpoint(format!("missing pickle memo entry {id}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn push_short_binunicode(buf: &mut Vec<u8>, s: &str) {
+        buf.push(b'X');
+        buf.extend_from_slice(&(s.len() as u32).to_le_bytes());
+        buf.extend_from_slice(s.as_bytes());
+    }
+
+    fn build_codecs_encode_pickle(raw_str: &str, encoding: &str) -> Vec<u8> {
+        let mut pkl = vec![0x80, 0x02];
+        pkl.push(b'c');
+        pkl.extend_from_slice(b"_codecs\nencode\n");
+        push_short_binunicode(&mut pkl, raw_str);
+        push_short_binunicode(&mut pkl, encoding);
+        pkl.push(0x86); // TUPLE2
+        pkl.push(b'R'); // REDUCE
+        pkl.push(b'.'); // STOP
+        pkl
+    }
+
+    #[test]
+    fn codecs_encode_latin1_decodes_raw_bytes_and_rejects_disallowed_invocations() {
+        // DD:DQ-252 — Offline synthetic regression test for D-1 (_codecs.encode latin1 bytes).
+        let latin1_str: String = [0x1fu8, 0x8b, 0x08, 0x00, 0xff, b'A']
+            .into_iter()
+            .map(char::from)
+            .collect();
+        for enc in ["latin1", "latin-1", "ISO-8859-1"] {
+            let pkl = build_codecs_encode_pickle(&latin1_str, enc);
+            let mut cursor = Cursor::new(pkl.as_slice());
+            let mut storages = Vec::new();
+            let (root, _) =
+                parse_whitelisted_pickle_stream(&mut cursor, 4096, 16, false, &mut storages)
+                    .unwrap();
+            match root {
+                PickleObj::Bytes(bytes) => {
+                    assert_eq!(bytes, vec![0x1f, 0x8b, 0x08, 0x00, 0xff, b'A']);
+                }
+                other => panic!("expected PickleObj::Bytes, got {other:?}"),
+            }
+        }
+
+        // Disallowed encodings must be rejected with E403.
+        for bad_enc in ["utf-8", "base64", "hex"] {
+            let pkl = build_codecs_encode_pickle("abc", bad_enc);
+            let mut cursor = Cursor::new(pkl.as_slice());
+            let mut storages = Vec::new();
+            let err = parse_whitelisted_pickle_stream(&mut cursor, 4096, 16, false, &mut storages)
+                .unwrap_err();
+            assert_eq!(err.code(), "E403");
+        }
+
+        // Unicode scalars > 0xFF must be rejected with E403.
+        let pkl_wide = build_codecs_encode_pickle("a\u{0100}b", "latin1");
+        let mut cursor = Cursor::new(pkl_wide.as_slice());
+        let mut storages = Vec::new();
+        assert_eq!(
+            parse_whitelisted_pickle_stream(&mut cursor, 4096, 16, false, &mut storages)
+                .unwrap_err()
+                .code(),
+            "E403"
+        );
+
+        // Wrong arity (1 arg instead of 2) must be rejected with E403.
+        let mut pkl_one = vec![0x80, 0x02, b'c'];
+        pkl_one.extend_from_slice(b"_codecs\nencode\n");
+        push_short_binunicode(&mut pkl_one, "abc");
+        pkl_one.push(0x85); // TUPLE1
+        pkl_one.push(b'R');
+        pkl_one.push(b'.');
+        let mut cursor = Cursor::new(pkl_one.as_slice());
+        let mut storages = Vec::new();
+        assert_eq!(
+            parse_whitelisted_pickle_stream(&mut cursor, 4096, 16, false, &mut storages)
+                .unwrap_err()
+                .code(),
+            "E403"
+        );
+    }
 }
