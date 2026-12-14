@@ -5425,9 +5425,9 @@
       "title": "release-1 변경 경계, 신규 외부 크레이트 0종 유지 및 [package.metadata.docs.rs] 설정 규약",
       "phase": "release-1",
       "date": "2026-12-14",
-      "summary": "release-1에서는 워크스페이스에 신규 외부 크레이트를 편입하지 않고 기존 승인 13종 체제를 유지하며, parity-2에서 동결된 1~8계층 공개 API 시그니처와 프로덕션 동작 로직은 변경하지 않습니다. 변경 허용 범위는 문서 주석(//!·///), Doc-test, 루트 examples/, 대외 마크다운·라이선스 파일, [package.metadata.docs.rs] 메타데이터, 그리고 xtask 문서 테스트 연계로 한정합니다. 루트 Cargo.toml의 [package.metadata.docs.rs]에는 features = [\"cli\"]와 default-target = \"x86_64-unknown-linux-gnu\"를 선언하고 nightly 전용 rustdoc-args를 배제하며, cuda·metal 선택 피처를 보유한 하위 크레이트는 all-features = true 없이 기본 CPU 피처로 빌드되도록 유지합니다.",
+      "summary": "release-1에서는 워크스페이스에 신규 외부 크레이트를 편입하지 않고 기존 승인 13종 체제를 유지하며, parity-2에서 동결된 1~8계층 공개 API 시그니처와 프로덕션 동작 로직은 변경하지 않습니다. 변경 허용 범위는 문서 주석(//!·///), Doc-test, 루트 examples/, 대외 마크다운·라이선스 파일, [package.metadata.docs.rs] 메타데이터, 그리고 xtask 문서 테스트 연계로 한정합니다. 루트 Cargo.toml의 [package.metadata.docs.rs]에는 features = [\"cli\"]와 default-target = \"x86_64-unknown-linux-gnu\"를 선언하고 nightly 전용 rustdoc-args를 배제하며, cuda·metal 선택 피처를 보유한 하위 크레이트는 all-features = true 없이 기본 CPU 피처로 빌드되도록 유지합니다. 하위 3개 선택 피처 크레이트(stanza-nn, stanza-models, stanza-training)의 [package.metadata.docs.rs] default-target 명시 세칙은 DQ-276을 따릅니다.",
       "rationale": "F-2 시점 중립성(stable 도구 체인)과 동결 API 무결성을 지키면서도 Linux CPU 컨테이너로 동작하는 docs.rs 환경에서 stanza_resf::cli까지 안전하게 렌더링하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-3",
@@ -5463,9 +5463,9 @@
       "title": "핵심 공개 API 4단 Rustdoc(///) 보강 및 인트라독 링크·경고 0건 유지 규약",
       "phase": "release-1",
       "date": "2026-12-14",
-      "summary": "missing_docs = \"deny\" 기준선 위에서 1~8계층 및 cli 피처의 핵심 공개 진입점(StanzaError, Result, ProcessorName, Document, Sentence, Token, Word, Span, CoNLL, Tree, Vocab, MultiVocab, validate_conllu_str, download, DownloadOptions, DownloadMethod, ResourceManifest, ResourceCache, Pipeline, PipelineOptions, PipelineInput, MultilingualPipeline, Processor, ProcessorFactory, ProcessorRegistry, DeviceSpec, ComputeDevice, Tensor, ParamStore, Checkpoint, FoundationCache, LoraAdapter, default_registry, register_models, default_pipeline_options, TokensRegexPattern, SemgrexPattern, SsurgeonPattern, TregexPattern, TsurgeonPattern, UdEnhancer, TrainingEngine, TrainingConfig, TrainingCheckpointer, TrainingPaths, UdLanguageMetadata, batch_convert_directory, build_resource_manifest, cli::run_cli, cli::run_cli_with_context, cli::CliContext, cli::CliExitCode 등)에 4단 구조 Rustdoc(역할 요약, 계약 [# Arguments/# Returns/# Errors/# Thread Safety], Python Stanza v1.15.1과의 차이점, # Examples)을 보강합니다. 동일 워크스페이스 기호 참조는 인트라독 링크로 연결하며 RUSTDOCFLAGS=\"-D warnings\" 환경에서 기본 피처와 --features cli 양쪽 경고 0건을 유지합니다.",
+      "summary": "missing_docs = \"deny\" 기준선 위에서 1~8계층 및 cli 피처의 핵심 공개 진입점(StanzaError, Result, ProcessorName, Document, Sentence, Token, Word, Span, CoNLL, Tree, Vocab, MultiVocab, validate_conllu_str, download, DownloadOptions, DownloadMethod, ResourceManifest, ResourceCache, Pipeline, PipelineOptions, PipelineInput, MultilingualPipeline, Processor, ProcessorFactory, ProcessorRegistry, DeviceSpec, ComputeDevice, Tensor, ParamStore, Checkpoint, FoundationCache, LoraAdapter, default_registry, register_models, default_pipeline_options, TokensRegexPattern, SemgrexPattern, SsurgeonPattern, TregexPattern, TsurgeonPattern, UdEnhancer, TrainingEngine, TrainingConfig, TrainingCheckpointer, TrainingPaths, UdLanguageMetadata, batch_convert_directory, build_resource_manifest, cli::run_cli, cli::run_cli_with_context, cli::CliContext, cli::CliExitCode 등)에 4단 구조 Rustdoc(역할 요약, 계약 [# Arguments/# Returns/# Errors/# Thread Safety], Python Stanza v1.15.1과의 차이점, # Examples)을 보강합니다. 동일 워크스페이스 기호 참조는 인트라독 링크로 연결하며 RUSTDOCFLAGS=\"-D warnings\" 환경에서 기본 피처와 --features cli 양쪽 경고 0건을 유지합니다. 기존 80개 파일 //!·/// 문서 주석의 내부 거버넌스 표지 일괄 순화 세칙은 DQ-276을 따릅니다.",
       "rationale": "외부 사용자가 가장 먼저 호출하는 핵심 진입점에서 오류 코드 대역, 스레드 안전성, Python 대비 차이점, 그리고 실행 예제를 즉시 확인할 수 있도록 문서 품질을 높이기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "F-2",
@@ -5498,9 +5498,9 @@
       "title": "xtask ci Doc-test 실행 정합성 점검 및 루트 examples/ 린트·에러 전파 규약",
       "phase": "release-1",
       "date": "2026-12-14",
-      "summary": "release-1 STOP-0에서 xtask/src/ci.rs 4단계의 cargo test --workspace 및 cargo test -p stanza-resf --features cli가 기본 피처와 --features cli 양쪽의 라이브러리 Doc-test를 모두 실행하는지 실측 확인하고, 이미 포함 실행되는 경우 중복 없이 현행 구성을 유지하며 누락 경로가 확인된 경우에만 명시적 cargo test --doc 명령을 보강합니다. 루트 examples/ 예제는 xtask ci 3단계의 cargo clippy --workspace --all-targets -- -D warnings 통과와 .unwrap() 배제·? 에러 전파 규약을 적용하며 실제 cargo run --example 실행으로 동작을 검증합니다.",
+      "summary": "release-1 STOP-0에서 xtask/src/ci.rs 4단계의 cargo test --workspace 및 cargo test -p stanza-resf --features cli가 기본 피처와 --features cli 양쪽의 라이브러리 Doc-test를 모두 실행하는지 실측 확인하고, 이미 포함 실행되는 경우 중복 없이 현행 구성을 유지하며 누락 경로가 확인된 경우에만 명시적 cargo test --doc 명령을 보강합니다. 루트 examples/ 예제는 xtask ci 3단계의 cargo clippy --workspace --all-targets -- -D warnings 통과와 .unwrap() 배제·? 에러 전파 규약을 적용하며 실제 cargo run --example 실행으로 동작을 검증합니다. xtask/src/ci.rs 4단계 실측 확인에 따른 무수정 유지 세칙은 DQ-276을 따릅니다.",
       "rationale": "불필요한 중복 빌드를 피하면서도 Doc-test와 루트 예제의 컴파일·린트·실행 검증을 표준 CI 체계와 일관되게 통합하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-2",
         "DQ-8",
@@ -5556,9 +5556,9 @@
       "title": "docs/reference/cli.md 9대 서브커맨드 레퍼런스 및 오프라인 자립형 루트 examples/ 2종 규약",
       "phase": "release-1",
       "date": "2026-12-14",
-      "summary": "9대 CLI 서브커맨드(download, list-installed, run/annotate, query 6종, validate, eval 9종, train 15종, convert, manifest), 전역 플래그, 결정론적 종료 코드(0/1/2/3), 그리고 셸 파이프 조합 예시를 정리한 영문 레퍼런스 docs/reference/cli.md를 작성하여 루트 README.md의 CLI 상세 명세를 위임합니다. 아울러 기본 피처(default = [])로 외부 모델이나 네트워크 없이 즉시 컴파일·실행되는 루트 예제 2종(examples/offline_pipeline_and_query.rs: CoNLL-U·비신경망 파이프라인·5대 쿼리·UD Level 2 검증, examples/train_and_export.rs: 경량 합성 학습·best/ safetensors 번들·Pipeline 적재 추론·릴리스 매니페스트 검증)을 작성합니다.",
+      "summary": "9대 CLI 서브커맨드(download, list-installed, run/annotate, query 6종, validate, eval 9종, train 15종, convert, manifest), 전역 플래그, 결정론적 종료 코드(0/1/2/3), 그리고 셸 파이프 조합 예시를 정리한 영문 레퍼런스 docs/reference/cli.md를 작성하여 루트 README.md의 CLI 상세 명세를 위임합니다. 아울러 기본 피처(default = [])로 외부 모델이나 네트워크 없이 즉시 컴파일·실행되는 루트 예제 2종(examples/offline_pipeline_and_query.rs: CoNLL-U·비신경망 파이프라인·5대 쿼리·UD Level 2 검증, examples/train_and_export.rs: 경량 합성 학습·best/ safetensors 번들·Pipeline 적재 추론·릴리스 매니페스트 검증)을 작성합니다. examples/train_and_export.rs의 LangIdTrainer 채택 세칙은 DQ-276을 따릅니다.",
       "rationale": "루트 README.md의 간결성을 유지하면서도 9대 CLI 서브커맨드 전체 명세와 실행이 검증된 오프라인 모범 코드 예제를 제공하기 위함입니다.",
-      "status": "확정",
+      "status": "보강",
       "references": [
         "F-1",
         "DQ-240",
@@ -5589,6 +5589,26 @@
         "DQ-272",
         "DQ-273",
         "DQ-274"
+      ]
+    },
+    {
+      "id": "DQ-276",
+      "title": "release-1 STOP-0 실측 세부 분기 4건 사후 판정 확정",
+      "phase": "release-1",
+      "date": "2026-12-14",
+      "summary": "release-1 STOP-0 읽기 전용 실측 결과를 반영하여 네 가지 세부 계약을 확정합니다. 첫째, xtask/src/ci.rs 4단계(cargo test --workspace 및 cargo test -p stanza-resf --features cli)가 기본 피처 9개 배포 크레이트와 --features cli 루트 크레이트의 라이브러리 Doc-test를 이미 전부 포함 실행함을 실측 확인하여 xtask/src/ci.rs를 중복 없이 무수정 유지합니다. 둘째, [package.metadata.docs.rs]를 루트 Cargo.toml(features = [\"cli\"], default-target = \"x86_64-unknown-linux-gnu\")뿐 아니라 cuda·metal 선택 피처를 보유한 하위 3개 크레이트(crates/stanza-nn/Cargo.toml, crates/stanza-models/Cargo.toml, crates/stanza-training/Cargo.toml)에도 default-target = \"x86_64-unknown-linux-gnu\"(all-features = true 미사용)로 명시 적용합니다. 셋째, 기존 80개 .rs 파일의 //!·/// 문서 주석에 남아 있던 내부 거버넌스 표지(DQ-*, STOP-0..2, rej:*, O-1..2, F-1..3, 내부 페이즈명 — src/cli/args.rs의 clap 도움말 포함)를 프로덕션 로직·공개 API 시그니처·일반 // DD: 주석 변경 없이 자기완결적 일반 기술 영어로 일괄 순화하여 워크스페이스 209개 .rs 파일 전수 스캔 0건을 달성합니다. 넷째, examples/train_and_export.rs의 오프라인 경량 트레이너로 선행 토크나이저 없이 단일 프로세서 Pipeline::from_processors 적재 추론과 릴리스 매니페스트 검증(build_resource_manifest + ResourceManifest::validate)을 1초 내 완결하는 LangIdTrainer를 채택합니다.",
+      "rationale": "중복 CI 실행과 docs.rs GPU 피처 빌드 실패를 예방하고, 기존 코드의 공개 문서 주석까지 DQ-275 비노출 기준에 정합시키며, 오프라인 학습·배포 예제의 간결성과 실행 재현성을 확보하기 위함입니다.",
+      "status": "확정",
+      "references": [
+        "F-1",
+        "F-2",
+        "DQ-267",
+        "DQ-268",
+        "DQ-269",
+        "DQ-270",
+        "DQ-271",
+        "DQ-274",
+        "DQ-275"
       ]
     }
   ]
